@@ -3527,3 +3527,16 @@ html[data-tema="lys"] #endringStripe { background: #fde8e8; color: #5a1010; }
 /* 🟢 «Status» ved «Spill av» (byggeplassen, Emil 26.11): grønn markering av/på */
 .fp-tid .fp-tid-knapper button.fp-status { opacity: .6; }
 .fp-tid .fp-tid-knapper button.fp-status.aktiv { opacity: 1; background: var(--ok); border-color: var(--ok); color: #fff; font-weight: 600; }
+
+/* 🤝 Konfliktvinduet og «Konflikter å avgjøre» (samtidig redigering, 30.11) */
+.konflikt-bak { z-index: 120; }
+.konflikt-kort { background: var(--panel); color: var(--text); border: 1px solid var(--border); border-top: 4px solid var(--storm-rod);
+  border-radius: var(--radius-stor); box-shadow: var(--skygge); width: 520px; max-width: 100%; max-height: min(640px, calc(100dvh - 40px));
+  overflow: auto; padding: 14px 18px 16px; }
+.konflikt-kort h3 { margin: 0 0 6px; font-size: 17px; }
+.konflikt-felt { border: 1px solid var(--border); border-radius: var(--radius); margin: 8px 0; padding: 6px 10px 8px; }
+.konflikt-felt legend { font-weight: 600; font-size: 13px; padding: 0 4px; }
+.konflikt-felt label { display: flex; gap: 6px; align-items: flex-start; padding: 4px 0; font-size: 13px; }
+.konflikt-felt label span { min-width: 0; overflow-wrap: anywhere; }
+.konflikt-info { border: 1px solid var(--warn); border-radius: var(--radius); padding: 8px 10px; margin: 8px 0; }
+.konflikt-info ul { margin: 4px 0; padding-left: 18px; font-size: 12px; }
