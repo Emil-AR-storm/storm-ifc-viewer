@@ -3540,3 +3540,14 @@ html[data-tema="lys"] #endringStripe { background: #fde8e8; color: #5a1010; }
 .konflikt-felt label span { min-width: 0; overflow-wrap: anywhere; }
 .konflikt-info { border: 1px solid var(--warn); border-radius: var(--radius); padding: 8px 10px; margin: 8px 0; }
 .konflikt-info ul { margin: 4px 0; padding-left: 18px; font-size: 12px; }
+
+/* 🔒 Lås og live (samtidig redigering del 3, prøvebilde A, 30.11.2026) */
+.rom-inne { display: flex; align-items: center; gap: 8px; padding: 7px 10px; margin: 8px 0; border-radius: 8px;
+  background: color-mix(in srgb, var(--accent, #2f6fdb) 10%, transparent); font-size: 13px; }
+.rom-inne.rom-av { background: color-mix(in srgb, currentColor 6%, transparent); color: var(--muted, #777); font-size: 12px; }
+.rom-live { margin-left: auto; font-size: 12px; color: #1f9d55; }
+.rom-laast textarea, .rom-laast input, .rom-laast select { background: color-mix(in srgb, currentColor 6%, transparent) !important; opacity: .75; cursor: not-allowed; }
+.rom-laas { font-weight: 600; font-size: 12px; margin-left: 8px; color: #b26b00; }
+[data-tema="mork"] .rom-laas { color: #f0a640; }
+.rom-utkast { margin-top: 6px; padding: 6px 8px; border-radius: 6px; font-size: 13px; font-style: italic; white-space: pre-wrap;
+  background: color-mix(in srgb, currentColor 6%, transparent); }
