@@ -165,6 +165,7 @@ export function vaskLinje(r) {
   if (!r || typeof r !== "object") return null;
   const tall = (v, d) => { const n = Number(String(v == null ? "" : v).replace(",", ".")); return isFinite(n) ? n : d; };
   const ut = {
+    ...(/^[\w-]{1,40}$/.test(String(r.id || "")) ? { id: String(r.id) } : {}),
     produkt: String(r.produkt == null ? "" : r.produkt).slice(0, 200),
     antall: tall(r.antall, 0),
     enhet: String(r.enhet == null ? "stk" : r.enhet).slice(0, 20),
@@ -195,8 +196,12 @@ export function profilSum(profiler) {
   return Math.round((profiler || []).reduce((s, p) => s + (Number(p.lm) || 0) * (Number(p.kgPerM) || 0), 0));
 }
 
+// 🤝 Rad-id (samtidig redigering, 30.11): nye ordrelinjer får id «r» + base36,
+// så to som legger til eller endrer hver sin linje samtidig flettes linje for
+// linje. Gamle linjer uten id kjennes på produkt, post og enhet (samtidig.js).
+export const nyLinjeId = () => "r" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 export function tomLinje() {
-  return { produkt: "", antall: 0, enhet: "stk", enhetspris: 0, paslag: 0, mva: STANDARD_MVA, post: "" };
+  return { id: nyLinjeId(), produkt: "", antall: 0, enhet: "stk", enhetspris: 0, paslag: 0, mva: STANDARD_MVA, post: "" };
 }
 
 // Én linje regnet ut. `salgsEnhetspris` er den ENESTE prisen som skal ut av

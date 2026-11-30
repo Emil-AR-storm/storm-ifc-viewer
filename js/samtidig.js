@@ -133,6 +133,14 @@ export function tidVerdi(s) {
 //                      sender bare posten du har endret),
 //              tid(post): uten grunnlinje for posten vinner den nyeste (som før) }
 // Hver konflikt får `id` = postens nøkkel i tillegg til flett3 sine felt.
+// oppsett.utvid(post)/tilbake(post): gjør om posten før/etter flettingen (en
+// liste av skjema → objekt på skjema-id, så hvert svar flettes for seg).
+// oppsett.regler kan være en funksjon (s, m, v) → regler, når reglene avhenger
+// av innholdet (svarene i et skjema: hvilke er ordrelinjer, hvilke er fritekst).
+// oppsett.etter(post): regn ut avledede felt på nytt etter flettingen (EM-sum).
+const liten = (v) => String(v == null ? "" : v).trim().toLowerCase();
+const kopiJ = (v) => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
+function reglerFor(o, s, m, v) { return (typeof o.regler === "function" ? o.regler(s, m, v) : o.regler) || {}; }
 export function flettPoster(start, min, server, oppsett) {
   const o = oppsett || {};
   const id = typeof o.id === "function" ? o.id : (p) => String(p && p.id != null ? p.id : "");
@@ -152,10 +160,14 @@ export function flettPoster(start, min, server, oppsett) {
     if (smLik(m, v)) { ut.resultat.push(v); continue; }
     if (typeof o.laast === "function" && o.laast(v) && !o.laast(m)) { ut.beholdt.push(k); ut.resultat.push(v); continue; }
     if (s === undefined) { ut.resultat.push(tid(m) > tid(v) ? m : v); continue; }   // ingen grunnlinje: nyeste
-    const f = flett3(s, m, v, o.regler || {});
-    const post = Object.assign({}, v, f.resultat);
+    const U = (x) => (o.utvid ? o.utvid(kopiJ(x)) : x);
+    const su = U(s), mu = U(m), vu = U(v);
+    const f = flett3(su, mu, vu, reglerFor(o, su, mu, vu));
+    let post = Object.assign({}, vu, f.resultat);
     // Felt jeg har fjernet (fantes i starten), og som ingen andre har endret
-    for (const n of Object.keys(v)) if (!(n in m) && s && n in s && smLik(v[n], s[n])) delete post[n];
+    for (const n of Object.keys(vu)) if (!(n in mu) && su && n in su && smLik(vu[n], su[n])) delete post[n];
+    if (o.tilbake) post = o.tilbake(post);
+    if (o.etter) post = o.etter(post) || post;
     ut.resultat.push(post);
     for (const kf of f.konflikter) ut.konflikter.push(Object.assign({ id: k }, kf));
   }
@@ -174,14 +186,40 @@ export function verdiFor(k, valg) {
   if (valg === "begge" && k.tekst) return [String(k.server || "").trim(), String(k.min || "").trim()].filter(Boolean).join("\n");
   return k.min;
 }
+// Ett valg på én post (med utvid/tilbake og etter, som flettingen)
+export function brukValg(post, k, valg, oppsett) {
+  const o = oppsett || {};
+  const u = o.utvid ? o.utvid(kopiJ(post)) : kopiJ(post);
+  let r = smBrukValg(u, { [k.felt]: verdiFor(k, valg) }, reglerFor(o, u, u, u));
+  if (o.tilbake) r = o.tilbake(r);
+  if (o.etter) r = o.etter(r) || r;
+  return r;
+}
 export function brukValgPaaPost(liste, k, valg, oppsett) {
   const o = oppsett || {};
   const id = typeof o.id === "function" ? o.id : (p) => String(p && p.id != null ? p.id : "");
-  return (liste || []).map(p => (p && id(p) === k.id ? smBrukValg(Object.assign({}, p), { [k.felt]: verdiFor(k, valg) }, o.regler || {}) : p));
+  return (liste || []).map(p => (p && id(p) === k.id ? brukValg(p, k, valg, o) : p));
+}
+
+// ---------- Skjema (sjekklister og EM-skjema) ----------
+// Hvert svar (punkt-id) er et felt. Ordrelinjer (lister av objekter) flettes på
+// rad-id; rader uten id kjennes på produkt, post og enhet. Lange svar
+// (fritekst) kan «beholde begge». Signert/låst skjema overskrives aldri.
+export const radNokkel = (x) => (x && x.id) || ("p:" + liten(x && x.produkt) + "|" + liten(x && x.post) + "|" + liten(x && x.enhet));
+export function svarRegler(...svarObjekter) {
+  const r = {};
+  for (const sv of svarObjekter) if (sv && typeof sv === "object") for (const k of Object.keys(sv)) {
+    const v = sv[k];
+    if (Array.isArray(v) && v.some(x => x && typeof x === "object")) r[k] = { liste: radNokkel };
+    else if (!r[k] && typeof v === "string" && (v.length > 30 || /\n/.test(v))) r[k] = "tekst";
+  }
+  return r;
+}
+export function skjemaRegler(...skjemaer) {
+  return { svar: { objekt: svarRegler(...skjemaer.map(x => x && x.svar)) } };
 }
 
 // ---------- REGLENE FOR DE DELTE FILENE (like i Storm IFC og Storm Prosjekter) ----------
-const liten = (v) => String(v == null ? "" : v).trim().toLowerCase();
 const META = { endret: "min", endretAv: "min", kilde: "min" };
 export const REGLER = {
   // Dagsrapporter/<nr>.dagsrapporter.json – én post per rapport-versjon (id «2026-11-30-v1»).
@@ -203,10 +241,40 @@ export const REGLER = {
     })
   },
   // Markeringer/<modell>.markeringer.json – hver markering × felt, svar som liste på id
+  // Sjekklistene på markeringen (c.skjema = liste av skjema) flettes skjema for
+  // skjema og svar for svar: lista gjøres om til et objekt på skjema-id først.
   markeringer: {
     id: (c) => String(c && c.id != null ? c.id : ""),
     tid: (c) => tidVerdi(c && (c.endret || c.date)),
-    regler: Object.assign({}, META, { text: "tekst", svar: { liste: (s) => String(s && s.id != null ? s.id : "") } })
+    laast: () => false,
+    utvid: (c) => {
+      if (c && Array.isArray(c.skjema)) {
+        c._skjemaRekke = c.skjema.map(x => String(x && x.id));
+        c.skjema = Object.fromEntries(c.skjema.filter(x => x && x.id != null).map(x => [String(x.id), x]));
+      }
+      return c;
+    },
+    tilbake: (c) => {
+      if (c && c.skjema && !Array.isArray(c.skjema) && typeof c.skjema === "object") {
+        const rekke = Array.isArray(c._skjemaRekke) ? c._skjemaRekke : [];
+        const l = Object.values(c.skjema).filter(Boolean);
+        const plass = (x) => { const i = rekke.indexOf(String(x.id)); return i < 0 ? 1e9 : i; };
+        l.sort((a, b) => plass(a) - plass(b));
+        c.skjema = l;
+      }
+      if (c) delete c._skjemaRekke;
+      return c;
+    },
+    regler: (s, m, v) => {
+      const sk = {};
+      const ider = new Set([s, m, v].flatMap(x => (x && x.skjema && typeof x.skjema === "object" ? Object.keys(x.skjema) : [])));
+      for (const id of ider) {
+        // Et signert skjema endres aldri (en ny versjon får ny id)
+        const sp = (x) => x && x.skjema && x.skjema[id];
+        sk[id] = (v && sp(v) && sp(v).laast) ? "server" : { objekt: skjemaRegler(sp(s), sp(m), sp(v)) };
+      }
+      return Object.assign({}, META, { _skjemaRekke: "min", text: "tekst", svar: { liste: (x) => String(x && x.id != null ? x.id : "") }, skjema: { objekt: sk } });
+    }
   },
   // Framdriftsplan/<modell>.framdrift – hver aktivitet × felt; 3D-objektene (IFC eier) som mengde
   framdrift: {
@@ -214,6 +282,24 @@ export const REGLER = {
     tid: (e) => tidVerdi(e && e.endret),
     regler: Object.assign({}, META, { spEndret: "min", objEndret: "min", objekter: { liste: (o) => String(o && o.k != null ? o.k : o) } })
   },
+  // Endringsmeldinger/<prosjekt>.json – hver EM × felt. Skjemaet (endringsmelding-
+  // v1/v2) svar for svar, ordrelinjene på rad-id, endringene (fra modellen) på
+  // key, historikken legges sammen. Signert/låst EM overskrives aldri.
+  em: {
+    id: (e) => String((e && e.id) || ""),
+    tid: (e) => tidVerdi(e && e.endret),
+    laast: (e) => !!(e && e.skjema && e.skjema.laast),
+    regler: (s, m, v) => Object.assign({}, META, {
+      tittel: "tekst",
+      skjema: { objekt: skjemaRegler(s && s.skjema, m && m.skjema, v && v.skjema) },
+      endringer: { liste: (x) => String((x && x.key) || (x && x.navn) || "") },
+      historikk: { liste: (h) => [h && h.tid, h && h.av, h && h.hva].join("|") },
+      kontrakt: { objekt: {} }, varsel: { objekt: {} }
+    })
+  },
+  // Endringsmeldinger/<prosjekt>.kontrakt.json – kontrakten felt for felt, hjemlene per varseltype
+  kontrakt: { id: (k) => String((k && k.id) || ""), tid: (k) => tidVerdi(k && k.endret),
+    regler: Object.assign({}, META, { hjemler: { objekt: {} } }) },
   // 00 Prosjektprofil/storm-ifc-dokumenter.json – hver oppføring på id
   dokumenter: { id: (d) => String((d && d.id) || ""), tid: (d) => tidVerdi(d && d.lagt), regler: {} }
 };

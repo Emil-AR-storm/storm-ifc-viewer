@@ -201,7 +201,11 @@ export async function hentFraStormProsjekter(alle) {
     console.info("Folkene på jobben fra Storm Prosjekter:", S.jobbFolkKilde);
     const forrige = info.sp || null;
     const ny = fyllFraSp(info, spInfo, forrige, !!alle);
-    const før = JSON.stringify(info);
+    // Tidspunktet for hentingen (sp.hentet) er ingen endring i seg selv. Før ble
+    // Prosjektinfo skrevet på nytt hver gang NOEN åpnet modellen, og alle andre
+    // fikk en rød prikk uten at noe var endret (Emil 30.11).
+    const utenTid = (x) => JSON.stringify(Object.assign({}, x, { sp: x.sp ? Object.assign({}, x.sp, { hentet: "" }) : x.sp }));
+    const før = JSON.stringify(info), førUtenTid = utenTid(info);
     Object.assign(info, ny);
     // Adressen: Lat/Lon fra Storm Prosjekter brukes direkte når de finnes,
     // ellers søkes Adresse opp hos Kartverket (samme søk som feltet). En adresse
@@ -223,7 +227,7 @@ export async function hentFraStormProsjekter(alle) {
     info.sp.adresse = utenKoord(adrTekst || "");
     for (const k of ["kolonner", "lat", "lon", "koordAdresse", "epost"]) delete info.sp[k];
     spHentStatus = "ok";
-    if (JSON.stringify(info) !== før) {
+    if (utenTid(info) !== førUtenTid) {
       const etter = JSON.parse(JSON.stringify(info)), forrigeInfo = JSON.parse(før);
       lagre();
       if (alle) meldPiAngre("Hentet fra Storm Prosjekter", () => { info = vaskProsjektInfo(forrigeInfo); lagre(); gjenTegn(); }, () => { info = vaskProsjektInfo(etter); lagre(); gjenTegn(); });

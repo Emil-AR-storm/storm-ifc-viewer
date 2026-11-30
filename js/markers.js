@@ -29,7 +29,7 @@ import { varsel } from "./varsel.js";
 import { bekreft, spor } from "./sporsmal.js";
 import { sporet } from "./lagring-status.js";
 import { flettMarkeringer } from "./markering-flett.js";
-import { REGLER, smBrukValg, verdiFor } from "./samtidig.js";
+import { REGLER, brukValg } from "./samtidig.js";
 import * as KF from "./konflikt.js";
 // ⛓-lenka til en markering hentes via S.markerLink (settes av share.js).
 // Direkte import ville gitt sirkel: markers → share → display → ifc → markers.
@@ -605,7 +605,11 @@ async function syncSharedComments(stille) {
         const c = S.comments.find(x => String(x.id) === String(id));
         KF.behandle("markeringer", forFile, ks, { interaktiv: false, hvem: av(id),
           dokument: t("Markering") + " «" + String((c && c.text) || id).slice(0, 40) + "»",
-          navn: (k) => ({ text: t("Tekst"), status: t("Status"), owner: t("Ansvarlig"), due: t("Frist"), svar: t("Svar") }[String(k.forelder || k.felt).split(".")[0]] || k.felt) });
+          navn: (k) => {
+            const d = String(k.felt).split(".");
+            if (d[0] === "skjema") { const sk = (c && Array.isArray(c.skjema) ? c.skjema : []).find(x => String(x.id) === d[1]); return t("Sjekkliste") + (sk ? " «" + sk.malNavn + "»" : "") + (d[3] ? " – " + d.slice(3).join(" – ") : ""); }
+            return ({ text: t("Tekst"), status: t("Status"), owner: t("Ansvarlig"), due: t("Frist"), svar: t("Svar") }[d[0]] || k.felt);
+          } });
       }
     }
     if (JSON.stringify(S.comments.map(somJson)) !== før) {
@@ -635,7 +639,7 @@ if (!LETT) KF.registrer("markeringer", async (ks, valg) => {
   ks.forEach((k, i) => {
     const c = S.comments.find(x => String(x.id) === String(k.id));
     if (!c) return;
-    const ny = smBrukValg(JSON.parse(JSON.stringify(c)), { [k.felt]: verdiFor(k, valg[i]) }, REGLER.markeringer.regler);
+    const ny = brukValg(c, k, valg[i], REGLER.markeringer);
     for (const f of Object.keys(c)) if (!(f in ny)) delete c[f];
     Object.assign(c, ny, { endret: naaTekst(), endretAv: innloggetNavn() });
   });

@@ -36,6 +36,8 @@ import { erKoordinering, forslagNokkel, revitNr } from "./em-paring.js";
 import { detaljerFor } from "./em-detalj.js";
 import * as K from "./em-kontrakt.js";
 import { bekreft } from "./sporsmal.js";
+import { REGLER, brukValg } from "./samtidig.js";
+import * as KF from "./konflikt.js";
 
 // v2 har «Kontrakt og varsel» (1.4–1.10, runde 2). Finnes den ikke i
 // SharePoint ennå, brukes v1 — med en melding om at v2 må lastes opp.
@@ -613,16 +615,42 @@ export async function lastNedOversikt() {
 const naa = () => new Date().toISOString();
 const hendelse = (hva) => ({ tid: naa(), av: innloggetNavn() || "", hva });
 
-async function lagre(em, feilTekst) {
-  const r = await lagreEm(em);
+// 🤝 Samtidig redigering (30.11, tillegg): start = EM-en slik den lå i lista
+// før denne endringen (eller da skjemaet ble åpnet). Etter flettingen regnes
+// summen på nytt fra ordrelinjene. Konflikter → konfliktvinduet med en gang.
+const regnSum = (e) => { const s = skjemaSum(e && e.skjema); return s ? Object.assign({}, e, { sum: s.sum, manglerPris: s.manglerPris }) : e; };
+const EM_OPPSETT = Object.assign({}, REGLER.em, { delvis: true, etter: regnSum });
+async function lagre(em, feilTekst, start) {
+  const st = start !== undefined ? start : (tilstand.liste.find(e => e.id === em.id) || null);
+  const r = await lagreEm(em, st, regnSum);
   if (!r.ok) {
     varsel(feilTekst || (r.grunn === "av" ? t("Logg inn for å lagre endringsmeldingen.") : t("Klarte ikke å lagre endringsmeldingen i SharePoint. Prøv igjen.")));
     return null;
   }
   tilstand.liste = r.liste; tilstand.listeStatus = "ok";
   tegn();
+  if ((r.beholdt || []).includes(em.id)) {
+    varsel(t("Endringsmeldingen ble signert av {0} i mellomtiden. Den signerte står – endringene dine er ikke lagret.", r.hvem || t("en annen")));
+    return null;
+  }
+  if (r.konflikter.length) await KF.behandle("em", em.id, r.konflikter, { interaktiv: true, hvem: r.hvem, naar: r.naar,
+    dokument: (r.post.nr || "EM") + " " + (r.post.tittel || ""), navn: emFeltNavn });
   return r.post;
 }
+const EM_FELT = { tittel: "Tittel", status: "Status", frist: "Frist", oppdaget: "Oppdaget", skjema: "Skjema", endringer: "Endringene", varsel: "Varsel", kontrakt: "Kontrakt" };
+function emFeltNavn(k) {
+  const d = String(k.felt).split(".");
+  if (d[0] === "skjema" && d[1] === "svar") return t("Skjema") + " – " + (d[2] === "okonomi" ? t("ordrelinjer") : d.slice(2).join(" – "));
+  return t(EM_FELT[d[0]] || d[0]) + (d.length > 1 ? " – " + d.slice(1).join(" – ") : "");
+}
+// Valgene fra konfliktvinduet / «Konflikter å avgjøre»: settes på EM-en og lagres
+KF.registrer("em", async (ks, valg) => {
+  let em = tilstand.liste.find(e => e.id === ks[0].id);
+  if (!em) throw new Error(t("Fant ikke endringsmeldingen."));
+  const start = em;
+  ks.forEach((k, i) => { em = brukValg(em, k, valg[i], EM_OPPSETT); });
+  await lagre(em, null, start);
+});
 
 export async function settStatus(id, ny) {
   const em = finn(id); if (!em || em.status === ny) return null;
@@ -694,7 +722,7 @@ export function skjemaSum(skjema) {
   const s = ordreSum(rader);
   return { sum: Math.round(s.eksMva), manglerPris: rader.filter(r => r && String(r.enhet).trim() !== "%" && !(Number(r.enhetspris) > 0)).length };
 }
-async function lagreSkjemaEm(id, nytt) {
+async function lagreSkjemaEm(id, nytt, startSkjema) {
   let em = finn(id);
   // Slettet mens skjemaet sto åpent? Da hentes den fram igjen i stedet for at
   // signeringen forsvinner uten et ord.
@@ -707,20 +735,24 @@ async function lagreSkjemaEm(id, nytt) {
   const rent = vaskSkjema(nytt);
   const signert = rent && rent.laast && !(em.skjema && em.skjema.laast);
   const sum = skjemaSum(rent);
+  // Grunnlinjen er EM-en slik den var da skjemaet ble ÅPNET (andre kan ha
+  // lagret i mellomtiden – det de endret i andre felt, beholdes)
   await lagre(Object.assign({}, em, { skjema: rent }, sum ? { sum: sum.sum, manglerPris: sum.manglerPris } : {}, {
-    historikk: signert ? em.historikk.concat(hendelse(t("Signert av {0}", rent.signertAv || ""))) : em.historikk }));
+    historikk: signert ? em.historikk.concat(hendelse(t("Signert av {0}", rent.signertAv || ""))) : em.historikk }), null,
+    startSkjema && startSkjema.id === em.id ? startSkjema : undefined);
 }
 
 export async function apneEmSkjema(id, malInn) {
   const em = finn(id); if (!em) return;
   const mal = malInn || await emMal(em.skjema && em.skjema.malId); if (!mal) return;
   const skjema = vaskSkjema(em.skjema) || nyttSkjema(mal);
+  const startEm = JSON.parse(JSON.stringify(em));   // 🤝 grunnlinjen for flettingen
   // Skjemaet åpnes i samme vindu som på markeringene, men «markeringen» her
   // er bare en bærer for tittel, forfatter og frist — den lagres aldri.
   const c = { id: em.id, text: referanse(em), author: em.av, date: dato(em.laget), owner: "", due: em.frist,
     bilder: [], bilderEtter: [], lyd: [], tegninger: [], svar: [] };
   await apneSkjema(c, mal, Object.assign({}, skjema, { svar: Object.assign({}, skjema.svar) }),
-    (_c, nytt) => lagreSkjemaEm(id, nytt),
+    (_c, nytt) => lagreSkjemaEm(id, nytt, startEm),
     { referanse: referanse(em), utenMarkering: true, ekstraSider: ekstraSider(id),
       kontekst: (k) => Object.assign(k, { lenke: "", emId: em.nr || "" }) });
 }

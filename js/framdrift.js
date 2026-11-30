@@ -24,7 +24,7 @@ import { hentLogoer } from "./tegninger.js";
 import { ryddLogonavn } from "./rapport.js";
 import { t, tn } from "./i18n.js";
 import { flettFramdrift, spLes, spPaalogget, spSkriv } from "./sp-lager.js";
-import { REGLER, smBrukValg, verdiFor } from "./samtidig.js";
+import { REGLER, brukValg } from "./samtidig.js";
 import * as KF from "./konflikt.js";
 import { TJENESTER } from "./config.js";
 import { tilgangsNøkkel } from "./tilgang.js";
@@ -160,7 +160,7 @@ KF.registrer("framdrift", async (ks, valg) => {
   ks.forEach((k, i) => {
     const idx = (S.framdrift || []).findIndex(e => e.id === k.id);
     if (idx < 0) return;
-    const ny = smBrukValg(JSON.parse(JSON.stringify(S.framdrift[idx])), { [k.felt]: verdiFor(k, valg[i]) }, REGLER.framdrift.regler);
+    const ny = brukValg(S.framdrift[idx], k, valg[i], REGLER.framdrift);
     ny.endret = new Date().toISOString();
     S.framdrift[idx] = ny;
   });

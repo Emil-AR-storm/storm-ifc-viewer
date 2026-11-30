@@ -27,7 +27,7 @@ import { t } from "./i18n.js";
 import { LETT } from "./lett.js";
 import { GRAPH, SP, authHeaders, graphGet, spTokenSilent } from "./sharepoint.js";
 import { varsel } from "./varsel.js";
-import { avFraGraph, endringLinje, erMeg, oppsummering } from "./endring-regn.js";
+import { avFraGraph, endringLinje, erMeg, oppsummering, innholdNokkel } from "./endring-regn.js";
 
 export const SJEKK_MS = 120000;          // hvert 2. minutt
 const FOKUS_MS = 20000;                  // ved fokus: ikke oftere enn hvert 20. sekund
@@ -35,6 +35,8 @@ const FORSTE_MS = 8000;                  // første sjekk etter at modellen er �
 
 let fil = "";                            // modellen vi følger
 const baseline = new Map();              // kilde-id → eTag vi har sett (og hentet)
+const innholdBase = new Map();           // kilde-id → innholdet (normalisert) da vi så eTag-en
+const e2Innhold = new Map();             // kilde-id → innholdet til endringen som er meldt
 const endringer = new Map();             // kilde-id → { navn, av, tid, eTag, linjer: [endring] }
 let sisteSjekk = 0, sjekker = false, skjultSignatur = "", forsteTid = 0;
 
@@ -78,7 +80,11 @@ export async function sjekkMed(metaFor, innholdFor, jeg) {
     try { m = await metaFor(k); } catch (_) { continue; }        // nettfeil: prøv neste gang
     if (fil !== forFil) return;
     const eTag = m ? m.eTag : "";
-    if (!baseline.has(k.id)) { baseline.set(k.id, eTag); continue; }   // første gang: slik den er nå
+    if (!baseline.has(k.id)) {                                         // første gang: slik den er nå
+      baseline.set(k.id, eTag);
+      if (m && typeof k.beskriv !== "function") { try { const inn = await innholdFor(k); if (inn != null) innholdBase.set(k.id, innholdNokkel(inn)); } catch (_) {} }
+      continue;
+    }
     if (eTag === baseline.get(k.id)) continue;
     const forrige = endringer.get(k.id);
     if (forrige && forrige.eTag === eTag) continue;                   // allerede meldt
@@ -91,6 +97,19 @@ export async function sjekkMed(metaFor, innholdFor, jeg) {
       try { const inn = await innholdFor(k); linjer = inn ? (k.beskriv(inn, filAv) || []) : []; } catch (_) { linjer = []; }
       if (fil !== forFil) return;
       if (!linjer.length) { baseline.set(k.id, eTag); endringer.delete(k.id); continue; }   // ingenting nytt for deg
+    } else {
+      // 🔴 Emil 30.11: varselet kom også når noen bare hadde ÅPNET modellen –
+      // fila ble skrevet med samme innhold (ny eTag). Nå sammenlignes INNHOLDET
+      // (uten tidsstempler som «endret», «hentet» og «oppdatert»). Likt = ingen endring.
+      let inn = null;
+      try { inn = await innholdFor(k); } catch (_) { inn = null; }
+      if (fil !== forFil) return;
+      if (inn != null) {
+        const n = innholdNokkel(inn);
+        if (innholdBase.has(k.id) && innholdBase.get(k.id) === n) { baseline.set(k.id, eTag); endringer.delete(k.id); continue; }
+        if (!innholdBase.has(k.id)) innholdBase.set(k.id, n);       // ukjent før: meld, og husk til neste gang
+        e2Innhold.set(k.id, n);
+      }
     }
     endringer.set(k.id, { id: k.id, navn: k.navn, av: filAv, tid: m.endret, eTag, linjer });
   }
@@ -131,7 +150,7 @@ export async function hentEndringene() {
     const k = kilder().find(x => x.id === id);
     const e = endringer.get(id);
     if (!k || !e) continue;
-    try { await k.hent(); baseline.set(id, e.eTag); endringer.delete(id); }
+    try { await k.hent(); baseline.set(id, e.eTag); if (e2Innhold.has(id)) innholdBase.set(id, e2Innhold.get(id)); endringer.delete(id); }
     catch (err) { feil++; console.warn("Fikk ikke hentet " + id + ":", err && err.message); }
   }
   skjultSignatur = "";
@@ -203,12 +222,12 @@ S.koblEndringer = (info) => {
 function følgModell() {
   const naa = S.fileName || "";
   if (naa === fil) return;
-  fil = naa; baseline.clear(); endringer.clear(); skjultSignatur = "";
+  fil = naa; baseline.clear(); innholdBase.clear(); endringer.clear(); skjultSignatur = "";
   forsteTid = naa ? Date.now() + FORSTE_MS : 0;
   tegn();
 }
 export function _tilstand() { return { fil, baseline, endringer, skjultSignatur }; }
-export function _nullstill() { fil = S.fileName || ""; baseline.clear(); endringer.clear(); skjultSignatur = ""; }
+export function _nullstill() { fil = S.fileName || ""; baseline.clear(); innholdBase.clear(); endringer.clear(); skjultSignatur = ""; }
 
 if (!LETT && typeof window !== "undefined") {
   setInterval(() => {

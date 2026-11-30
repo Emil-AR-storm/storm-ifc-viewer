@@ -81,3 +81,21 @@ export function oppsummering(endringer, t) {
   }
   return deler.join(" · ");
 }
+
+// 🔴 Emil 30.11: «varsler når en endring ikke har blitt gjort engang». Innholdet
+// som én tekst, uten tidsstempler og hvem-felt som skrives på nytt ved hver
+// lagring – så en lagring med likt innhold ikke regnes som en endring.
+const FLYKTIGE = new Set(["endret", "endretAv", "hentet", "oppdatert", "lagret", "sistLest", "tid"]);
+export function innholdNokkel(v) {
+  const norm = (x) => {
+    if (x === undefined || x === null || x === "") return null;
+    if (Array.isArray(x)) return x.map(norm);
+    if (typeof x === "object") {
+      const ut = {};
+      for (const k of Object.keys(x).sort()) { if (FLYKTIGE.has(k)) continue; const y = norm(x[k]); if (y !== null) ut[k] = y; }
+      return Object.keys(ut).length ? ut : null;
+    }
+    return x;
+  };
+  try { return JSON.stringify(norm(v)); } catch (_) { return String(Math.random()); }
+}

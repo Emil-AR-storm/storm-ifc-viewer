@@ -28,7 +28,7 @@ import { dagnavn, datoLang, iDagISO, leggTilDager, lokal } from "./vaer-regn.js"
 import { tegnDagsrapport } from "./dagsrapport-pdf.js";
 import * as R from "./dagsrapport-regn.js";
 import { bekreft } from "./sporsmal.js";
-import { REGLER, smBrukValg, verdiFor } from "./samtidig.js";
+import { REGLER, brukValg } from "./samtidig.js";
 import * as KF from "./konflikt.js";
 
 export const DR_MAPPE = "Dagsrapporter";
@@ -93,7 +93,7 @@ KF.registrer("dagsrapport", async (ks, valg) => {
   let post = apen ? tilstand.rapport : tilstand.liste.find(x => x.id === id);
   if (!post) throw new Error(t("Rapporten er ikke åpen"));
   post = JSON.parse(JSON.stringify(post));
-  ks.forEach((k, i) => { post = smBrukValg(post, { [k.felt]: verdiFor(k, valg[i]) }, REGLER.dagsrapport.regler); });
+  ks.forEach((k, i) => { post = brukValg(post, k, valg[i], REGLER.dagsrapport); });
   post = R.vaskRapport(post);
   const start = apen ? tilstand.lagret : tilstand.liste.find(x => x.id === id);
   const res = await lagrePost(post, start);

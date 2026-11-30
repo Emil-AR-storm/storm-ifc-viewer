@@ -18,6 +18,7 @@
 import { S } from "./state.js";
 import { spLes, spSkriv } from "./sp-lager.js";
 import { EM_MAPPE } from "./em-lager.js";
+import { REGLER } from "./samtidig.js";
 
 export const STANDARDER = ["NS 8405", "NS 8406", "NS 8407", "NS 8415", "NS 8416", "NS 8417", "Annet"];
 export const VARSELTYPER = ["Varsel om endring", "Nøytralt varsel", "Spesifisert krav", "Varsel om fristforlengelse"];
@@ -120,10 +121,19 @@ export function kontraktFil() {
 export async function lesKontrakt() {
   const r = await spLes(EM_MAPPE, kontraktFil());
   const post = (r.liste || []).find(x => x && x.id === "kontrakt" && !x.slettet);
+  if (r.status === "ok" || r.status === "tom") sistLest = post ? vaskKontrakt(post) : null;
   return { status: r.status, kontrakt: vaskKontrakt(post) };
 }
-export async function lagreKontrakt(k) {
+// 🤝 Samtidig redigering (30.11, tillegg): start = kontrakten slik den ble lest
+// (lesKontrakt husker den). Felt for felt; samme felt endret begge steder →
+// serverens verdi står, og ditt svar går til «Konflikter å avgjøre».
+let sistLest = null;
+export async function lagreKontrakt(k, start) {
   const post = Object.assign(vaskKontrakt(k), { endret: new Date().toISOString() });
-  const r = await spSkriv(EM_MAPPE, kontraktFil(), [post], (x) => String(x && x.id || ""));
-  return { ok: r.ok, grunn: r.grunn, kontrakt: post };
+  const st = start !== undefined ? start : sistLest;
+  const r = await spSkriv(EM_MAPPE, kontraktFil(), [post], (x) => String(x && x.id || ""),
+    st ? { samtidig: { start: [st], oppsett: Object.assign({}, REGLER.kontrakt, { delvis: true }) } } : undefined);
+  const lagret = (r.liste || []).find(x => x && x.id === "kontrakt");
+  if (r.ok && lagret) sistLest = vaskKontrakt(lagret);
+  return { ok: r.ok, grunn: r.grunn, kontrakt: lagret ? vaskKontrakt(lagret) : post, konflikter: r.konflikter || [] };
 }

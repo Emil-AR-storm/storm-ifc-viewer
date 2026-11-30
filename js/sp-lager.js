@@ -21,7 +21,8 @@ import { GRAPH, SP, authHeaders, graphGet, spTokenSilent } from "./sharepoint.js
 // tallfunksjoner uten nett og uten nettleser — de bor i sin egen fil og
 // prøves i _test/test-splager.mjs.
 import { flett, ryddGravsteiner } from "./sp-flett.js";
-import { flettPoster } from "./samtidig.js";
+import { brukValg, flettPoster, smLik } from "./samtidig.js";
+import * as KF from "./konflikt.js";
 import { navnFor, sporet } from "./lagring-status.js";
 
 export function spPaalogget() {
@@ -59,7 +60,18 @@ async function sikreMappe(token, sid, mappe) {
 //   "feil" – noe gikk galt, og da skal vi IKKE late som lista er tom.
 // Uten det skillet ville en nettfeil sett ut som «ingen har lagret noe», og
 // neste skriving ville tørket ut kollegaenes poster.
+// 🤝 Samtidig redigering (30.11, tillegg «alle skjema»): det vi sist leste eller
+// skrev per fil er GRUNNLINJEN. Lagrer et verktøy uten egne regler, flettes det
+// felt for felt mot den (samtidig.js) i stedet for «nyeste post vinner».
+const grunnlinjer = new Map();   // "mappe/fil" → liste
+const nokkelFor = (mappe, fil) => mappe + "/" + fil;
+export function grunnlinjeFor(mappe, fil) { return grunnlinjer.has(nokkelFor(mappe, fil)) ? grunnlinjer.get(nokkelFor(mappe, fil)) : null; }
 export async function spLes(mappe, fil) {
+  const r = await lesRaa(mappe, fil);
+  if (r.status === "ok" || r.status === "tom") grunnlinjer.set(nokkelFor(mappe, fil), JSON.parse(JSON.stringify(r.liste || [])));
+  return r;
+}
+async function lesRaa(mappe, fil) {
   const token = await spTokenSilent();
   if (!token) return { status: "av", liste: [] };
   try {
@@ -103,7 +115,7 @@ async function spSkrivIntern(mappe, fil, poster, nokkel, opt) {
     const sid = await omradeId(token);
     // 412 → les, flett og prøv på nytt, høyst 3 ganger (samtidig redigering 30.11)
     for (let forsok = 0; forsok < 3; forsok++) {
-      const fra = await spLes(mappe, fil);
+      const fra = await lesRaa(mappe, fil);
       if (fra.status === "feil") return { ok: false, grunn: "feil" };
       let beholdt = [], konflikter = [], samlet;
       if (opt && opt.samtidig) {
@@ -113,11 +125,23 @@ async function spSkrivIntern(mappe, fil, poster, nokkel, opt) {
         const st = typeof opt.samtidig.start === "function" ? opt.samtidig.start() : opt.samtidig.start;
         const f = flettPoster(st, poster, fra.liste, opt.samtidig.oppsett);
         samlet = ryddGravsteiner(f.resultat); beholdt = f.beholdt; konflikter = f.konflikter;
+      } else if (!(opt && (opt.flett || opt.behold)) && grunnlinjeFor(mappe, fil)) {
+        // 🤝 Alle andre verktøy (rigg, støpeplan, priskalkulasjon, FDV, grupper,
+        // Prosjektinfo …): felt for felt mot det vi sist leste/skrev. Har noen
+        // andre endret samme felt, står deres verdi, og ditt svar går til
+        // «Konflikter å avgjøre» (med varsel).
+        const idFn = nokkel || ((p) => String(p && p.navn || ""));
+        const f = flettPoster(grunnlinjeFor(mappe, fil), poster, fra.liste, { id: idFn, delvis: true, regler: GENERISK });
+        samlet = ryddGravsteiner(f.resultat); konflikter = f.konflikter;
+        if (konflikter.length) meldKonflikter(mappe, fil, konflikter, fra.liste, idFn);
       } else {
         // opt.flett(lokale, eksterne): egen flettefunksjon (framdriften, steg 7)
         samlet = ryddGravsteiner(opt && typeof opt.flett === "function" ? opt.flett(poster, fra.liste)
           : flett(poster, fra.liste, nokkel, opt && opt.behold, beholdt));
       }
+      // Ingenting nytt å skrive: la fila ligge (Emil 30.11: en lagring med likt
+      // innhold ga de andre en rød prikk «modellen er endret»)
+      if (fra.status === "ok" && smLik(samlet, fra.liste)) { settGrunnlinje(mappe, fil, samlet, konflikter, poster, nokkel); return { ok: true, liste: samlet, beholdt, konflikter, server: fra.liste, uendret: true }; }
       const etag = fra.status === "ok" ? await lesEtag(token, sid, mappe, fil) : null;
       const hoder = { "Content-Type": "application/json" };
       if (etag) hoder["If-Match"] = etag;
@@ -136,6 +160,7 @@ async function spSkrivIntern(mappe, fil, poster, nokkel, opt) {
       }
       if (r.status === 412) continue;             // noen kom oss i forkjøpet – les på nytt
       if (!r.ok) throw new Error("Graph " + r.status);
+      settGrunnlinje(mappe, fil, samlet, konflikter, poster, nokkel);
       return { ok: true, liste: samlet, beholdt, konflikter, server: fra.liste };
     }
     return { ok: false, grunn: "opptatt" };
@@ -144,6 +169,40 @@ async function spSkrivIntern(mappe, fil, poster, nokkel, opt) {
     return { ok: false, grunn: "feil" };
   }
 }
+
+// Det som nå ligger i fila er neste grunnlinje. Felt i konflikt settes til DIN
+// verdi i grunnlinjen: verktøyet har fortsatt din verdi i minnet, og neste
+// lagring skal ikke regne den som en ny endring og skrive over deres. Den
+// avgjøres i «Konflikter å avgjøre».
+const GENERISK = { endret: "min", endretAv: "min" };
+function settGrunnlinje(mappe, fil, samlet, konflikter, poster, nokkel) {
+  let g = JSON.parse(JSON.stringify(samlet || []));
+  if (konflikter && konflikter.length) {
+    const idFn = nokkel || ((p) => String(p && p.navn || ""));
+    for (const k of konflikter) g = g.map(p => (p && idFn(p) === k.id ? brukValg(p, k, "min", { regler: GENERISK }) : p));
+  }
+  grunnlinjer.set(nokkelFor(mappe, fil), g);
+}
+function meldKonflikter(mappe, fil, konflikter, server, idFn) {
+  const p = (server || []).find(x => x && idFn(x) === konflikter[0].id) || {};
+  try { KF.behandle("fil", mappe + "|" + fil, konflikter, { interaktiv: false, hvem: p.endretAv || p.av || "", dokument: navnFor(mappe, fil) }); } catch (_) {}
+}
+// Valgene fra «Konflikter å avgjøre»: les fersk, sett verdiene, skriv (flettet)
+KF.registrer("fil", async (ks, valg) => {
+  const [mappe, fil] = String(ks[0].nokkel || "").split("|");
+  if (!mappe || !fil) return;
+  const fra = await lesRaa(mappe, fil);
+  if (fra.status !== "ok") throw new Error("Graph");
+  const idAv = (p) => (p && p.id != null && ks.some(k => k.id === String(p.id)) ? String(p.id) : String(p && p.navn || ""));
+  const endrede = new Map();
+  ks.forEach((k, i) => {
+    const p = endrede.get(k.id) || (fra.liste || []).find(x => x && idAv(x) === k.id);
+    if (p) endrede.set(k.id, brukValg(p, k, valg[i], { regler: GENERISK }));
+  });
+  if (!endrede.size) return;
+  const r = await spSkrivIntern(mappe, fil, [...endrede.values()], idAv, { samtidig: { start: fra.liste, oppsett: { id: idAv, delvis: true, regler: GENERISK } } });
+  if (!r.ok) throw new Error(r.grunn || "?");
+});
 
 // ---------- Binære filer som skrives ÉN gang ----------
 // ⛰ Terrengets høydegrid (Float32, noen MB). Det går ikke gjennom lista over:

@@ -16,6 +16,7 @@
 import { S } from "./state.js";
 import { spLes, spLesBin, spSkriv, spSkrivBin } from "./sp-lager.js";
 import { emFil, vaskEm } from "./em-regn.js";
+import { REGLER } from "./samtidig.js";
 
 export const EM_MAPPE = "Endringsmeldinger";
 const vedId = (p) => String(p && p.id || "");
@@ -31,10 +32,23 @@ export async function lesEm() {
   return { status: r.status, liste: (r.liste || []).map(vaskEm).filter(Boolean) };
 }
 
-export async function lagreEm(em) {
+// 🤝 Samtidig redigering (30.11, tillegg): `start` er EM-en slik den var da du
+// åpnet den. Med start flettes EM-en felt for felt mot det som ligger i
+// SharePoint nå (samtidig.js REGLER.em, samme som Storm Prosjekter): skjemaets
+// svar hvert for seg, ordrelinjene linje for linje. Har begge endret samme
+// felt, kommer `konflikter` tilbake (serverens verdi står til den er avgjort).
+// En signert (låst) EM i SharePoint overskrives aldri. `etter` regner summen
+// på nytt etter flettingen. Uten start: som før (nyeste vinner).
+export async function lagreEm(em, start, etter) {
   const post = Object.assign({}, em, { endret: new Date().toISOString() });
-  const r = await spSkriv(EM_MAPPE, emFilNavn(), [post], vedId);
-  return { ok: r.ok, grunn: r.grunn, liste: (r.liste || []).map(vaskEm).filter(Boolean), post };
+  const st = start && start.id === post.id ? [start] : null;
+  const r = await spSkriv(EM_MAPPE, emFilNavn(), [post], vedId,
+    st ? { samtidig: { start: st, oppsett: Object.assign({}, REGLER.em, { delvis: true, etter }) } } : undefined);
+  const liste = (r.liste || []).map(vaskEm).filter(Boolean);
+  const lagret = liste.find(x => x.id === post.id) || post;
+  const srv = (r.server || []).find(x => x && x.id === post.id);
+  return { ok: r.ok, grunn: r.grunn, liste, post: lagret, konflikter: r.konflikter || [], beholdt: r.beholdt || [],
+    hvem: (srv && (srv.endretAv || srv.av)) || "", naar: (srv && srv.endret) || "" };
 }
 
 // Gravstein: posten blir stående med slettet: true, så den ikke kommer
