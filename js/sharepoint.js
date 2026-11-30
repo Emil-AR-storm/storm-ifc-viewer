@@ -362,6 +362,8 @@ function tegnInfo() {
     '<span>' + esc(innloggingTekst(innNå, innKonto)) + '</span></div>' +
     // 🔴 Endringer fra andre i modellen (endringsvarsel.js, 24.11)
     (S.endringerHtml ? S.endringerHtml() : "") +
+    // 🤝 Konflikter å avgjøre (samtidig redigering, 30.11)
+    (S.konflikterHtml ? S.konflikterHtml() : "") +
     '<div class="lagring-liste"><b>' + esc(t("Lagring i SharePoint")) + '</b>' +
     (liste.length
       ? "<ul>" + liste.map(s => '<li><span>' + esc(t(s.navn)) + '</span><span style="color:' + (farge[s.tilstand] || "inherit") + '">' +
@@ -369,6 +371,7 @@ function tegnInfo() {
       : '<p class="set-hjelp">' + esc(t("Ingenting er lagret i denne økta ennå.")) + "</p>") +
     '<div class="prop-actions"><button type="button" id="lagreAltNa" class="primary">' + esc(t("Lagre alt nå")) + "</button></div></div>";
   if (S.koblEndringer) S.koblEndringer(info);
+  if (S.koblKonflikter) S.koblKonflikter(info);
   const knapp = info.querySelector("#lagreAltNa");
   if (knapp) knapp.onclick = (e) => {
     e.stopPropagation();

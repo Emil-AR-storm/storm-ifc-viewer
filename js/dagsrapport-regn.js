@@ -60,13 +60,19 @@ export function bildeNavn(prosjektNr, d, id) {
 const BILDE_RE = /^[^\\/:*?"<>|#%]{1,140}\.jpg$/;
 
 // ---------- Vask ----------
+// 🤝 Rad-id (samtidig redigering, 30.11): nye rader får en `id`, så to som
+// endrer hver sin rad samtidig flettes rad for rad. Gamle rader uten id
+// kjennes på innholdet (samtidig.js REGLER.dagsrapport).
+const radId = (v) => (/^[\w-]{1,40}$/.test(String(v || "")) ? String(v) : "");
+export const nyRadId = () => "r" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const medId = (ut, r) => { const i = radId(r && r.id); return i ? Object.assign({ id: i }, ut) : ut; };
 export function vaskBemanning(r) {
   if (!r || typeof r !== "object") return null;
   const ut = { firma: tekst(r.firma, 80).trim(), fag: tekst(r.fag, 40).trim(),
     antall: ikkeNeg(r.antall), timer: ikkeNeg(r.timer) };
   if (ut.antall != null) ut.antall = Math.round(ut.antall);
   if (ut.timer != null) ut.timer = Math.round(ut.timer * 10) / 10;
-  return (ut.firma || ut.fag || ut.antall || ut.timer) ? ut : null;
+  return (ut.firma || ut.fag || ut.antall || ut.timer) ? medId(ut, r) : null;
 }
 
 // Én person: { navn, firma, fag, stilling, timer }. timer ≥ 0 med én desimal, eller null.
@@ -82,12 +88,12 @@ export function vaskPerson(p) {
   if (kl(p.inn)) ut.inn = kl(p.inn);
   if (kl(p.ut)) ut.ut = kl(p.ut);
   if (["inn/ut", "standard", "manuell"].includes(p.timerKilde)) ut.timerKilde = p.timerKilde;
-  return (ut.navn || ut.firma) ? ut : null;
+  return (ut.navn || ut.firma) ? medId(ut, p) : null;
 }
 export function vaskKjoretoy(k) {
   if (!k || typeof k !== "object") return null;
   const ut = { navn: tekst(k.navn, 60).trim(), skilt: tekst(k.skilt, 20).trim() };
-  return (ut.navn || ut.skilt) ? ut : null;
+  return (ut.navn || ut.skilt) ? medId(ut, k) : null;
 }
 
 export function vaskVaer(v) {

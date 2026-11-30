@@ -24,6 +24,8 @@ import { hentLogoer } from "./tegninger.js";
 import { ryddLogonavn } from "./rapport.js";
 import { t, tn } from "./i18n.js";
 import { flettFramdrift, spLes, spPaalogget, spSkriv } from "./sp-lager.js";
+import { REGLER, smBrukValg, verdiFor } from "./samtidig.js";
+import * as KF from "./konflikt.js";
 import { TJENESTER } from "./config.js";
 import { tilgangsNøkkel } from "./tilgang.js";
 import { clearSelection, veksleMateriellIUtvalg } from "./elements.js";
@@ -67,13 +69,29 @@ export function lagre() {
   clearTimeout(lagreTid);
   lagreTid = setTimeout(skrivSp, 600);
 }
+// 🤝 Samtidig redigering (30.11, del 1): grunnlinjen er planen slik den lå i
+// SharePoint sist vi leste eller skrev den. Med grunnlinje flettes hvert trinn
+// felt for felt (samtidig.js, samme regler som Storm Prosjekter) og 3D-
+// objektene som mengde: det du la til og det de la til står begge. Uten
+// grunnlinje (første lagring i økta uten lesing) som før (flettFramdrift).
+let grunnlinje = null, grunnFil = "";
+const settGrunnlinje = (liste) => { grunnlinje = vaskEtappeListe(liste || []); grunnFil = S.fileName || ""; };
+const minGrunnlinje = () => (grunnFil === (S.fileName || "") ? grunnlinje : null);
 async function skrivSp() {
   if (!spPaalogget()) { spStatus = "av"; visLagring(); return; }
   const forFil = S.fileName;
   const sendtNr = endringNr;
-  const res = await spSkriv(SP_MAPPE, spFil(), vaskEtappeListe(S.framdrift), (e) => String(e && e.id || ""), { flett: flettFramdrift });
+  const start = minGrunnlinje();
+  const res = await spSkriv(SP_MAPPE, spFil(), vaskEtappeListe(S.framdrift), (e) => String(e && e.id || ""),
+    start ? { samtidig: { start, oppsett: REGLER.framdrift } } : { flett: flettFramdrift });
   if (S.fileName !== forFil) return;
   spStatus = res.ok ? "ok" : "feil";
+  if (res.ok && res.liste) settGrunnlinje(res.liste);
+  if (res.ok && res.konflikter && res.konflikter.length) {
+    const av = (id) => { const e = (res.server || []).find(x => x && x.id === id); return (e && e.endretAv) || ""; };
+    KF.behandle("framdrift", forFil, res.konflikter, { interaktiv: false, hvem: av(res.konflikter[0].id), dokument: t("Framdriftsplan"),
+      navn: (k) => { const e = (S.framdrift || []).find(x => x.id === k.id); return (e ? e.nr + " " + e.navn + " – " : "") + k.felt; } });
+  }
   if (res.ok && res.liste) {
     // Svaret ERSTATTER IKKE lista. Slettet brukeren et trinn (eller trykket
     // Ctrl+Z) mens forespørselen var ute, skrev svaret over det et halvt
@@ -131,10 +149,25 @@ async function hentFraSp() {
   spStatus = (res.status === "ok" || res.status === "tom") ? "ok" : "feil";
   if (spStatus === "ok") {
     S.framdrift = vaskEtappeListe(flettFramdrift(vaskEtappeListe(S.framdrift), vaskEtappeListe(res.liste)));
+    settGrunnlinje(res.liste);
     lagreLokalt();
   }
   if (erApen()) tegnPanel();
 }
+// «Konflikter å avgjøre» → valgene settes på trinnet og lagres
+KF.registrer("framdrift", async (ks, valg) => {
+  if (ks[0].nokkel && ks[0].nokkel !== S.fileName) throw new Error(t("Åpne modellen planen hører til først."));
+  ks.forEach((k, i) => {
+    const idx = (S.framdrift || []).findIndex(e => e.id === k.id);
+    if (idx < 0) return;
+    const ny = smBrukValg(JSON.parse(JSON.stringify(S.framdrift[idx])), { [k.felt]: verdiFor(k, valg[i]) }, REGLER.framdrift.regler);
+    ny.endret = new Date().toISOString();
+    S.framdrift[idx] = ny;
+  });
+  S.framdrift = vaskEtappeListe(S.framdrift);
+  lagre();
+  if (erApen()) tegnPanel();
+});
 function lagringsTekst() {
   if (spStatus === "ok") return t("Lagres i SharePoint — alle med tilgang ser det samme.");
   if (spStatus === "feil") return t("Får ikke kontakt med SharePoint. Lagres bare på denne maskinen inntil videre.");

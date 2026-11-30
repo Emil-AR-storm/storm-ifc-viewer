@@ -21,7 +21,8 @@
 //   • en markering VI har slettet (fantes i grunnlinjen, ikke lokalt) og som
 //     ingen har endret i fila siden, blir borte. Ellers tas den med fra fila.
 //
-// Ren: ingen DOM, ingen nett. Prøves i _test/test-markering-flett.mjs.
+// Ren: ingen DOM, ingen nett. Prøves i _test/test-avvik-sammenligning.mjs.
+import { REGLER, flettPoster } from "./samtidig.js";
 
 // «12.11.2026, 10:15» (naaTekst / toLocaleString no-NO), «12.11.2026 kl. 10:15»,
 // «12.11.2026» og ISO. Ukjent/tomt → 0.
@@ -57,44 +58,30 @@ export function flettSvar(a, b, baseIder) {
 
 // lokal, remote: lister av markeringer. sist: Map(id → JSON) eller null.
 // norm: vaskfunksjonen (vaskMarkering) – gir lik JSON for likt innhold.
-// Svar: { liste, lokaleVant } – liste i filas rekkefølge, lokale nye bakerst.
-// lokaleVant: id-er der vår versjon (eller noe bare vi har) står i lista,
-// altså det fila mangler – da må det skrives.
+// Svar: { liste, lokaleVant, konflikter } – liste i filas rekkefølge, lokale
+// nye bakerst. lokaleVant: id-er der vår versjon (eller noe bare vi har) står i
+// lista, altså det fila mangler – da må det skrives.
+// 🤝 30.11 (samtidig redigering, del 1): FELT FOR FELT med samtidig.js (samme
+// regler som Storm Prosjekter). Har begge endret samme felt, står filas verdi,
+// og konflikten meldes (konfliktvinduet / «Konflikter å avgjøre»). Svarene
+// flettes som liste på id.
 export function flettMarkeringer(lokal, remote, sist, norm) {
   const n = typeof norm === "function" ? norm : (x) => x;
-  const J = (x) => { try { return JSON.stringify(n(x)); } catch (_) { return ""; } };
-  const base = sist instanceof Map ? sist : new Map();
+  const N = (x) => { try { return n(x); } catch (_) { return x; } };
+  const J = (x) => { try { return JSON.stringify(N(x)); } catch (_) { return ""; } };
+  const base = sist instanceof Map ? sist : null;
+  const start = base ? [...base.values()].map(v => { try { return JSON.parse(v); } catch (_) { return null; } }).filter(Boolean) : null;
   const lok = new Map();
   for (const c of lokal || []) if (c && c.id != null) lok.set(String(c.id), c);
-  const ut = [], lokaleVant = [];
-  const sett = new Set();
-  for (const r of remote || []) {
-    if (!r || r.id == null) continue;
-    const k = String(r.id);
-    sett.add(k);
-    const l = lok.get(k), b = base.has(k) ? base.get(k) : null;
-    if (!l) {
-      // Slettet her? (fantes i grunnlinjen, og fila er ikke endret siden)
-      if (b != null && J(r) === b) continue;
-      ut.push(r);
-      continue;
-    }
-    const lEndret = b == null || J(l) !== b, rEndret = b == null || J(r) !== b;
-    let vinner;
-    if (!lEndret) vinner = r;
-    else if (!rEndret) vinner = l;
-    else vinner = tidFor(l) > tidFor(r) ? l : r;
-    let baseSvar = null;
-    if (b != null) { try { baseSvar = new Set(svarI(JSON.parse(b)).map(x => String(x && x.id))); } catch (_) { baseSvar = null; } }
-    const svar = flettSvar(r, l, baseSvar);
-    if (svar.length || svarI(vinner).length) vinner = Object.assign({}, vinner, { svar });
-    if (J(vinner) !== J(r)) lokaleVant.push(k);
-    ut.push({ vinner, lokal: l });
-  }
-  // Bare lokalt: beholdes
-  for (const [k, l] of lok) if (!sett.has(k)) { ut.push({ vinner: l, lokal: l }); lokaleVant.push(k); }
-  return {
-    liste: ut.map(x => (x && x.vinner ? x : { vinner: x, lokal: null })),
-    lokaleVant
-  };
+  const L = (lokal || []).filter(c => c && c.id != null).map(N).filter(Boolean);
+  const Rm = (remote || []).filter(c => c && c.id != null).map(N).filter(Boolean);
+  const rKart = new Map(Rm.map(r => [String(r.id), r]));
+  const f = flettPoster(start, L, Rm, REGLER.markeringer);
+  const lokaleVant = [];
+  const liste = f.resultat.map(v => {
+    const k = String(v.id), r = rKart.get(k);
+    if (!r || J(v) !== J(r)) lokaleVant.push(k);
+    return { vinner: v, lokal: lok.get(k) || null };
+  });
+  return { liste, lokaleVant, konflikter: f.konflikter };
 }

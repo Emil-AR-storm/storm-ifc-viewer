@@ -28,6 +28,8 @@ import { dagnavn, datoLang, iDagISO, leggTilDager, lokal } from "./vaer-regn.js"
 import { tegnDagsrapport } from "./dagsrapport-pdf.js";
 import * as R from "./dagsrapport-regn.js";
 import { bekreft } from "./sporsmal.js";
+import { REGLER, smBrukValg, verdiFor } from "./samtidig.js";
+import * as KF from "./konflikt.js";
 
 export const DR_MAPPE = "Dagsrapporter";
 const MAKS_BILDE_BYTES = 1.5e6;
@@ -63,13 +65,43 @@ async function lesListe() {
 // Felles med Storm Prosjekter: fletting på id (nyeste `endret` vinner), men en
 // SIGNERT post i SharePoint erstattes aldri av en usignert (R.beholdSignert).
 // Svar: som spSkriv, pluss signertIMellomtiden når det skjedde.
-async function lagrePost(post) {
+// 🤝 Samtidig redigering (30.11, del 1): treveis, felt for felt, med
+// rapporten slik den var da du åpnet den (tilstand.lagret) som grunnlinje.
+// Mannskap, bemanning, kjøretøy og bilder flettes rad for rad. Har begge endret
+// samme felt: konfliktvinduet (Lagre) eller «Konflikter å avgjøre» (i bakgrunnen).
+// Samme regler som Storm Prosjekter (samtidig.js REGLER.dagsrapport).
+async function lagrePost(post, start) {
   const p = R.vaskRapport(post);
-  const r = await spSkriv(DR_MAPPE, fil(), [p], (x) => String(x && x.id || ""), { behold: R.beholdSignert });
+  const st = start && start.id === p.id ? [R.vaskRapport(start)] : null;
+  const r = await spSkriv(DR_MAPPE, fil(), [p], (x) => String(x && x.id || ""),
+    { behold: R.beholdSignert, samtidig: { start: st, oppsett: REGLER.dagsrapport } });
   if (r.ok) tilstand.liste = (r.liste || []).map(R.vaskRapport).filter(Boolean);
   if (r.ok && (r.beholdt || []).includes(p.id)) r.signertIMellomtiden = true;
+  if (r.ok) {
+    const srv = (r.server || []).find(x => x && x.id === p.id);
+    r.hvem = (srv && srv.endretAv) || ""; r.naar = (srv && srv.endret) || "";
+  }
   return r;
 }
+const FELTNAVN = { utfort: "Utført arbeid", hindringer: "Hindringer og avvik", vaerMerknad: "Merknad om været", bemanning: "Bemanning",
+  mannskap: "Mannskap", kjoretoy: "Kjøretøy og maskiner", bilder: "Bilder", markeringer: "Markeringer", vaer: "Været", medMarkeringer: "Ta med markeringer" };
+const feltNavn = (k) => { const top = String(k.forelder || k.felt).split(".")[0]; return t(FELTNAVN[top] || top) + (k.forelder ? " – " + k.felt.slice(k.forelder.length + 1) : ""); };
+// Valgene fra konfliktvinduet: settes i rapporten og lagres på nytt
+KF.registrer("dagsrapport", async (ks, valg) => {
+  const id = ks[0].id;
+  const apen = tilstand.rapport && tilstand.rapport.id === id;
+  let post = apen ? tilstand.rapport : tilstand.liste.find(x => x.id === id);
+  if (!post) throw new Error(t("Rapporten er ikke åpen"));
+  post = JSON.parse(JSON.stringify(post));
+  ks.forEach((k, i) => { post = smBrukValg(post, { [k.felt]: verdiFor(k, valg[i]) }, REGLER.dagsrapport.regler); });
+  post = R.vaskRapport(post);
+  const start = apen ? tilstand.lagret : tilstand.liste.find(x => x.id === id);
+  const res = await lagrePost(post, start);
+  if (!res.ok) throw new Error(res.grunn || "?");
+  const ny = tilstand.liste.find(x => x.id === id);
+  if (apen && ny) { tilstand.rapport = R.vaskRapport(JSON.parse(JSON.stringify(ny))); tilstand.lagret = R.vaskRapport(JSON.parse(JSON.stringify(ny))); tegn(); }
+  if (res.konflikter && res.konflikter.length) await KF.behandle("dagsrapport", fil(), res.konflikter, { interaktiv: true, hvem: res.hvem, naar: res.naar, navn: feltNavn, dokument: t("Dagsrapport {0}", post.dato) });
+});
 function dataUrlTilBytes(u) {
   const m = /^data:([^;]+);base64,(.+)$/.exec(String(u || ""));
   if (!m) return null;
@@ -413,7 +445,7 @@ function kobleLyttere(el) {
         const kjent = R.tidligerePersoner(tilstand.liste).find(p => p.navn.toLowerCase() === navn.toLowerCase());
         const gruppe = R.mannskapGrupper(r.mannskap).find(g => g.firma.toLowerCase() === firma.toLowerCase());
         const p = R.vaskPerson({ navn, firma, stilling: q("#drNyStilling").value, fag: (gruppe && gruppe.fag) || (kjent && kjent.fag) || "", timer: null });
-        if (p && r.mannskap.length < R.MAKS_MANNSKAP) r.mannskap.push(p);
+        if (p && r.mannskap.length < R.MAKS_MANNSKAP) r.mannskap.push(p.id ? p : Object.assign({ id: R.nyRadId() }, p));
         tilstand.nyPerson = false; tegn();
         const sist = el.querySelector('[data-ms-timer="' + (r.mannskap.length - 1) + '"]'); if (sist) sist.focus();
       };
@@ -438,7 +470,7 @@ function kobleLyttere(el) {
     qa("[data-kj-fjern]").forEach(b => b.onclick = () => { r.kjoretoy.splice(Number(b.dataset.kjFjern), 1); tegn(); });
     const kjNy = q(".dr-kj-ny");
     if (kjNy) kjNy.onclick = () => {
-      r.kjoretoy.push({ navn: "", skilt: "" }); tegn();
+      r.kjoretoy.push({ id: R.nyRadId(), navn: "", skilt: "" }); tegn();
       const inp = el.querySelector('[data-kj="' + (r.kjoretoy.length - 1) + '"][data-k="navn"]'); if (inp) inp.focus();
     };
     const vm = q("[data-vm]"); if (vm) vm.oninput = () => { r.vaerMerknad = vm.value.slice(0, R.MAKS_VAER_MERKNAD); };
@@ -454,7 +486,7 @@ function kobleLyttere(el) {
     const bmNy = q(".dr-bm-ny");
     if (bmNy) bmNy.onclick = () => {
       if (r.bemanning.length >= R.MAKS_BEMANNING) return;
-      r.bemanning.push({ firma: "", fag: "", antall: null, timer: null }); tegn();
+      r.bemanning.push({ id: R.nyRadId(), firma: "", fag: "", antall: null, timer: null }); tegn();
       const inp = el.querySelector('[data-bm="' + (r.bemanning.length - 1) + '"][data-k="firma"]'); if (inp) inp.focus();
     };
     const igaar = q(".dr-bm-igaar");
@@ -520,7 +552,7 @@ async function lagre(stille) {
     // Ikke avkryssede personer lagres ikke; tomme kjøretøyrader heller ikke
     r.mannskap = r.mannskap.filter(p => !p.ute);
     r.kjoretoy = r.kjoretoy.filter(k => (k.navn || "").trim() || (k.skilt || "").trim());
-    const res = await lagrePost(r);
+    const res = await lagrePost(r, tilstand.lagret);
     if (!res.ok) { varsel(t("Klarte ikke å lagre dagsrapporten ({0}).", res.grunn || "?")); return false; }
     if (res.signertIMellomtiden) {
       // Signert i Storm Prosjekter (eller av en kollega) mens vi skrev: den
@@ -530,7 +562,14 @@ async function lagre(stille) {
       if (signert) { tilstand.rapport = R.vaskRapport(JSON.parse(JSON.stringify(signert))); tilstand.lagret = R.vaskRapport(JSON.parse(JSON.stringify(signert))); }
       return false;
     }
-    tilstand.lagret = R.vaskRapport(JSON.parse(JSON.stringify(r)));
+    // Det som ble lagret = det flettede (også det andre endret i andre felt)
+    const flettet = tilstand.liste.find(x => x.id === r.id) || r;
+    tilstand.rapport = R.vaskRapport(JSON.parse(JSON.stringify(flettet)));
+    tilstand.lagret = R.vaskRapport(JSON.parse(JSON.stringify(flettet)));
+    if (res.konflikter && res.konflikter.length) {
+      await KF.behandle("dagsrapport", fil(), res.konflikter, { interaktiv: !stille, hvem: res.hvem, naar: res.naar, navn: feltNavn, dokument: t("Dagsrapport {0}", r.dato) });
+      return true;
+    }
     if (!stille) varsel(t("Dagsrapporten er lagret."));
     return true;
   } finally { vis(""); tegn(); }

@@ -21,6 +21,7 @@ import { GRAPH, SP, authHeaders, graphGet, spTokenSilent } from "./sharepoint.js
 // tallfunksjoner uten nett og uten nettleser — de bor i sin egen fil og
 // prøves i _test/test-splager.mjs.
 import { flett, ryddGravsteiner } from "./sp-flett.js";
+import { flettPoster } from "./samtidig.js";
 import { navnFor, sporet } from "./lagring-status.js";
 
 export function spPaalogget() {
@@ -100,13 +101,23 @@ async function spSkrivIntern(mappe, fil, poster, nokkel, opt) {
   if (!token) return { ok: false, grunn: "av" };
   try {
     const sid = await omradeId(token);
-    for (let forsok = 0; forsok < 2; forsok++) {
+    // 412 → les, flett og prøv på nytt, høyst 3 ganger (samtidig redigering 30.11)
+    for (let forsok = 0; forsok < 3; forsok++) {
       const fra = await spLes(mappe, fil);
       if (fra.status === "feil") return { ok: false, grunn: "feil" };
-      const beholdt = [];
-      // opt.flett(lokale, eksterne): egen flettefunksjon (framdriften, steg 7)
-      const samlet = ryddGravsteiner(opt && typeof opt.flett === "function" ? opt.flett(poster, fra.liste)
-        : flett(poster, fra.liste, nokkel, opt && opt.behold, beholdt));
+      let beholdt = [], konflikter = [], samlet;
+      if (opt && opt.samtidig) {
+        // 🤝 Samtidig redigering (30.11): treveis, felt for felt, med grunnlinjen
+        // (det du startet med). Konfliktene står med serverens verdi og avgjøres
+        // av den som kaller (konfliktvinduet / «Konflikter å avgjøre»).
+        const st = typeof opt.samtidig.start === "function" ? opt.samtidig.start() : opt.samtidig.start;
+        const f = flettPoster(st, poster, fra.liste, opt.samtidig.oppsett);
+        samlet = ryddGravsteiner(f.resultat); beholdt = f.beholdt; konflikter = f.konflikter;
+      } else {
+        // opt.flett(lokale, eksterne): egen flettefunksjon (framdriften, steg 7)
+        samlet = ryddGravsteiner(opt && typeof opt.flett === "function" ? opt.flett(poster, fra.liste)
+          : flett(poster, fra.liste, nokkel, opt && opt.behold, beholdt));
+      }
       const etag = fra.status === "ok" ? await lesEtag(token, sid, mappe, fil) : null;
       const hoder = { "Content-Type": "application/json" };
       if (etag) hoder["If-Match"] = etag;
@@ -125,7 +136,7 @@ async function spSkrivIntern(mappe, fil, poster, nokkel, opt) {
       }
       if (r.status === 412) continue;             // noen kom oss i forkjøpet – les på nytt
       if (!r.ok) throw new Error("Graph " + r.status);
-      return { ok: true, liste: samlet, beholdt };
+      return { ok: true, liste: samlet, beholdt, konflikter, server: fra.liste };
     }
     return { ok: false, grunn: "opptatt" };
   } catch (err) {

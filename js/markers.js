@@ -29,6 +29,8 @@ import { varsel } from "./varsel.js";
 import { bekreft, spor } from "./sporsmal.js";
 import { sporet } from "./lagring-status.js";
 import { flettMarkeringer } from "./markering-flett.js";
+import { REGLER, smBrukValg, verdiFor } from "./samtidig.js";
+import * as KF from "./konflikt.js";
 // ⛓-lenka til en markering hentes via S.markerLink (settes av share.js).
 // Direkte import ville gitt sirkel: markers → share → display → ifc → markers.
 
@@ -593,6 +595,19 @@ async function syncSharedComments(stille) {
     });
     settGrunnlinje(forFile, remote);
     lestETag = r.ok ? eTag : null; lestFil = forFile;
+    // 🤝 Samtidig redigering (30.11): samme felt endret begge steder → filas
+    // verdi står, og ditt svar går til «Konflikter å avgjøre» (med varsel)
+    if (f.konflikter && f.konflikter.length) {
+      const av = (id) => { const x = remote.find(c => String(c.id) === String(id)); return (x && x.endretAv) || ""; };
+      const perMarkering = new Map();
+      for (const k of f.konflikter) { if (!perMarkering.has(k.id)) perMarkering.set(k.id, []); perMarkering.get(k.id).push(k); }
+      for (const [id, ks] of perMarkering) {
+        const c = S.comments.find(x => String(x.id) === String(id));
+        KF.behandle("markeringer", forFile, ks, { interaktiv: false, hvem: av(id),
+          dokument: t("Markering") + " «" + String((c && c.text) || id).slice(0, 40) + "»",
+          navn: (k) => ({ text: t("Tekst"), status: t("Status"), owner: t("Ansvarlig"), due: t("Frist"), svar: t("Svar") }[String(k.forelder || k.felt).split(".")[0]] || k.felt) });
+      }
+    }
     if (JSON.stringify(S.comments.map(somJson)) !== før) {
       markerGroup.clear();
       ryddOmrader();
@@ -613,6 +628,20 @@ async function syncSharedComments(stille) {
     return true;
   } catch(_) { S.sharedOK = false; renderCommentList(); return false; }
 }
+
+// 🤝 «Konflikter å avgjøre» → valgene settes på markeringen og lagres
+if (!LETT) KF.registrer("markeringer", async (ks, valg) => {
+  if (ks[0].nokkel && ks[0].nokkel !== syncedFile()) throw new Error(t("Åpne modellen markeringen hører til først."));
+  ks.forEach((k, i) => {
+    const c = S.comments.find(x => String(x.id) === String(k.id));
+    if (!c) return;
+    const ny = smBrukValg(JSON.parse(JSON.stringify(c)), { [k.felt]: verdiFor(k, valg[i]) }, REGLER.markeringer.regler);
+    for (const f of Object.keys(c)) if (!(f in ny)) delete c[f];
+    Object.assign(c, ny, { endret: naaTekst(), endretAv: innloggetNavn() });
+  });
+  persist(); renderCommentList();
+  await pushSharedComments();
+});
 
 // 🔴 endringsvarsel.js (24.11): markeringsfila meldes, og innholdet beskrives
 // (ny markering, status, svar, slettet – og hvem). «Hent endringene» er den
