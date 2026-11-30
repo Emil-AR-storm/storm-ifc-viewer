@@ -36,7 +36,7 @@
 
 // ---- GENERERT BLOKK START (verktoy/lag-sw-liste.mjs) ----
 // IKKE REDIGER FOR HÅND. Kjør: node "verktoy/lag-sw-liste.mjs"
-const SW_VERSJON = "0b2c5d7aa5f3";
+const SW_VERSJON = "15930f056a06";
 const SKALL = [
   "/bygg.html",
   "/css/storm.css",
@@ -181,7 +181,7 @@ const SKALL_HASH = {
   "/js/em-detalj.js": "82f43a862462b15f",
   "/js/em-paring.js": "846fb430766a4d42",
   "/js/em-regn.js": "eb7c60d132e10f63",
-  "/js/endring-regn.js": "38c5270074725504",
+  "/js/endring-regn.js": "8ac204c6cdbb3af0",
   "/js/ferdig-lett.js": "53fcec7c7064a07d",
   "/js/framdrift-kilde.js": "a7f136d131968dfc",
   "/js/framdrift-lett.js": "e861de34cc51cfc4",
@@ -208,7 +208,7 @@ const SKALL_HASH = {
   "/js/maal.js": "2acd113b25e20987",
   "/js/markerbilde.js": "90b2d157ee4064cd",
   "/js/markering-flett.js": "2ad06491113d2bb1",
-  "/js/markers.js": "1d3f7d21e7fa7c5e",
+  "/js/markers.js": "927a5575d1298d4c",
   "/js/materiell-vis.js": "7ed64cdff172d95e",
   "/js/measure.js": "6c2156958b3aba96",
   "/js/minimap.js": "b3cba566f7fcb6b1",
@@ -227,20 +227,20 @@ const SKALL_HASH = {
   "/js/profiler.js": "5da75a4643d06c84",
   "/js/prop-kompakt.js": "8af7b223ba372ad4",
   "/js/prosjektinfo-regn.js": "8bcf9390496e3b57",
-  "/js/prosjektinfo.js": "c7f57fa87c89f70d",
+  "/js/prosjektinfo.js": "e039af34f44bca57",
   "/js/rapport.js": "bb3c546eec0e9a08",
   "/js/regneark.js": "0632e44df4666293",
   "/js/rigg-modell.js": "8929295e8f0fd126",
   "/js/rigg-regn.js": "b2460e31c92375f0",
   "/js/rigg-vis.js": "7838190534bfd122",
   "/js/rull-fall.js": "07d34602216bed2e",
-  "/js/samtidig.js": "efc785e7fb327709",
+  "/js/samtidig.js": "ccff0986996ec53c",
   "/js/scene.js": "168f4105c078f124",
   "/js/share.js": "2991897474ba4c7f",
   "/js/sharepoint.js": "e0a426effd03a23f",
-  "/js/sjekkliste.js": "4ca405e426dbce44",
+  "/js/sjekkliste.js": "59ef997be9f70066",
   "/js/sp-flett.js": "544b029855bed23d",
-  "/js/sp-lager.js": "2ffe16882c4e564b",
+  "/js/sp-lager.js": "7234593f3154d689",
   "/js/sporsmal.js": "19eeaa6662e9c26d",
   "/js/stalbunker-regn.js": "f690be8b703ae84e",
   "/js/state.js": "f80c9342f584a3d4",
