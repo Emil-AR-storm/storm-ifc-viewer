@@ -36,7 +36,7 @@
 
 // ---- GENERERT BLOKK START (verktoy/lag-sw-liste.mjs) ----
 // IKKE REDIGER FOR HÅND. Kjør: node "verktoy/lag-sw-liste.mjs"
-const SW_VERSJON = "d9255b048b51";
+const SW_VERSJON = "f50a3fb24223";
 const SKALL = [
   "/bygg.html",
   "/css/storm.css",
@@ -113,6 +113,8 @@ const SKALL = [
   "/js/rigg-modell.js",
   "/js/rigg-regn.js",
   "/js/rigg-vis.js",
+  "/js/rom-vis.js",
+  "/js/rom.js",
   "/js/rull-fall.js",
   "/js/samtidig.js",
   "/js/scene.js",
@@ -159,7 +161,7 @@ const SKALL = [
 // Innholdet i hver fil (SHA-256, 16 tegn) – uendrede filer hentes fra forrige cache.
 const SKALL_HASH = {
   "/bygg.html": "f147970651b4b2a7",
-  "/css/storm.css": "2542e2df34b85d41",
+  "/css/storm.css": "67e713767b901adc",
   "/img/favicon.svg": "48ffba3e7d9c7b40",
   "/img/favicon-32.png": "2f521c7514d1898c",
   "/img/apple-touch-icon.png": "76237b63b2fbe371",
@@ -208,7 +210,7 @@ const SKALL_HASH = {
   "/js/maal.js": "2acd113b25e20987",
   "/js/markerbilde.js": "90b2d157ee4064cd",
   "/js/markering-flett.js": "2ad06491113d2bb1",
-  "/js/markers.js": "927a5575d1298d4c",
+  "/js/markers.js": "5bb6379f8fb8fddd",
   "/js/materiell-vis.js": "1f6d63df4a7afe42",
   "/js/measure.js": "6c2156958b3aba96",
   "/js/minimap.js": "b3cba566f7fcb6b1",
@@ -233,6 +235,8 @@ const SKALL_HASH = {
   "/js/rigg-modell.js": "8929295e8f0fd126",
   "/js/rigg-regn.js": "b2460e31c92375f0",
   "/js/rigg-vis.js": "7838190534bfd122",
+  "/js/rom-vis.js": "7586d4e95f9f4e56",
+  "/js/rom.js": "ac555a2eaf30b7ec",
   "/js/rull-fall.js": "07d34602216bed2e",
   "/js/samtidig.js": "ccff0986996ec53c",
   "/js/scene.js": "168f4105c078f124",
