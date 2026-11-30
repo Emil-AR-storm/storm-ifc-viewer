@@ -41,10 +41,11 @@ export const DAGSRAPPORT_FELT = ["mannskap", "kjoretoy", "vaerMerknad", "utfort"
 export const markeringFelt = (id, felt) => String(id) + "." + felt;   // felt: status | owner | due | svar
 export const initialer = (navn) => String(navn || "").trim().split(/\s+/).filter(Boolean).slice(0, 2).map(x => x[0].toUpperCase()).join("") || "?";
 // «Også inne: Kari Ås og Per Lien» – de andre, ikke deg selv
-export function ogsaaInne(deltakere, meg) {
-  const andre = (deltakere || []).filter(d => d && d.oid && d.oid !== meg).map(d => d.navn || "?");
+export function ogsaaInne(deltakere, meg, og) {
+  const sett = new Set();
+  const andre = (deltakere || []).filter(d => d && d.oid && d.oid !== meg && !sett.has(d.oid) && sett.add(d.oid)).map(d => d.navn || "?");
   if (!andre.length) return "";
-  return andre.length === 1 ? andre[0] : andre.slice(0, -1).join(", ") + " og " + andre[andre.length - 1];
+  return andre.length === 1 ? andre[0] : andre.slice(0, -1).join(", ") + " " + (og || "og") + " " + andre[andre.length - 1];
 }
 // oid fra ID-tokenet (bare til å kjenne igjen egne meldinger – tokenet sendes til Workeren, ikke hit)
 export function oidFraToken(idToken) {
@@ -81,7 +82,7 @@ export function apneRom(nok, opt, avh) {
     T.status = "kobler"; meld();
     let tok = null;
     try { tok = await A.token(); } catch (_) {}
-    if (!tok || lukket) { av(); gjen(); return; }
+    if (!tok || lukket) { av(); return; }        // ikke innlogget: ingen nye forsøk (skjemaet åpnes på nytt etter innlogging)
     T.meg = oidFraToken(tok);
     let billett = "";
     try {
@@ -139,15 +140,27 @@ export function apneRom(nok, opt, avh) {
   }
   function slipp(felt) {
     if (!mine.has(felt)) return;
+    // Det siste du skrev før du gikk ut av feltet, sendes før låsen slippes
+    if (ventUtkast.has(felt)) { A.clearTimeout(ventUtkast.get(felt)); ventUtkast.delete(felt); sendUtkast(felt); }
     mine.delete(felt);
     send({ type: "slipp", felt });
     meld();
   }
+  // Bare i et felt du har låst (fokus). Høyst ett i sekundet – det som sendes
+  // etter pausen, er det SISTE du skrev, ikke det som sto der da pausen startet.
+  const sisteVerdi = new Map(), sendt = new Map();
+  function sendUtkast(felt) {
+    const j = JSON.stringify(sisteVerdi.get(felt) === undefined ? null : sisteVerdi.get(felt));
+    if (sendt.get(felt) === j) return;                 // det samme som sist – ingenting nytt å vise
+    sendt.set(felt, j);
+    send({ type: "utkast", felt, verdi: sisteVerdi.get(felt) });
+  }
   function utkast(felt, verdi) {
-    if (!felt || T.laaser[felt]) return;
+    if (!felt || T.laaser[felt] || !mine.has(felt)) return;
     mine.set(felt, A.now());
+    sisteVerdi.set(felt, verdi);
     const naa = A.now(), sist = sistUtkast.get(felt) || 0;
-    const gjor = () => { sistUtkast.set(felt, A.now()); ventUtkast.delete(felt); send({ type: "utkast", felt, verdi: o.utkastVerdi ? o.utkastVerdi(felt) : verdi }); };
+    const gjor = () => { sistUtkast.set(felt, A.now()); ventUtkast.delete(felt); if (mine.has(felt)) sendUtkast(felt); };
     if (naa - sist >= UTKAST_MS) gjor();
     else if (!ventUtkast.has(felt)) ventUtkast.set(felt, A.setTimeout(gjor, UTKAST_MS - (naa - sist)));
   }

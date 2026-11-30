@@ -9,6 +9,8 @@ import { ANSATTE, FRISTER, PLANNER, TJENESTER } from "./config.js";
 import { HASTEGRAD, fristTekst, hastegrad, iDagISO, omDager, vaskGrenser } from "./frist.js";
 import { hentMedFrist, meldLagretKopi, meldNettfeil, tegnNettBanner } from "./nett.js";
 import { tegnMarkering } from "./markerbilde.js";
+import { apneRom, nokkel as romNokkel, markeringFelt } from "./rom.js";
+import * as RV from "./rom-vis.js";
 // Minikartet varsles med et flagg på S, IKKE med en import av minimap.js.
 // Grunnen er modulrekkefølgen: minimap.js gjør DOM-oppslag ($("miniMap")) og
 // kaller applyMiniSize() på toppnivå. Importeres den herfra, kjører den koden
@@ -2100,7 +2102,7 @@ function koblSvarSeksjon(el, c) {
   const nyttKnapp = seksjon.querySelector(".mp-svar-nytt");
   if (nyttKnapp) nyttKnapp.onclick = () => { redigerer = "nytt"; openMarkerPopup(c); };
 
-  if (redigerer === "nytt") koblRedigering(seksjon, (tekst) => !!leggTilSvar(c, tekst));
+  if (redigerer === "nytt") koblRedigering(seksjon, (tekst) => { const ok = !!leggTilSvar(c, tekst); if (ok) markRomLagret(c, "svar"); return ok; });
 
   seksjon.querySelectorAll(".mp-svar").forEach(rad => {
     const id = rad.dataset.svar;
@@ -2109,7 +2111,7 @@ function koblSvarSeksjon(el, c) {
       if (!await bekreft(t("Slette denne kommentaren?"))) return;
       slettSvar(c, id);
     };
-    if (redigerer === id) koblRedigering(rad, (tekst) => endreSvar(c, id, tekst));
+    if (redigerer === id) koblRedigering(rad, (tekst) => { const ok = endreSvar(c, id, tekst); if (ok) markRomLagret(c, "svar"); return ok; });
   });
 }
 
@@ -2137,10 +2139,90 @@ export function pickMarker(clientX, clientY) {
 let popFor = null;                        // markeringen bobla hører til
 const popAnchor = new THREE.Vector3();
 
+// ---------- 🔒 Lås og live i markeringsdetaljene (samtidig del 3, prøvebilde A, 30.11) ----------
+// Samme rom som avviksoversikten i Storm Prosjekter: mk:<modellfil>, felt
+// <id>.status, <id>.owner, <id>.due og <id>.svar. Bare kontoret (byggeplassen
+// skriver ikke markeringsfila). Rommet er åpent mens detaljene er åpne.
+let mRom = null, mRomNok = "", mRomTs = null;
+const MP_FELT = [["status", ".mp-st"], ["owner", ".mp-ow"], ["due", ".mp-due"]];
+function kobleMarkRom() {
+  const n = (!LETT && popFor && S.fileName) ? romNokkel.markering(S.fileName) : "";
+  if (n === mRomNok) return;
+  stengMarkRom();
+  mRomNok = n;
+  if (!n) return;
+  mRom = apneRom(n, {
+    endret: (ts) => { mRomTs = ts; visMarkRom(); },
+    // En annen lagret: hent markeringene og vis den ferske, hvis du ikke skriver selv
+    lagret: async () => {
+      if (!(await syncSharedComments(true)) || !popFor || redigerer != null) return;
+      const ny = (S.comments || []).find(x => String(x.id) === String(popFor.id));
+      if (ny) openMarkerPopup(ny);
+    },
+    opptatt: (felt, navn) => varsel(t("{0} skriver her nå.", navn || t("En annen")))
+  });
+}
+function stengMarkRom() { if (mRom) mRom.lukk(); mRom = null; mRomNok = ""; mRomTs = null; }
+function markRomLagret(c, felt) {
+  if (!mRom || !c) return;
+  const r = mRom;
+  pushSharedComments().then(() => { if (mRom === r) r.lagret([markeringFelt(c.id, felt)], ""); });
+}
+// Låser og utkast fra andre legges oppå detaljene (uten å tegne dem på nytt,
+// så det du står i, ikke mister fokus). En lås som slippes, gir feltet tilbake.
+function visMarkRom() {
+  const el = $("markerPop");
+  if (!el || !popFor) return;
+  RV.settStripe(el, mRomTs, null, el.querySelector(".mp-kropp"));
+  const L = (mRomTs && mRomTs.laaser) || {}, U = (mRomTs && mRomTs.utkast) || {};
+  for (const [f, sel] of MP_FELT) {
+    const x = el.querySelector(sel); if (!x) continue;
+    const boks = x.closest("label") || x, n = markeringFelt(popFor.id, f);
+    if (L[n]) RV.laasBoks(boks, L[n], boks, U[n], (b, v) => { if (typeof v === "string") x.value = v; });
+    else if (RV.apneBoks(boks)) {
+      x.disabled = false;
+      x.value = f === "status" ? statusOf(popFor) : (popFor[f] || "");
+    }
+  }
+  const sv = el.querySelector(".mp-svar-seksjon");
+  if (!sv) return;
+  const n = markeringFelt(popFor.id, "svar"), u = U[n];
+  if (L[n]) {
+    RV.laasBoks(sv, L[n], sv.querySelector(".mp-seksjon-tittel"));
+    let ut = sv.querySelector(".rom-utkast");
+    const tekst = u && typeof u.verdi === "string" ? u.verdi : "";
+    if (tekst) { if (!ut) { sv.insertAdjacentHTML("beforeend", '<div class="rom-utkast"></div>'); ut = sv.querySelector(".rom-utkast"); } ut.textContent = tekst; }
+    else if (ut) ut.remove();
+  } else if (RV.apneBoks(sv)) {
+    sv.querySelectorAll("button, textarea").forEach(b => { b.disabled = false; });
+    const ut = sv.querySelector(".rom-utkast"); if (ut) ut.remove();
+  }
+}
+function markRomFelt(x) {
+  if (!x || !x.classList || !popFor) return "";
+  if (x.classList.contains("mp-st")) return markeringFelt(popFor.id, "status");
+  if (x.classList.contains("mp-ow")) return markeringFelt(popFor.id, "owner");
+  if (x.classList.contains("mp-due")) return markeringFelt(popFor.id, "due");
+  if (x.closest && x.closest(".mp-svar-seksjon") && x.classList.contains("mp-rediger-tekst")) return markeringFelt(popFor.id, "svar");
+  return "";
+}
+function koblMarkRomLyttere(el) {
+  el.addEventListener("focusin", (e) => { const f = markRomFelt(e.target); if (f && mRom) mRom.laas(f); });
+  const skriv = (e) => { const f = markRomFelt(e.target); if (f && mRom) mRom.utkast(f, String(e.target.value || "")); };
+  el.addEventListener("input", skriv);
+  el.addEventListener("change", skriv);
+  el.addEventListener("focusout", (e) => {
+    const f = markRomFelt(e.target);
+    if (!f) return;
+    setTimeout(() => { if (mRom && markRomFelt(document.activeElement) !== f) mRom.slipp(f); }, 0);
+  });
+}
+
 export function closeMarkerPopup() {
   stoppOpptakHvisAktivt();
   popFor = null;
   redigerer = null;
+  stengMarkRom();
   const el = $("markerPop");
   if (el) el.classList.remove("open");
 }
@@ -2152,6 +2234,7 @@ export function openMarkerPopup(c) {
     el = document.createElement("div");
     el.id = "markerPop";
     document.body.appendChild(el);
+    koblMarkRomLyttere(el);
   }
   // Bytter du markering, skal en påbegynt redigering ikke følge med over
   if (popFor && popFor.id !== c.id) redigerer = null;
@@ -2215,9 +2298,9 @@ export function openMarkerPopup(c) {
   koblSvarSeksjon(el, c);
   koblPlannerStripe(el, c);
   el.querySelector(".mp-go").onclick = () => goToComment(c);
-  el.querySelector(".mp-st").onchange = (e) => updateComment(c, { status: e.target.value });
-  el.querySelector(".mp-ow").onchange = (e) => updateComment(c, { owner: e.target.value });
-  el.querySelector(".mp-due").onchange = (e) => updateComment(c, { due: e.target.value });
+  el.querySelector(".mp-st").onchange = (e) => { updateComment(c, { status: e.target.value }); markRomLagret(c, "status"); };
+  el.querySelector(".mp-ow").onchange = (e) => { updateComment(c, { owner: e.target.value }); markRomLagret(c, "owner"); };
+  el.querySelector(".mp-due").onchange = (e) => { updateComment(c, { due: e.target.value }); markRomLagret(c, "due"); };
   // Bytte til Egendefinert gir dagens fristfarge som start, så bobla ikke
   // skifter farge før brukeren har valgt. Tilbake til Frist tømmer feltet.
   el.querySelector(".mp-fargevalg").onchange = (e) =>
@@ -2229,6 +2312,8 @@ export function openMarkerPopup(c) {
   if (el.querySelector(".mp-task")) el.querySelector(".mp-task").onclick = () => sendTilPlanner([c]);
   if (el.querySelector(".mp-open")) el.querySelector(".mp-open").onclick = () => aapnePlanner(c.taskUrl);
   el.querySelector(".mp-del").onclick = () => { deleteComment(c.id); closeMarkerPopup(); };
+  kobleMarkRom();
+  visMarkRom();
   el.querySelectorAll(".mp-bilder input[type=file]").forEach(inp => {
     inp.onchange = () => {
       const filer = [...inp.files];

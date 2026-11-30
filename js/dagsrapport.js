@@ -30,6 +30,8 @@ import * as R from "./dagsrapport-regn.js";
 import { bekreft } from "./sporsmal.js";
 import { REGLER, brukValg } from "./samtidig.js";
 import * as KF from "./konflikt.js";
+import { apneRom, nokkel, dagsrapportFelt, DAGSRAPPORT_FELT } from "./rom.js";
+import * as RV from "./rom-vis.js";
 
 export const DR_MAPPE = "Dagsrapporter";
 const MAKS_BILDE_BYTES = 1.5e6;
@@ -218,7 +220,7 @@ function vaerHtml(r) {
   const laast = R.erLaast(r);
   const merknad = laast ? (r.vaerMerknad ? '<div class="dr-les dr-vaer-merknad">' + esc(r.vaerMerknad) + '</div>' : "")
     : '<input class="dr-vaer-merknad" data-vm="1" maxlength="' + R.MAKS_VAER_MERKNAD + '" value="' + esc(r.vaerMerknad) + '" placeholder="' + esc(t("Merknad om været (valgfritt), f.eks. «Regn fra kl. 13, støp utsatt»")) + '">';
-  return '<div class="dr-felt"><div class="dr-lbl">' + esc(t("Vær")) + '<span class="dr-auto">● ' + esc(t("hentet automatisk")) + (kilde ? " · " + esc(kilde) : "") + '</span>' +
+  return '<div class="dr-felt" data-romfelt="vaerMerknad"><div class="dr-lbl">' + esc(t("Vær")) + '<span class="dr-auto">● ' + esc(t("hentet automatisk")) + (kilde ? " · " + esc(kilde) : "") + '</span>' +
     (!laast && posisjon() ? '<button class="dr-lenke dr-vaer-ny">' + esc(t("Hent på nytt")) + '</button>' : "") + '</div>' +
     '<div class="dr-vaer">' + innhold + '</div>' + merknad + '</div>';
 }
@@ -233,7 +235,7 @@ function bemanningHtml(r, laast) {
       '<td><input data-bm="' + i + '" data-k="antall" type="number" min="0" step="1" value="' + esc(b.antall == null ? "" : b.antall) + '"></td>' +
       '<td><input data-bm="' + i + '" data-k="timer" type="number" min="0" step="0.5" value="' + esc(b.timer == null ? "" : b.timer) + '"></td>' +
       '<td><button class="dr-x" data-bm-fjern="' + i + '" title="' + esc(t("Fjern raden")) + '">' + ikon("lukk") + '</button></td></tr>';
-  return '<div class="dr-felt"><div class="dr-lbl">' + esc(t("Bemanning")) +
+  return '<div class="dr-felt" data-romfelt="mannskap"><div class="dr-lbl">' + esc(t("Bemanning")) +
     (!laast ? '<span class="dr-knapper">' + (forrige ? '<button class="dr-lenke dr-bm-igaar" title="' + esc(dagLang(forrige.dato)) + '">↺ ' + esc(t("samme som sist ({0})", dagKort(forrige.dato))) + '</button>' : "") +
       '<button class="dr-lenke dr-bm-ny">+ ' + esc(t("legg til firma")) + '</button></span>' : "") + '</div>' +
     '<table class="dr-bm"><thead><tr><th>' + esc(t("Firma")) + '</th><th>' + esc(t("Fag")) + '</th><th class="tall">' + esc(t("Antall")) + '</th><th class="tall">' + esc(t("Timer")) + '</th><th></th></tr></thead><tbody>' +
@@ -274,7 +276,7 @@ function mannskapHtml(r, laast) {
     (forrige && forrige.mannskap ? '<button class="dr-lenke dr-ms-igaar" title="' + esc(dagLang(forrige.dato)) + '">↺ ' + esc(t("samme som sist ({0})", dagKort(forrige.dato))) + '</button>' : "") +
     (gammel ? '<button class="dr-lenke dr-ms-gammel">↺ ' + esc(t("Hent fra gammel bemanning")) + '</button>' : "") +
     (r.mannskap.length < R.MAKS_MANNSKAP ? '<button class="dr-lenke dr-ms-ny-knapp">+ ' + esc(t("Legg til person")) + '</button>' : "") + '</span>';
-  return '<div class="dr-felt"><div class="dr-lbl">' + esc(t("Mannskap")) + knapper + '</div>' +
+  return '<div class="dr-felt" data-romfelt="mannskap"><div class="dr-lbl">' + esc(t("Mannskap")) + knapper + '</div>' +
     (gammel ? '<div class="dr-info dr-liten">' + esc(t("Den forrige versjonen har bemanning med antall: {0}. Den beholdes, men nye rapporter fører mannskap per person.",
       r.bemanning.map(b => [b.firma, b.antall != null ? b.antall + " " + t("pers.") : ""].filter(Boolean).join(" ")).join(", "))) + '</div>' : "") +
     (grupper.length ? '<div class="dr-ms">' + grupper.map(boks).join("") + '</div>' : (ny ? "" : '<div class="dr-gra dr-liten">' + esc(t("Ingen personer ennå.")) + '</div>')) +
@@ -282,8 +284,8 @@ function mannskapHtml(r, laast) {
 }
 
 function kjoretoyHtml(r, laast) {
-  if (laast) return r.kjoretoy.length ? '<div class="dr-felt"><div class="dr-lbl">' + esc(t("Kjøretøy")) + '</div><div class="dr-les">' + esc(R.kjoretoyTekst(r.kjoretoy)) + '</div></div>' : "";
-  return '<div class="dr-felt"><div class="dr-lbl">' + esc(t("Kjøretøy")) +
+  if (laast) return r.kjoretoy.length ? '<div class="dr-felt" data-romfelt="kjoretoy"><div class="dr-lbl">' + esc(t("Kjøretøy")) + '</div><div class="dr-les">' + esc(R.kjoretoyTekst(r.kjoretoy)) + '</div></div>' : "";
+  return '<div class="dr-felt" data-romfelt="kjoretoy"><div class="dr-lbl">' + esc(t("Kjøretøy")) +
     (r.kjoretoy.length < R.MAKS_KJORETOY ? '<button class="dr-lenke dr-kj-ny">+ ' + esc(t("legg til kjøretøy")) + '</button>' : "") + '</div>' +
     (r.kjoretoy.length ? '<div class="dr-kj">' + r.kjoretoy.map((k, i) => '<div class="dr-kj-rad">' +
       '<input data-kj="' + i + '" data-k="navn" maxlength="60" value="' + esc(k.navn) + '" placeholder="' + esc(t("Kjøretøy, f.eks. Vito 2020")) + '">' +
@@ -293,7 +295,7 @@ function kjoretoyHtml(r, laast) {
 }
 
 function tekstfelt(r, k, navn, plass, laast) {
-  return '<div class="dr-felt"><div class="dr-lbl">' + esc(navn) + '</div>' +
+  return '<div class="dr-felt" data-romfelt="' + k + '"><div class="dr-lbl">' + esc(navn) + '</div>' +
     (laast ? '<div class="dr-les">' + (esc(r[k]) || '<span class="dr-gra">' + esc(t("Ikke fylt ut.")) + '</span>') + '</div>'
       : '<textarea data-tekst="' + k + '" rows="3" placeholder="' + esc(plass) + '">' + esc(r[k]) + '</textarea>') + '</div>';
 }
@@ -307,7 +309,7 @@ function bilderHtml(r, laast) {
           '<button class="dr-x dr-bilde-x" data-bfjern="' + i + '" title="' + esc(t("Fjern bildet fra rapporten")) + '">' + ikon("lukk") + '</button>') + '</div>';
   }).join("");
   if (laast && !r.bilder.length) return "";
-  return '<div class="dr-felt"><div class="dr-lbl">' + esc(t("Bilder")) + (r.bilder.length ? ' <span class="dr-gra">(' + r.bilder.length + ')</span>' : "") +
+  return '<div class="dr-felt" data-romfelt="bilder"><div class="dr-lbl">' + esc(t("Bilder")) + (r.bilder.length ? ' <span class="dr-gra">(' + r.bilder.length + ')</span>' : "") +
     (!laast && r.bilder.length < R.MAKS_BILDER ? '<label class="dr-lenke">+ ' + esc(t("legg til bilder")) + '<input type="file" id="drBildeFil" accept="image/*" multiple hidden></label>' : "") + '</div>' +
     (r.bilder.length ? '<div class="dr-bilder">' + kort + '</div>' : '<div class="dr-gra dr-liten">' + esc(t("Ingen bilder. Bildene kommer med i PDF-en, to i bredden.")) + '</div>') + '</div>';
 }
@@ -360,6 +362,67 @@ function dialogHtml() {
     '</footer></div>';
 }
 
+// ---------- 🔒 Lås og live (samtidig redigering del 3, prøvebilde A, 30.11) ----------
+// Samme rom som Storm Prosjekter: dr:<prosjektnr>:<dato>, felt mannskap,
+// kjoretoy, vaerMerknad, utfort, hindringer, bilder. Uten Worker: «Live er av»,
+// og flettingen ved lagring (del 1) gjør jobben alene.
+let rom = null, romNok = "", romTs = null, romLaaste = "";
+const TEKST_FELT = new Set(["utfort", "hindringer", "vaerMerknad"]);
+function kobleRom() {
+  const r = tilstand.rapport;
+  const kan = $("dagsrapport") && r && !R.erLaast(r) && (tilstand.status === "ok" || tilstand.status === "tom");
+  const n = kan ? nokkel.dagsrapport(prosjekt().nr, r.dato) : "";
+  if (n === romNok) return;
+  stengRom();
+  romNok = n;
+  if (!n) return;
+  rom = apneRom(n, { endret: romEndret, lagret: romLagret,
+    opptatt: (felt, navn) => varsel(t("{0} skriver her nå.", navn || t("En annen"))) });
+}
+function stengRom() { if (rom) rom.lukk(); rom = null; romNok = ""; romTs = null; romLaaste = ""; }
+function romEndret(ts) {
+  romTs = ts;
+  const l = RV.laasteNokler(ts);
+  if (l !== romLaaste) { romLaaste = l; tegn(); }   // lås på/av: tegn feltene på nytt
+  else visRom();
+}
+// En annen lagret: har du ingenting ulagret, hentes den nye versjonen med en gang
+async function romLagret(felt, etag, navn) {
+  if (harEndringer()) { varsel(t("{0} lagret – endringene dine flettes når du lagrer.", navn || t("En annen"))); return; }
+  const d = tilstand.valgt;
+  await lesListe();
+  if (tilstand.valgt === d && !harEndringer()) velgDag(d, true);
+}
+function visRom() {
+  const el = $("dagsrapport");
+  if (!el || !tilstand.rapport) return;
+  RV.settStripe(el.querySelector(".dr-bd"), romTs, el.querySelector(".dr-dagtittel"));
+  const laaser = (romTs && romTs.laaser) || {}, utkast = (romTs && romTs.utkast) || {};
+  el.querySelectorAll("[data-romfelt]").forEach(boks => {
+    const f = boks.dataset.romfelt;
+    if (!laaser[f]) return;
+    RV.laasBoks(boks, laaser[f], boks.querySelector(".dr-lbl"), utkast[f], (b, v) => {
+      if (!TEKST_FELT.has(f) || typeof v !== "string") return;
+      const x = b.querySelector(f === "vaerMerknad" ? "[data-vm]" : '[data-tekst="' + f + '"]');
+      if (x) x.value = v;
+    });
+  });
+}
+function koblRomLyttere(el) {
+  if (el._romKoblet) return;
+  el._romKoblet = true;
+  el.addEventListener("focusin", (e) => { const f = dagsrapportFelt(e.target); if (f && rom) rom.laas(f); });
+  const skriv = (e) => { const f = dagsrapportFelt(e.target); if (f && rom && tilstand.rapport) rom.utkast(f, tilstand.rapport[f]); };
+  el.addEventListener("input", skriv);
+  el.addEventListener("change", skriv);
+  el.addEventListener("focusout", (e) => {
+    const f = dagsrapportFelt(e.target);
+    if (!f || !rom) return;
+    setTimeout(() => { const a = document.activeElement; if (rom && (!a || dagsrapportFelt(a) !== f)) rom.slipp(f); }, 0);
+  });
+}
+export const _rom = () => ({ rom, romNok, romTs });   // testene
+
 // ---------- Tegning og lyttere ----------
 function tegn() {
   const el = $("dagsrapport");
@@ -376,6 +439,8 @@ function tegn() {
   const nyBd = el.querySelector(".dr-bd"); if (nyBd) nyBd.scrollTop = rull;
   if (fokusSel) { const f = el.querySelector(fokusSel); if (f) { f.focus(); try { const n = f.value.length; f.setSelectionRange && f.type !== "number" && f.setSelectionRange(n, n); } catch (_) {} } }
   kobleLyttere(el);
+  kobleRom();
+  visRom();
 }
 
 function kobleLyttere(el) {
@@ -552,6 +617,10 @@ async function lagre(stille) {
     // Ikke avkryssede personer lagres ikke; tomme kjøretøyrader heller ikke
     r.mannskap = r.mannskap.filter(p => !p.ute);
     r.kjoretoy = r.kjoretoy.filter(k => (k.navn || "").trim() || (k.skilt || "").trim());
+    // Feltene du har endret – sendes til rommet etter lagringen (som SP: «lagret»)
+    const forrige = tilstand.lagret || {};
+    const endretFelt = DAGSRAPPORT_FELT.filter(f => JSON.stringify(r[f]) !== JSON.stringify(forrige[f]));
+    if (JSON.stringify(r.vaer) !== JSON.stringify(forrige.vaer)) endretFelt.push("vaer");
     const res = await lagrePost(r, tilstand.lagret);
     if (!res.ok) { varsel(t("Klarte ikke å lagre dagsrapporten ({0}).", res.grunn || "?")); return false; }
     if (res.signertIMellomtiden) {
@@ -562,6 +631,7 @@ async function lagre(stille) {
       if (signert) { tilstand.rapport = R.vaskRapport(JSON.parse(JSON.stringify(signert))); tilstand.lagret = R.vaskRapport(JSON.parse(JSON.stringify(signert))); }
       return false;
     }
+    if (rom && endretFelt.length) rom.lagret(endretFelt, "");
     // Det som ble lagret = det flettede (også det andre endret i andre felt)
     const flettet = tilstand.liste.find(x => x.id === r.id) || r;
     tilstand.rapport = R.vaskRapport(JSON.parse(JSON.stringify(flettet)));
@@ -651,6 +721,7 @@ async function lagUkePdf() {
 async function lukk() {
   if (harEndringer() && !await bekreft(t("Du har endringer som ikke er lagret. Lukke likevel?"))) return;
   const el = $("dagsrapport"); if (el) el.remove();
+  stengRom();
   document.removeEventListener("keydown", tast);
 }
 function tast(e) { if (e.key === "Escape" && !document.querySelector("#signaturBoks.open")) lukk(); }
@@ -662,6 +733,7 @@ export async function apneDagsrapport(o) {
   let el = $("dagsrapport");
   if (!el) { el = document.createElement("div"); el.id = "dagsrapport"; document.body.appendChild(el); }
   el.onpointerdown = (e) => { if (e.target === el) lukk(); };
+  koblRomLyttere(el);
   document.addEventListener("keydown", tast);
   tilstand.status = "laster"; tilstand.liste = [];
   tilstand.ulagredeBilder.clear();
