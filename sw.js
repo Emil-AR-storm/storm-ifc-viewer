@@ -36,7 +36,7 @@
 
 // ---- GENERERT BLOKK START (verktoy/lag-sw-liste.mjs) ----
 // IKKE REDIGER FOR HÅND. Kjør: node "verktoy/lag-sw-liste.mjs"
-const SW_VERSJON = "49f435f3a51f";
+const SW_VERSJON = "0b2c5d7aa5f3";
 const SKALL = [
   "/bygg.html",
   "/css/storm.css",
@@ -75,6 +75,7 @@ const SKALL = [
   "/js/i18n.js",
   "/js/ifc.js",
   "/js/ifcrpc.js",
+  "/js/konflikt.js",
   "/js/kran-regn.js",
   "/js/lagring-status.js",
   "/js/lapp-kollisjon.js",
@@ -113,6 +114,7 @@ const SKALL = [
   "/js/rigg-regn.js",
   "/js/rigg-vis.js",
   "/js/rull-fall.js",
+  "/js/samtidig.js",
   "/js/scene.js",
   "/js/share.js",
   "/js/sharepoint.js",
@@ -157,7 +159,7 @@ const SKALL = [
 // Innholdet i hver fil (SHA-256, 16 tegn) – uendrede filer hentes fra forrige cache.
 const SKALL_HASH = {
   "/bygg.html": "f147970651b4b2a7",
-  "/css/storm.css": "932d1a0d57c0578a",
+  "/css/storm.css": "2542e2df34b85d41",
   "/img/favicon.svg": "48ffba3e7d9c7b40",
   "/img/favicon-32.png": "2f521c7514d1898c",
   "/img/apple-touch-icon.png": "76237b63b2fbe371",
@@ -193,6 +195,7 @@ const SKALL_HASH = {
   "/js/i18n.js": "ebbcfc0da9daa439",
   "/js/ifc.js": "6421f5b8b630af8e",
   "/js/ifcrpc.js": "22f354bdebcf0a9c",
+  "/js/konflikt.js": "40f7416196ed03cf",
   "/js/kran-regn.js": "b46bf91549869956",
   "/js/lagring-status.js": "509d3fe666c90210",
   "/js/lapp-kollisjon.js": "f088c2f7f0f53b1a",
@@ -204,8 +207,8 @@ const SKALL_HASH = {
   "/js/maal-verktoy.js": "4340193eac660297",
   "/js/maal.js": "2acd113b25e20987",
   "/js/markerbilde.js": "90b2d157ee4064cd",
-  "/js/markering-flett.js": "fcfc9c1ab738e288",
-  "/js/markers.js": "7d2cd96e0b598cb6",
+  "/js/markering-flett.js": "2ad06491113d2bb1",
+  "/js/markers.js": "1d3f7d21e7fa7c5e",
   "/js/materiell-vis.js": "7ed64cdff172d95e",
   "/js/measure.js": "6c2156958b3aba96",
   "/js/minimap.js": "b3cba566f7fcb6b1",
@@ -231,12 +234,13 @@ const SKALL_HASH = {
   "/js/rigg-regn.js": "b2460e31c92375f0",
   "/js/rigg-vis.js": "7838190534bfd122",
   "/js/rull-fall.js": "07d34602216bed2e",
+  "/js/samtidig.js": "efc785e7fb327709",
   "/js/scene.js": "168f4105c078f124",
   "/js/share.js": "2991897474ba4c7f",
-  "/js/sharepoint.js": "cc2c9218fe76f566",
+  "/js/sharepoint.js": "e0a426effd03a23f",
   "/js/sjekkliste.js": "4ca405e426dbce44",
   "/js/sp-flett.js": "544b029855bed23d",
-  "/js/sp-lager.js": "52faeaf1c0f4ea74",
+  "/js/sp-lager.js": "2ffe16882c4e564b",
   "/js/sporsmal.js": "19eeaa6662e9c26d",
   "/js/stalbunker-regn.js": "f690be8b703ae84e",
   "/js/state.js": "f80c9342f584a3d4",
