@@ -952,6 +952,7 @@ function lagringsNokkel() { return "storm-ifc-materiell::" + S.fileName; }
 export function lagreMateriellLokalt() {
   if (LETT) return;   // på byggeplassen eies dataene av Workeren
   try { localStorage.setItem(lagringsNokkel(), JSON.stringify(materiellForEksport())); } catch (_) {}
+  if (S.modellDelingEndret) S.modellDelingEndret();   // 🤝 delt med de andre (modell-deling.js, 30.11)
 }
 
 function lesMateriellLokalt() {

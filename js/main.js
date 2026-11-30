@@ -47,6 +47,7 @@ const MODULER = [
   ["./rigg-vis.js"],               // 🏕 rigg: visningen (lastes av begge sider) — ETTER terreng.js
   ["./rigg.js", true],             // 🏕 rigg: verktøyet (kun kontor)
   ["./veggelement.js", true],      // 🧱 SW-generator: veggelementer på stålmodeller (kun kontor)
+  ["./modell-deling.js", true],    // 🤝 SW, tak, blikk og materiell delt i SharePoint (Emil 30.11, valg A)
   ["./stopeplan.js", true],        // 🧱 støpeplan i 3D (kun kontor)
   ["./stopeplan-felt.js", true],   // 🧱 trinn 3: felt på plata — tegne og dra (kun kontor)
   ["./framdrift.js", true],        // 📅 framdriftsplan: etapper med alle slags objekter (kun kontor)

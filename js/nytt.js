@@ -18,6 +18,15 @@ import { t } from "./i18n.js";
 
 export const NYHETER = [
   {
+    id: "2026-11-30",
+    dato: "30.11.2026",
+    kontor: [
+      "SW-elementer, takplater, blikk og materiell deles med kollegaene – alle ser det samme når de åpner modellen",
+      "To kan lagre samme endringsmelding, dagsrapport eller markering samtidig uten å skrive over hverandre"
+    ],
+    bygg: []
+  },
+  {
     id: "2026-11-26",
     dato: "26.11.2026",
     kontor: [

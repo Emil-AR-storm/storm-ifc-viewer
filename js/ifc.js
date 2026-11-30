@@ -188,6 +188,7 @@ export function afterLoad() {
   if (S.lastTerreng) S.lastTerreng();     // ⛰ terrenget denne modellen er plassert i
   if (S.lastRigg) S.lastRigg();           // 🏕 riggen på tomta (tegnes om når terrenget kommer)
   if (S.lastSW) S.lastSW();               // 🧱 genererte veggelementer for denne modellen
+  if (S.lastModellDeling) S.lastModellDeling(); // 🤝 SW, tak, blikk og materiell fra SharePoint (delt, 30.11)
   restoreAppearance(); // legger på lagret fargelegging/skjuling/transparent
   oppdaterOutline();   // ▣ kantlinjer, hvis de sto på da forrige modell ble lukket
   if (S.visForsteHjelp) S.visForsteHjelp(); // ❓ gjennomgangen, første gang på byggeplass
@@ -204,6 +205,7 @@ function clearModel() {
   markerGroup.clear();
   ryddOmrader();          // ⭕▭ markeringenes områder hører til modellen som lukkes
   if (S.ryddSW) S.ryddSW();   // 🧱 genererte veggelementer likeså
+  if (S.ryddModellDeling) S.ryddModellDeling();
   if (S.ryddLag) S.ryddLag(); // 🧅 lagene hører til hovedmodellen som lukkes
   measureGroup.clear();
   koteGroup.clear();
