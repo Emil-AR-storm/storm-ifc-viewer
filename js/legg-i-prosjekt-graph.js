@@ -4,6 +4,7 @@
 import * as R from "./legg-i-prosjekt-regn.js";
 import { SELSKAPSDELING } from "./config.js";
 import { nyKilde } from "./selskapsdeling.js";
+import { idGlem, idHent, idLagre } from "./graf-vent.js";
 
 export const GRAPH = "https://graph.microsoft.com/v1.0";
 const HOST = "stormentrepreno.sharepoint.com";
@@ -22,9 +23,13 @@ function lag(token) {
     return r;
   }
   async function json(sti) {
+    const husket = idHent(sti);           // 2.3: ID-oppslag huskes i 12 timer
+    if (husket) return husket;
     const r = await hent(sti);
     if (!r.ok) throw new Error("Graph " + r.status);
-    return r.json();
+    const j = await r.json();
+    idLagre(sti, j);
+    return j;
   }
   return { hent, json };
 }
@@ -438,4 +443,4 @@ async function nyProsjektmappe(token, rad) {
 }
 
 // Til testene: glem nettsted og bibliotek.
-export function _nullstill() { siteId = null; driveId = null; selskapBuffer = null; spSiteId = null; for (const k of Object.keys(diskBuffer)) delete diskBuffer[k]; for (const k of Object.keys(oppsettBuffer)) delete oppsettBuffer[k]; }
+export function _nullstill() { idGlem(); siteId = null; driveId = null; selskapBuffer = null; spSiteId = null; for (const k of Object.keys(diskBuffer)) delete diskBuffer[k]; for (const k of Object.keys(oppsettBuffer)) delete oppsettBuffer[k]; }

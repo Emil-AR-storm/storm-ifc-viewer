@@ -3213,6 +3213,7 @@ export default {  // ---------- Toppbar og verktøylinje ----------
   "Fjern raden": "Pašalinti eilutę",
   "Bemanning": "Darbuotojai",
   "samme som sist ({0})": "kaip praėjusį kartą ({0})",
+  "SharePoint ber oss vente litt – prøver igjen av seg selv …": "SharePoint prašo šiek tiek palaukti – bandome iš naujo automatiškai …",
   "Live er av – endringene flettes når du lagrer": "Tiesioginis režimas išjungtas – pakeitimai bus sujungti išsaugant",
   "og": "ir",
   "Også inne:": "Taip pat čia:",

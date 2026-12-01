@@ -33,6 +33,7 @@ import { sporet } from "./lagring-status.js";
 import { flettMarkeringer } from "./markering-flett.js";
 import { REGLER, brukValg } from "./samtidig.js";
 import * as KF from "./konflikt.js";
+import { nettTimer } from "./synlig.js";
 // ⛓-lenka til en markering hentes via S.markerLink (settes av share.js).
 // Direkte import ville gitt sirkel: markers → share → display → ifc → markers.
 
@@ -388,7 +389,7 @@ function merkUsendte() {
 
 if (LETT) {
   addEventListener("online", toemKo);
-  setInterval(toemKo, 60000);
+  nettTimer(toemKo, 60000);   // O3: ikke når fanen er skjult
   // Kroken nett.js teller med. Køen ligger her og skal fortsette å ligge her —
   // nett.js skal bare kunne SE den, ikke eie den. Samme mønster som S.pushAngre.
   S.tellUsendteHendelser = () => koLes().length;

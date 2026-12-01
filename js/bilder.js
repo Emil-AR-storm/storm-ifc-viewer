@@ -16,6 +16,7 @@ import { t } from "./i18n.js";
 import { GRAPH, SP, authHeaders, graphGet, spTokenSilent } from "./sharepoint.js";
 import { varsel } from "./varsel.js";
 import { start as startLagring } from "./lagring-status.js";
+import { nettTimer } from "./synlig.js";
 
 export const MAKS_PX = 1600;      // lengste side etter nedskalering
 export const JPEG_KVALITET = 0.72;
@@ -203,7 +204,7 @@ export async function toemVedleggKo(stille) {
 if (LETT) {
   addEventListener("online", () => toemVedleggKo());
   S.toemVedlegg = () => toemVedleggKo();   // «Send nå» i venter-stripa (nett.js, 16.11)
-  setInterval(() => toemVedleggKo(), 60000);
+  nettTimer(() => toemVedleggKo(), 60000);   // O3: ikke når fanen er skjult
   setTimeout(() => toemVedleggKo(true), 2500);
 }
 

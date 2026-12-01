@@ -26,6 +26,7 @@ import { TJENESTER } from "./config.js";
 import { lesInnebygd } from "./innebygd-regn.js";
 import { varsel } from "./varsel.js";
 import { bekreft } from "./sporsmal.js";
+import { nettTimer } from "./synlig.js";
 
 // Tekstene her er bare på norsk foreløpig. Ordbøkene i js/sprak/ ligger i
 // byggeplassens service worker; endres de, får montørene «ny versjon»-varsel.
@@ -416,7 +417,7 @@ function følgAktivitet() {
   setInterval(() => {
     if (erAdmin() && Date.now() - sistAktiv > ADMIN_TIDSAVBRUDD) loggUtAdmin(norsk("Logget ut av admin etter 15 minutter uten aktivitet."));
   }, 30000);
-  setInterval(hentVenterAntall, 120000);
+  nettTimer(hentVenterAntall, 120000);   // O3: ikke når fanen er skjult
 }
 
 export function loggUtAdmin(melding) {

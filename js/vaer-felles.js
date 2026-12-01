@@ -16,6 +16,7 @@ import {
   BILDE_NAVN, dagSum, dogn, iDagISO, kildeFor, koordinat, leggTilDager, lokal, periodeTekst,
   retningNavn, sisteDato, tolkMet, vaskGrenser
 } from "./vaer-regn.js";
+import { nettTimer } from "./synlig.js";
 
 // ═══════════════════════ BILDENE ═══════════════════════
 // Enkle, egne SVG-er (ingen lisensiert ikonpakke). Fargene er CSS-variabler
@@ -305,7 +306,7 @@ if (typeof document !== "undefined") {
   document.addEventListener("storm-vaer", () => { oppdaterNaa(); });
   document.addEventListener("storm-prosjektinfo", () => { oppdaterNaa(); });
   clearInterval(naaTimer);
-  naaTimer = setInterval(oppdaterNaa, 15 * 60e3);
+  naaTimer = nettTimer(oppdaterNaa, 15 * 60e3, 5 * 60e3);   // O3: ikke når fanen er skjult
 }
 
 // Hvorfor været IKKE vises — til byggeplass-siden (Emil 09.10: «jeg får ikke

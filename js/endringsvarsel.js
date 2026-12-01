@@ -30,6 +30,11 @@ import { varsel } from "./varsel.js";
 import { avFraGraph, endringLinje, erMeg, oppsummering, innholdNokkel } from "./endring-regn.js";
 
 export const SJEKK_MS = 120000;          // hvert 2. minutt
+// O3 (sikkerhet og ytelse 01.12): har ingenting i modellen endret seg på 30
+// minutter, sjekkes det hvert 5. minutt i stedet. Første endring → hvert 2. igjen.
+export const ROLIG_MS = 30 * 60e3, SJEKK_ROLIG_MS = 5 * 60e3;
+let sisteEndringTid = 0, sisteSig = "";
+export const intervall = (naa) => ((naa || Date.now()) - sisteEndringTid > ROLIG_MS ? SJEKK_ROLIG_MS : SJEKK_MS);
 const FOKUS_MS = 20000;                  // ved fokus: ikke oftere enn hvert 20. sekund
 const FORSTE_MS = 8000;                  // første sjekk etter at modellen er åpnet
 
@@ -75,11 +80,13 @@ async function hentInnhold(token, sid, k) {
 export async function sjekkMed(metaFor, innholdFor, jeg) {
   if (!fil) return;
   const forFil = fil;
+  const sig = [];
   for (const k of kilder()) {
     let m;
     try { m = await metaFor(k); } catch (_) { continue; }        // nettfeil: prøv neste gang
     if (fil !== forFil) return;
     const eTag = m ? m.eTag : "";
+    sig.push(k.id + "=" + eTag);
     if (!baseline.has(k.id)) {                                         // første gang: slik den er nå
       baseline.set(k.id, eTag);
       if (m && typeof k.beskriv !== "function") { try { const inn = await innholdFor(k); if (inn != null) innholdBase.set(k.id, innholdNokkel(inn)); } catch (_) {} }
@@ -113,6 +120,8 @@ export async function sjekkMed(metaFor, innholdFor, jeg) {
     }
     endringer.set(k.id, { id: k.id, navn: k.navn, av: filAv, tid: m.endret, eTag, linjer });
   }
+  const s2 = sig.join("|");
+  if (s2 !== sisteSig) { if (sisteSig) sisteEndringTid = Date.now(); sisteSig = s2; }
   tegn();
 }
 
@@ -223,18 +232,21 @@ function følgModell() {
   const naa = S.fileName || "";
   if (naa === fil) return;
   fil = naa; baseline.clear(); innholdBase.clear(); endringer.clear(); skjultSignatur = "";
+  sisteEndringTid = Date.now(); sisteSig = "";
   forsteTid = naa ? Date.now() + FORSTE_MS : 0;
   tegn();
 }
 export function _tilstand() { return { fil, baseline, endringer, skjultSignatur }; }
-export function _nullstill() { fil = S.fileName || ""; baseline.clear(); innholdBase.clear(); endringer.clear(); skjultSignatur = ""; }
+export function _nullstill() { fil = S.fileName || ""; baseline.clear(); innholdBase.clear(); endringer.clear(); skjultSignatur = ""; sisteEndringTid = Date.now(); sisteSig = ""; }
+export const _settSisteEndring = (t) => { sisteEndringTid = t; };   // testene
 
 if (!LETT && typeof window !== "undefined") {
   setInterval(() => {
     følgModell();
     if (!fil) return;
     if (forsteTid && Date.now() >= forsteTid) { forsteTid = 0; sjekk(); return; }
-    if (!forsteTid && Date.now() - sisteSjekk >= SJEKK_MS) sjekk();
+    if (typeof document !== "undefined" && document.hidden) return;      // O3: skjult fane – ingen kall
+    if (!forsteTid && Date.now() - sisteSjekk >= intervall()) sjekk();
   }, 4000);
   const vedFokus = () => { følgModell(); if (fil && !forsteTid && Date.now() - sisteSjekk >= FOKUS_MS) sjekk(); };
   window.addEventListener("focus", vedFokus);

@@ -27,6 +27,7 @@ import * as P from "./publisert-regn.js";
 // 🔒 Post 11: kortet (eller Emils admin-nøkkel) erstatter «Opplastingsnøkkel:»-spørsmålet
 import { erAdmin, glemAdminNøkkel, krevKort, tilgangsNøkkel } from "./tilgang.js";
 import { bekreft, spor } from "./sporsmal.js";
+import { nettTimer } from "./synlig.js";
 // De nye tekstene fra post 11 er bare på norsk foreløpig (se js/tilgang.js).
 const norsk = (s, ...a) => a.reduce((r, v, i) => r.split("{" + i + "}").join(v), s);
 
@@ -706,7 +707,7 @@ export async function hentFraByggeplassen() {
 }
 S.hentFraByggeplassen = hentFraByggeplassen;
 setTimeout(oppdaterBadge, 4000);      // like etter oppstart (modellen kan alt være åpen)
-setInterval(oppdaterBadge, 60000);    // og hvert minutt
+nettTimer(oppdaterBadge, 60000);     // og hvert minutt (O3: ikke når fanen er skjult)
 
 // ---------- Innboksen (trinn 5) ----------
 // Montørenes kvitteringsbilder ligger i R2 til noen med nøkkelen henter dem.

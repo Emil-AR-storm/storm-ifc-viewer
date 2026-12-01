@@ -6,6 +6,8 @@ import { afterLoad, clearLoadFlag, ifcReady, loadGlb, loadModel, offerLightRetry
 import { varsel } from "./varsel.js";
 import { bekreft } from "./sporsmal.js";
 import * as LS from "./lagring-status.js";
+import { idHent, idLagre, installer as installerGrafVent } from "./graf-vent.js";
+installerGrafVent();   // 2.3: 429/503 → vent og prøv igjen (alle Graph-kall)
 
 // ---------- SharePoint-bibliotek (Microsoft Graph) ----------
 export const SP = {
@@ -456,6 +458,8 @@ export function authHeaders(token, ekstra, hva) {
 }
 
 export async function graphGet(path, token) {
+  const husket = idHent(path);            // 2.3: nettsteds-/disk-ID-er huskes i 12 timer
+  if (husket) return husket;
   const r = await fetch(GRAPH + path, { headers: authHeaders(token, null, path) });
   if (!r.ok) {
     const kropp = (await r.text()).slice(0, 200);
@@ -466,7 +470,9 @@ export async function graphGet(path, token) {
     }
     throw new Error("Graph " + r.status + ": " + kropp);
   }
-  return r.json();
+  const j = await r.json();
+  idLagre(path, j);
+  return j;
 }
 
 // Leser én mappe. Mangler mappa (404) svarer vi med tom liste i stedet for feil –

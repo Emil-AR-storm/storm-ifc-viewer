@@ -3213,6 +3213,7 @@ export default {  // ---------- Toppbar og verktøylinje ----------
   "Fjern raden": "Usuń wiersz",
   "Bemanning": "Obsada",
   "samme som sist ({0})": "jak ostatnio ({0})",
+  "SharePoint ber oss vente litt – prøver igjen av seg selv …": "SharePoint prosi o chwilę cierpliwości – ponawiamy automatycznie …",
   "Live er av – endringene flettes når du lagrer": "Tryb na żywo wyłączony – zmiany zostaną scalone przy zapisie",
   "og": "i",
   "Også inne:": "Także tutaj:",

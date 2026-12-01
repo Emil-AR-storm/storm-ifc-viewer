@@ -3213,6 +3213,7 @@ export default {  // ---------- Toppbar og verktøylinje ----------
   "Fjern raden": "Remove row",
   "Bemanning": "Manning",
   "samme som sist ({0})": "same as last time ({0})",
+  "SharePoint ber oss vente litt – prøver igjen av seg selv …": "SharePoint asks us to wait a moment – retrying automatically …",
   "Live er av – endringene flettes når du lagrer": "Live is off – changes are merged when you save",
   "og": "and",
   "Også inne:": "Also here:",
