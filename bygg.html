@@ -22,6 +22,9 @@
      Worker ('self'); geonorge for adressesøket i Prosjektinfo. Endres den,
      må verktoy/lag-sw-liste.mjs kjøres (bygg.html er i service workeren). -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-F14x9yxveexCNTa0iCPH6z0xZ6i2BdPQ7H+6J/hypHU='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob: https://storm-byggeplass.emil-46a.workers.dev https://ws.geonorge.no; worker-src 'self'; frame-src 'self'; child-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<!-- 🛡 Rammevakt (S5, 01.12): via Workeren (QR-lenken) har siden frame-ancestors 'none'
+     fra før. Åpnes den rett fra GitHub Pages, er det denne som stopper innbygging. -->
+<script src="js/rammevakt.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Storm IFC-Viewer – byggeplass</title>
 <!-- Storm-merket i nettleserfanen og som app-ikon (Emil 11.09: samme som på
