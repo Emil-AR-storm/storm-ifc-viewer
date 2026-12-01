@@ -36,13 +36,14 @@
 
 // ---- GENERERT BLOKK START (verktoy/lag-sw-liste.mjs) ----
 // IKKE REDIGER FOR HÅND. Kjør: node "verktoy/lag-sw-liste.mjs"
-const SW_VERSJON = "f542b1318e15";
+const SW_VERSJON = "e43ef14fbc53";
 const SKALL = [
   "/bygg.html",
   "/css/storm.css",
   "/img/favicon.svg",
   "/img/favicon-32.png",
   "/img/apple-touch-icon.png",
+  "/js/rammevakt.js",
   "/js/tema-tidlig.js",
   "/js/feilfanger.js",
   "/js/angre.js",
@@ -162,11 +163,12 @@ const SKALL = [
 ];
 // Innholdet i hver fil (SHA-256, 16 tegn) – uendrede filer hentes fra forrige cache.
 const SKALL_HASH = {
-  "/bygg.html": "f147970651b4b2a7",
+  "/bygg.html": "c35745dc6b782186",
   "/css/storm.css": "67e713767b901adc",
   "/img/favicon.svg": "48ffba3e7d9c7b40",
   "/img/favicon-32.png": "2f521c7514d1898c",
   "/img/apple-touch-icon.png": "76237b63b2fbe371",
+  "/js/rammevakt.js": "dc7752d7103a06fa",
   "/js/tema-tidlig.js": "6cd284abaadf6496",
   "/js/feilfanger.js": "2a787a955ce87f19",
   "/js/angre.js": "7799172c1fbae979",
