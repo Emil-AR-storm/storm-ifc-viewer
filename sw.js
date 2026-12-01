@@ -36,7 +36,7 @@
 
 // ---- GENERERT BLOKK START (verktoy/lag-sw-liste.mjs) ----
 // IKKE REDIGER FOR HÅND. Kjør: node "verktoy/lag-sw-liste.mjs"
-const SW_VERSJON = "f50a3fb24223";
+const SW_VERSJON = "f542b1318e15";
 const SKALL = [
   "/bygg.html",
   "/css/storm.css",
@@ -68,6 +68,7 @@ const SKALL = [
   "/js/framdrift-regn.js",
   "/js/framdrift-vis.js",
   "/js/frist.js",
+  "/js/graf-vent.js",
   "/js/grupper.js",
   "/js/hjelp.js",
   "/js/hjul.js",
@@ -137,6 +138,7 @@ const SKALL = [
   "/js/sw-lett.js",
   "/js/sw-reg.js",
   "/js/sw-tak.js",
+  "/js/synlig.js",
   "/js/tak-lett.js",
   "/js/tegninger.js",
   "/js/tema.js",
@@ -170,7 +172,7 @@ const SKALL_HASH = {
   "/js/angre.js": "7799172c1fbae979",
   "/js/apning.js": "cbde55af8b61bd69",
   "/js/axes.js": "a6fe5e2e2d60000b",
-  "/js/bilder.js": "f735de5833ae74c6",
+  "/js/bilder.js": "b26971466e34053a",
   "/js/bp-modus.js": "3d03f5b14ef97ec4",
   "/js/clip.js": "e4b6d94b5b9eaaf7",
   "/js/cmp-skjul.js": "1256663341f92da9",
@@ -190,6 +192,7 @@ const SKALL_HASH = {
   "/js/framdrift-regn.js": "551ba81b1a2539e5",
   "/js/framdrift-vis.js": "fd6c20a2dead47d1",
   "/js/frist.js": "a8b9725bed7f4019",
+  "/js/graf-vent.js": "6dae2bc0233ca6d7",
   "/js/grupper.js": "c7f5315961ff73fc",
   "/js/hjelp.js": "910d39c8f2d4e63b",
   "/js/hjul.js": "51c95daa3f6c4763",
@@ -210,7 +213,7 @@ const SKALL_HASH = {
   "/js/maal.js": "2acd113b25e20987",
   "/js/markerbilde.js": "90b2d157ee4064cd",
   "/js/markering-flett.js": "2ad06491113d2bb1",
-  "/js/markers.js": "5bb6379f8fb8fddd",
+  "/js/markers.js": "03acfb1aea7b4551",
   "/js/materiell-vis.js": "1f6d63df4a7afe42",
   "/js/measure.js": "6c2156958b3aba96",
   "/js/minimap.js": "b3cba566f7fcb6b1",
@@ -241,7 +244,7 @@ const SKALL_HASH = {
   "/js/samtidig.js": "ccff0986996ec53c",
   "/js/scene.js": "168f4105c078f124",
   "/js/share.js": "2991897474ba4c7f",
-  "/js/sharepoint.js": "e0a426effd03a23f",
+  "/js/sharepoint.js": "2aac6f89d9bd2773",
   "/js/sjekkliste.js": "59ef997be9f70066",
   "/js/sp-flett.js": "544b029855bed23d",
   "/js/sp-lager.js": "7234593f3154d689",
@@ -259,6 +262,7 @@ const SKALL_HASH = {
   "/js/sw-lett.js": "17ae0431c1323de0",
   "/js/sw-reg.js": "f16f1879e6f75de8",
   "/js/sw-tak.js": "65deba72e58380db",
+  "/js/synlig.js": "03ec39628a073d8e",
   "/js/tak-lett.js": "e2dc453b74aa25fe",
   "/js/tegninger.js": "ed9e36f0c8b54f98",
   "/js/tema.js": "84a1cc162bfccc45",
@@ -268,7 +272,7 @@ const SKALL_HASH = {
   "/js/ui.js": "8a4ab9aa9739c965",
   "/js/utfylling-regn.js": "8d0fa3248f90c340",
   "/js/vaaken.js": "a1365c3709682001",
-  "/js/vaer-felles.js": "74227f451696992d",
+  "/js/vaer-felles.js": "dba3a59bc20593a2",
   "/js/vaer-regn.js": "5416fde741c17400",
   "/js/varsel.js": "408a9db4db0ffaee",
   "/js/vedleggko.js": "3a56df240b659784",

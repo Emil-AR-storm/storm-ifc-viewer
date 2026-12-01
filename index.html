@@ -23,6 +23,9 @@
      *.logic.azure.com (@-varsler), geonorge (terreng, adresse, kommune),
      Workeren. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-F14x9yxveexCNTa0iCPH6z0xZ6i2BdPQ7H+6J/hypHU='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob: https://storm-byggeplass.emil-46a.workers.dev https://graph.microsoft.com https://login.microsoftonline.com https://*.sharepoint.com https://ws.geonorge.no https://wcs.geonorge.no https://wms.geonorge.no https://*.logic.azure.com; worker-src 'self'; frame-src 'self' https://login.microsoftonline.com; child-src 'self' https://login.microsoftonline.com; object-src 'none'; base-uri 'none'; form-action 'self'">
+<!-- 🛡 Rammevakt (S5, 01.12): stopper oppstarten i en ramme som ikke er Storm Prosjekter.
+     Vanlig skript fra fil, så CSP-hashen er uendret. -->
+<script src="js/rammevakt.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Storm IFC-Viewer</title>
 <!-- Storm-merket i nettleserfanen og som app-ikon (Emil 11.09: samme som på
