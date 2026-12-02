@@ -249,7 +249,7 @@ canvas.addEventListener("pointerup", (e) => {
   // 📏 …og rigg-objektene og materiellet: punktet havner på det du trykte på,
   // ikke på bakken bak (Emil 02.10). Markering også — den skal kunne settes
   // på en container uten at containeren åpnes.
-  if (S.mode === "measure" || S.mode === "kote" || S.mode === "marker" || S.mode === "kjede" || S.mode === "vinkel") {
+  if (S.mode === "measure" || S.mode === "kote" || S.mode === "marker" || S.mode === "sjekkliste" || S.mode === "kjede" || S.mode === "vinkel") {
     const f = naermesteMaaleflate(e.clientX, e.clientY);
     if (f && (!hit || f.distance < hit.distance)) hit = f;
   }
@@ -267,7 +267,12 @@ canvas.addEventListener("pointerup", (e) => {
     if (!S.mode && !e.shiftKey) { clearSelection(); $("propPanel").classList.remove("open"); }
     return;
   }
-  if (S.mode === "marker") {
+  if (S.mode === "sjekkliste") {
+    // ☑ Eget verktøy (Emil 02.12): som Markering – trykk i modellen, så malvelgeren
+    const p = hit.point.clone();
+    import("./modes.js").then(M => M.setMode("sjekkliste"));   // av igjen, som markering
+    import("./sjekkliste-kontor.js").then(K => K.nySjekkliste({ x: p.x, y: p.y, z: p.z }));
+  } else if (S.mode === "marker") {
     S.pendingPoint = hit.point.clone();
     forberedNyMarkering();
     $("commentDialog").classList.add("open");

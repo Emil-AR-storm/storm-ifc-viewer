@@ -171,7 +171,7 @@ async function hent() {
     const r = await K().hent(P.prosjekt, sid, P.m);
     const j = r.j || {};
     if (!P || P.m.sid !== sid) return;
-    if (r.status !== 200) { innhold('<p class="bp-sj-feil">' + esc(r.status === 403 ? t(j.feil || "Ingen tilgang") : t("Fikk ikke hentet sjekklista – prøv igjen.")) + "</p>"); return; }
+    if (r.status !== 200) { innhold('<p class="bp-sj-feil">' + esc(r.status === 403 || r.status === 404 ? t(j.feil || "Ingen tilgang") : t("Fikk ikke hentet sjekklista – prøv igjen.")) + "</p>"); return; }
     P.sj = j.sjekkliste;
     // Det som står i køen (uten nett), vises som ditt svar til det er sendt
     for (const post of (P.K ? [] : lesKo()).filter(x => x.sid === sid)) {

@@ -26,7 +26,7 @@ export const mappenavn = (s) => String(s || "").replace(/["*:<>?\/\\|#%]/g, "-")
 
 // ---------- innlogging og kall ----------
 let tokenFn = null;
-export const _tokenFor = (fn) => { tokenFn = fn; for (const k of Object.keys(steder)) delete steder[k]; malBuffer = null; };   // testene
+export const _tokenFor = (fn) => { tokenFn = fn; for (const k of Object.keys(steder)) delete steder[k]; for (const k of Object.keys(disker)) delete disker[k]; malBuffer = null; };   // testene
 async function token() { if (tokenFn) return tokenFn(); const sp = await import("./sharepoint.js"); const t = await sp.spToken(); if (!t) throw new Error("Logg inn på SharePoint først."); return t; }
 export function konto() {
   try { const a = S.msalApp && S.msalApp.getActiveAccount(); return { navn: (a && (a.name || a.username)) || "", epost: (a && a.username) || "" }; }
@@ -40,6 +40,17 @@ async function kall(metode, sti, body, ekstra) {
   return fetch(/^https:/.test(sti) ? sti : GRAPH + sti, { method: metode, headers: h, body: body === undefined ? undefined : raa ? body : JSON.stringify(body) });
 }
 const steder = {};
+// Prosjektbiblioteket i selskapet. Visningsnavnet er «Storm Betong prosjekter» o.l.,
+// så det finnes på ADRESSEN (…/Prosjektdokumenter), ikke på navnet (rettet 02.12).
+const disker = {};
+async function disk(omr) {
+  if (disker[omr]) return disker[omr];
+  const r = await kall("GET", "/sites/" + await sted(omr) + "/drives?$select=id,webUrl");
+  if (!r.ok) throw new Error("Graph " + r.status);
+  const d = ((await r.json()).value || []).find(x => { let u = String(x.webUrl || ""); try { u = decodeURIComponent(u); } catch (_) {} return /\/prosjektdokumenter$/i.test(u.replace(/\/+$/, "")); });
+  if (!d) throw new Error("Fant ikke prosjektbiblioteket (…/Prosjektdokumenter)");
+  return (disker[omr] = d.id);
+}
 export async function sted(omr) {
   if (steder[omr]) return steder[omr];
   const r = await kall("GET", "/sites/" + HOST + ":" + STEDER[omr] + "?$select=id");
@@ -95,9 +106,10 @@ export async function lagSjekkliste(omr, rad, mal, tittel) {
 export async function statusFor(markeringer) {
   const perOmr = {};
   for (const m of markeringer) (perOmr[m.omr] = perOmr[m.omr] || new Set()).add(m.sid);
-  const ut = {};
+  const ut = {}, spurt = [];
   for (const [omr, sett] of Object.entries(perOmr)) {
     let s; try { s = await sted(omr); } catch (_) { continue; }
+    for (const x of sett) spurt.push(omr + ":" + x);
     const ids = [...sett];
     for (let i = 0; i < ids.length; i += 15) {
       const f = ids.slice(i, i + 15).map(x => "fields/SjekklisteId eq " + q(x)).join(" or ");
@@ -106,6 +118,8 @@ export async function statusFor(markeringer) {
     }
   }
   for (const x of Object.values(ut)) x.avvik = x.avvik.size;
+  // Spurt etter, men finnes ikke lenger: slettet i Storm Prosjekter (kallene lyktes – ellers hadde vi kastet)
+  for (const n of spurt) if (!ut[n]) ut[n] = { slettet: true };
   return ut;
 }
 
@@ -114,7 +128,7 @@ const omrFor = new Map();   // sid → omr (settes når lista hentes)
 async function lesListe(omr, sid, bareRad) {
   const s = await sted(omr);
   const it = (await liste(s, "Sjekklister", "SjekklisteId,Title,Status,MalId,MalSnapshot,ProsjektNokkel,Underprosjekt,SignaturNavn,SignaturBilde,FullfortAvNavn,FullfortAvEpost,FullfortTid,FullfortFra", "fields/SjekklisteId eq " + q(sid), 1))[0];
-  if (!it) throw Object.assign(new Error("Fant ikke sjekklista i SharePoint"), { status: 404 });
+  if (!it) throw Object.assign(new Error("Sjekklista er slettet i Storm Prosjekter."), { status: 404 });
   let mal = lesJ(it.f.MalSnapshot);
   if (!mal || !Array.isArray(mal.sider)) {
     const m = it.f.MalId ? (await liste(await sted("SP"), "SjekklisteMaler", "MalId,Punkter", "fields/MalId eq " + q(it.f.MalId), 1))[0] : null;
@@ -246,7 +260,7 @@ export const KONTOR = {
       const s = await sted(omr);
       const pr = (await liste(s, "Prosjekter", "Nokkel,ProsjektmappeId,ForelderNokkel", "fields/Nokkel eq " + q(l.item.f.ProsjektNokkel || ""), 1))[0];
       if (!pr || !pr.f.ProsjektmappeId) return feil(409, { feil: "Prosjektet har ingen prosjektmappe ennå" });
-      const d = await (await kall("GET", "/sites/" + s + "/lists/Prosjektdokumenter/drive?$select=id")).json();
+      const d = { id: await disk(omr) };
       let mappe = pr.f.ProsjektmappeId;
       for (const seg of [pr.f.ForelderNokkel ? "Sjekklister og KS" : "07 Sjekklister og KS", "Bilder", mappenavn((l.item.f.Title || "") + " " + sid)]) {
         let r = await kall("GET", "/drives/" + d.id + "/items/" + mappe + ":/" + encodeURIComponent(seg) + ":?$select=id");
@@ -265,8 +279,7 @@ export const KONTOR = {
   },
   async miniatyr(prosjekt, sid, b) {
     try {
-      const s = await sted(omrFor.get(sid));
-      const r = await kall("GET", "/sites/" + s + "/lists/Prosjektdokumenter/drive/items/" + encodeURIComponent(b.id) + "/thumbnails/0/medium");
+      const r = await kall("GET", "/drives/" + await disk(omrFor.get(sid)) + "/items/" + encodeURIComponent(b.id) + "/thumbnails/0/medium");
       return r.ok ? (await r.json()).url : "";
     } catch (_) { return ""; }
   },
@@ -282,7 +295,7 @@ export async function slettSjekkliste(omr, sid) {
   try {
     const pr = (await liste(s, "Prosjekter", "Nokkel,ProsjektmappeId,ForelderNokkel", "fields/Nokkel eq " + q(l.item.f.ProsjektNokkel || ""), 1))[0];
     if (pr && pr.f.ProsjektmappeId) {
-      const d = await (await kall("GET", "/sites/" + s + "/lists/Prosjektdokumenter/drive?$select=id")).json();
+      const d = { id: await disk(omr) };
       const sti = (pr.f.ForelderNokkel ? "Sjekklister og KS" : "07 Sjekklister og KS") + "/Bilder/" + mappenavn((l.item.f.Title || "") + " " + sid);
       const m = await kall("GET", "/drives/" + d.id + "/items/" + pr.f.ProsjektmappeId + ":/" + sti.split("/").map(encodeURIComponent).join("/") + ":?$select=id");
       if (m.ok) await kall("DELETE", "/drives/" + d.id + "/items/" + (await m.json()).id);

@@ -4288,4 +4288,10 @@ export default {  // ---------- Toppbar og verktøylinje ----------
   "Sjekklista er laget og satt ut i modellen.": "Lista kontrolna została utworzona i umieszczona w modelu.",
   "Sett ut en sjekkliste fra Storm Prosjekter her": "Umieść tutaj listę kontrolną ze Storm Prosjekter",
   "Fikk ikke lagret – prøv igjen.": "Nie udało się zapisać – spróbuj ponownie.",
+  "Trykk på modellen der sjekklista skal stå": "Kliknij w modelu tam, gdzie ma być lista kontrolna",
+  "Sett ut en sjekkliste fra Storm Prosjekter i modellen – fylles ut på kontoret og på byggeplassen": "Umieść listę kontrolną ze Storm Prosjekter w modelu – wypełniana w biurze i na budowie",
+  "Fikk ikke hentet sjekklistene:": "Nie udało się pobrać list kontrolnych:",
+  "Sjekklista «{0}» er slettet i Storm Prosjekter – markeringen er fjernet.": "Lista kontrolna „{0}” została usunięta w Storm Prosjekter – znacznik został usunięty.",
+  "{0} sjekklister er slettet i Storm Prosjekter – markeringene er fjernet.": "{0} list kontrolnych usunięto w Storm Prosjekter – znaczniki zostały usunięte.",
+  "Sjekklista er slettet i Storm Prosjekter.": "Lista kontrolna została usunięta w Storm Prosjekter.",
 };

@@ -1,7 +1,7 @@
 // ☑ SJEKKLISTE-MARKERINGER PÅ KONTORET (BYGGEPLAN 02.12.2026, del 2b)
 //
 // Storm IFC og 3D-fanen i Storm Prosjekter (Storm IFC innebygd):
-//   · «☑ Sjekkliste» i dialogen Ny markering: velg selskap/prosjekt i jobben, mal
+//   · Eget verktøy «☑ Sjekkliste» ved siden av Markering (Emil 02.12): trykk i modellen, velg selskap/prosjekt i jobben, mal
 //     (søk, som i SP) og navn (forslag: malnavnet). Sjekklista lages i Storm
 //     Prosjekter (lista Sjekklister i selskapet), og markeringen lagres med
 //     { type: "sjekkliste", omr, sjekklisteId, malId, tittel } i markeringsfila.
@@ -33,7 +33,7 @@ async function tegnNaaler(tving) {
   const B = await import("./bp-sjekkliste.js");
   // Først uten status (grå), så med status fra SharePoint
   const nokkel = l.map(m => m.omr + ":" + m.sid).sort().join(",");
-  const med = (d) => l.map(m => { const s = d[m.omr + ":" + m.sid]; return Object.assign({}, m, s ? { status: s.status, avvik: s.avvik, tittel: s.tittel || m.tittel } : { status: "Ikke påbegynt", avvik: 0 }); });
+  const med = (d) => l.filter(m => !(d[m.omr + ":" + m.sid] || {}).slettet).map(m => { const s = d[m.omr + ":" + m.sid]; return Object.assign({}, m, s ? { status: s.status, avvik: s.avvik, tittel: s.tittel || m.tittel } : { status: "Ikke påbegynt", avvik: 0 }); });
   B.settListe(med(statusBuffer.data), { apne });
   if (!l.length) return;
   if (!tving && statusBuffer.nokkel === nokkel && Date.now() - statusBuffer.tid < STATUS_MS) return;
@@ -42,6 +42,14 @@ async function tegnNaaler(tving) {
     const d = await SP.statusFor(l);
     statusBuffer = { tid: Date.now(), data: d, nokkel };
     B.settListe(med(d), { apne });
+    // Slettet i Storm Prosjekter (Emil 02.12): markeringen fjernes her også
+    const borte = l.filter(m => (d[m.omr + ":" + m.sid] || {}).slettet);
+    if (borte.length) {
+      const M = await import("./markers.js");
+      for (const m of borte) M.fjernSjekklisteMarkering(m.id);
+      varsel(borte.length === 1 ? t("Sjekklista «{0}» er slettet i Storm Prosjekter – markeringen er fjernet.", borte[0].tittel)
+        : t("{0} sjekklister er slettet i Storm Prosjekter – markeringene er fjernet.", borte.length));
+    }
   } catch (_) { /* ikke innlogget: grå nåler */ }
 }
 
@@ -159,24 +167,4 @@ export async function nySjekkliste(punkt) {
   };
 }
 
-// «☑ Sjekkliste» i dialogen Ny markering (kontoret)
-function leggKnapp() {
-  const d = $("commentDialog");
-  const rad = d && d.querySelector(".actions");
-  if (!rad || $("cdSjekkliste")) return;
-  const b = document.createElement("button");
-  b.id = "cdSjekkliste"; b.type = "button";
-  b.textContent = "☑ " + t("Sjekkliste");
-  b.title = t("Sett ut en sjekkliste fra Storm Prosjekter her");
-  b.onclick = () => {
-    const p = S.pendingPoint ? { x: S.pendingPoint.x, y: S.pendingPoint.y, z: S.pendingPoint.z } : null;
-    if (window.cancelComment) window.cancelComment();
-    nySjekkliste(p);
-  };
-  rad.insertBefore(b, rad.firstChild);
-}
-
 S.sjekklisteKontorOppdater = () => oppdater(false);
-if (typeof document !== "undefined") {
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", leggKnapp); else leggKnapp();
-}

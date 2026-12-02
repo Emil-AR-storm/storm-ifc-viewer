@@ -4288,4 +4288,10 @@ export default {  // ---------- Toppbar og verktøylinje ----------
   "Sjekklista er laget og satt ut i modellen.": "The checklist has been created and placed in the model.",
   "Sett ut en sjekkliste fra Storm Prosjekter her": "Place a checklist from Storm Prosjekter here",
   "Fikk ikke lagret – prøv igjen.": "Could not save – try again.",
+  "Trykk på modellen der sjekklista skal stå": "Click the model where the checklist should be",
+  "Sett ut en sjekkliste fra Storm Prosjekter i modellen – fylles ut på kontoret og på byggeplassen": "Place a checklist from Storm Prosjekter in the model – filled in at the office and on site",
+  "Fikk ikke hentet sjekklistene:": "Could not fetch the checklists:",
+  "Sjekklista «{0}» er slettet i Storm Prosjekter – markeringen er fjernet.": "The checklist “{0}” was deleted in Storm Prosjekter – the marker has been removed.",
+  "{0} sjekklister er slettet i Storm Prosjekter – markeringene er fjernet.": "{0} checklists were deleted in Storm Prosjekter – the markers have been removed.",
+  "Sjekklista er slettet i Storm Prosjekter.": "The checklist was deleted in Storm Prosjekter.",
 };

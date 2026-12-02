@@ -4288,4 +4288,10 @@ export default {  // ---------- Toppbar og verktøylinje ----------
   "Sjekklista er laget og satt ut i modellen.": "Kontrolinis sąrašas sukurtas ir įdėtas į modelį.",
   "Sett ut en sjekkliste fra Storm Prosjekter her": "Įdėti čia kontrolinį sąrašą iš Storm Prosjekter",
   "Fikk ikke lagret – prøv igjen.": "Nepavyko išsaugoti – bandykite dar kartą.",
+  "Trykk på modellen der sjekklista skal stå": "Spustelėkite modelį ten, kur turi būti kontrolinis sąrašas",
+  "Sett ut en sjekkliste fra Storm Prosjekter i modellen – fylles ut på kontoret og på byggeplassen": "Įdėkite kontrolinį sąrašą iš Storm Prosjekter į modelį – pildomas biure ir statybvietėje",
+  "Fikk ikke hentet sjekklistene:": "Nepavyko gauti kontrolinių sąrašų:",
+  "Sjekklista «{0}» er slettet i Storm Prosjekter – markeringen er fjernet.": "Kontrolinis sąrašas „{0}“ ištrintas Storm Prosjekter – žyma pašalinta.",
+  "{0} sjekklister er slettet i Storm Prosjekter – markeringene er fjernet.": "{0} kontroliniai sąrašai ištrinti Storm Prosjekter – žymos pašalintos.",
+  "Sjekklista er slettet i Storm Prosjekter.": "Kontrolinis sąrašas ištrintas Storm Prosjekter.",
 };

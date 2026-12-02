@@ -38,6 +38,7 @@ export function statusTekst(m) {
 
 const gruppe = new THREE.Group();
 gruppe.name = "bp-sjekklister";
+let feil = "";   // v28.1: hvorfor lista ikke kom (vises i lista i stedet for å tie)
 let liste = [], prosjekt = "", aktiv = false, kontor = null;   // kontor: { apne(m) } (js/sjekkliste-kontor.js)
 const teksturer = new Map();
 
@@ -105,7 +106,7 @@ function oppdaterKnapp() {
     topp.appendChild(b);
   }
   const apne = liste.filter(m => m.status !== "Fullført" && m.status !== "Lukket").length;
-  b.innerHTML = "☑ <span>" + esc(t("Sjekklister")) + "</span>" + (apne ? ' <b class="bp-sj-tall">' + apne + "</b>" : "");
+  b.innerHTML = "☑ <span>" + esc(t("Sjekklister")) + "</span>" + (apne ? ' <b class="bp-sj-tall">' + apne + "</b>" : "") + (feil ? " ⚠" : "");
   b.title = t("Sjekklister i modellen");
 }
 export async function visListe() {
@@ -122,7 +123,7 @@ export async function visListe() {
   await hent();
   const rader = bak.querySelector(".bp-sj-rader");
   if (!rader) return;
-  if (!liste.length) { rader.innerHTML = '<p class="bp-sj-hjelp">' + esc(t("Ingen sjekklister er satt ut i modellen ennå.")) + "</p>"; return; }
+  if (!liste.length) { rader.innerHTML = feil ? '<p class="bp-sj-feil">⚠ ' + esc(t("Fikk ikke hentet sjekklistene:")) + " " + esc(feil) + "</p>" : '<p class="bp-sj-hjelp">' + esc(t("Ingen sjekklister er satt ut i modellen ennå.")) + "</p>"; return; }
   rader.innerHTML = liste.map(m => '<div class="bp-sj-rad" data-sid="' + esc(m.sid) + '"><span class="bp-sj-prikk" style="background:' + fargeFor(m) + '"></span>' +
     '<button type="button" class="bp-sj-apne"><b>' + esc(m.tittel || m.sid) + '</b><span>' + esc(statusTekst(m)) + "</span></button>" +
     '<button type="button" class="bp-sj-vis" aria-label="' + esc(t("Vis i modellen")) + '">📍</button></div>').join("");
@@ -150,8 +151,9 @@ async function hent() {
   try {
     const r = await fetch("/bp/sjekklister?prosjekt=" + encodeURIComponent(prosjekt), { credentials: "same-origin", cache: "no-store" });
     if (r.status === 403) { aktiv = false; liste = []; return; }
-    if (!r.ok) return;
-    const j = await r.json();
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) { feil = j.feil || ("HTTP " + r.status); return; }
+    feil = "";
     liste = Array.isArray(j.markeringer) ? j.markeringer : [];
   } catch (_) { /* uten nett: lista vi hadde, står */ }
 }
@@ -163,6 +165,7 @@ export async function start(nr) {
   await hent();
   if (!aktiv) { oppdaterKnapp(); return; }
   tegn();
+  oppdaterKnapp();   // også når lista er tom eller feilet: knappen viser at funksjonen er der
   // Følger av/på for markeringer i Enkel (bp-modus.js). Bare en sjekk av et flagg, ingen nettverk.
   import("./bp-modus.js").then(B => {
     const sett = () => { gruppe.visible = B.markeringerSynlige(); };

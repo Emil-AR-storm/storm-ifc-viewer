@@ -6,7 +6,7 @@ import { koteGroup, measureGroup } from "./scene.js";
 
 // ---------- Modus-håndtering ----------
 
-export const modeButtons = { marker: $("btnMarker"), measure: $("btnMeasure"), kote: $("btnKote"), kjede: $("btnKjede"), vinkel: $("btnVinkel") };
+export const modeButtons = { marker: $("btnMarker"), sjekkliste: $("btnSjekkliste"), measure: $("btnMeasure"), kote: $("btnKote"), kjede: $("btnKjede"), vinkel: $("btnVinkel") };
 
 export const modeBar = $("modeBar");
 
@@ -80,7 +80,7 @@ S.oppdaterModeBar = updateModeBar;
 //   · Snitt, etasjefilter, gjennomsiktig og fargelegging er VISNINGER, ikke
 //     moduser. De bestemmer hva du ser på, og skal overleve at du bytter
 //     verktøy — nøyaktig som at du skrur dem av selv når du er ferdig.
-const KLIKKMODUSER = { marker: "commentPanel", materiell: "materiellPanel", rigg: "riggPanel", terreng: "terrengPanel" };
+const KLIKKMODUSER = { marker: "commentPanel", sjekkliste: "commentPanel", materiell: "materiellPanel", rigg: "riggPanel", terreng: "terrengPanel" };
 
 // 📏 Måleverktøyene (Emil 30.10): «har du oppe et mål-verktøy og trykker på
 // et annet verktøy, står målene fortsatt, men du går ut av målemodus». Før
@@ -112,6 +112,7 @@ S.avsluttKlikkModus = (nyttPanel) => {
 };
 
 på("btnMarker", "click", () => setMode("marker"));
+på("btnSjekkliste", "click", () => setMode("sjekkliste"));   // ☑ sjekkliste-markering (js/sjekkliste-kontor.js)
 
 på("btnMeasure", "click", () => setMode("measure"));
 
@@ -179,6 +180,9 @@ export function updateModeBar() {
     // på via S — samme krok-mønster som materiell, av samme grunn: markers.js
     // importerer setMode herfra, så modes.js kan ikke importere tilbake.
     if (S.omradeModeBar) S.omradeModeBar(modeBar);
+    modeBar.classList.add("open");
+  } else if (S.mode === "sjekkliste") {
+    modeBar.innerHTML = '<span class="lbl">' + t("Trykk på modellen der sjekklista skal stå") + '</span>';
     modeBar.classList.add("open");
   } else if (S.mode === "materiell" && S.materiellModeBar) {
     // 📦 materiell-verktøyet eier innholdet sitt selv (js/materiell.js)
