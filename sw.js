@@ -36,7 +36,7 @@
 
 // ---- GENERERT BLOKK START (verktoy/lag-sw-liste.mjs) ----
 // IKKE REDIGER FOR HÅND. Kjør: node "verktoy/lag-sw-liste.mjs"
-const SW_VERSJON = "e43ef14fbc53";
+const SW_VERSJON = "df8c52c6083e";
 const SKALL = [
   "/bygg.html",
   "/css/storm.css",
@@ -163,7 +163,7 @@ const SKALL = [
 ];
 // Innholdet i hver fil (SHA-256, 16 tegn) – uendrede filer hentes fra forrige cache.
 const SKALL_HASH = {
-  "/bygg.html": "c35745dc6b782186",
+  "/bygg.html": "0ee00e89bb3d89ce",
   "/css/storm.css": "67e713767b901adc",
   "/img/favicon.svg": "48ffba3e7d9c7b40",
   "/img/favicon-32.png": "2f521c7514d1898c",
@@ -206,7 +206,7 @@ const SKALL_HASH = {
   "/js/kran-regn.js": "b46bf91549869956",
   "/js/lagring-status.js": "509d3fe666c90210",
   "/js/lapp-kollisjon.js": "f088c2f7f0f53b1a",
-  "/js/lett-main.js": "dc5544071da07d8e",
+  "/js/lett-main.js": "10fb0f573f875743",
   "/js/lett.js": "dfb09ffe063b7af5",
   "/js/lever.js": "665b40c0dbb73d01",
   "/js/lite.js": "c7bc92cb94e87c17",
@@ -241,7 +241,7 @@ const SKALL_HASH = {
   "/js/rigg-regn.js": "b2460e31c92375f0",
   "/js/rigg-vis.js": "7838190534bfd122",
   "/js/rom-vis.js": "7586d4e95f9f4e56",
-  "/js/rom.js": "ac555a2eaf30b7ec",
+  "/js/rom.js": "951a098a2030a8fe",
   "/js/rull-fall.js": "07d34602216bed2e",
   "/js/samtidig.js": "ccff0986996ec53c",
   "/js/scene.js": "168f4105c078f124",
