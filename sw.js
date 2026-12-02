@@ -36,7 +36,7 @@
 
 // ---- GENERERT BLOKK START (verktoy/lag-sw-liste.mjs) ----
 // IKKE REDIGER FOR HÅND. Kjør: node "verktoy/lag-sw-liste.mjs"
-const SW_VERSJON = "12d4f92d259d";
+const SW_VERSJON = "977c29bf51e7";
 const SKALL = [
   "/bygg.html",
   "/css/storm.css",
