@@ -546,8 +546,12 @@ export function skjemaTekst(s) {
   return s.malNavn + (s.versjon > 1 ? t(" · v{0}", s.versjon) : "");
 }
 
+// ☑ 02.12.2026 (Emil): de gamle sjekklistene under Dokumentasjon er erstattet av
+// sjekkliste-markeringer fra Storm Prosjekter. Nye kan ikke lages her lenger;
+// skjemaer som alt er fylt ut på en markering, vises og kan åpnes som før.
 export function sjekklisteStripeHtml(c) {
   const liste = gjeldendeSkjema(c);
+  if (!liste.length) return "";
   return '<div class="mp-seksjon"><div class="mp-seksjon-tittel">' + t("Dokumentasjon") +
     (liste.length ? ' <span>' + liste.length + '</span>' : "") + '</div>' +
     '<div class="mp-skjemaer">' +
@@ -559,7 +563,6 @@ export function sjekklisteStripeHtml(c) {
       ikon(s.laast ? "laas" : "rediger") + ' ' + esc(skjemaTekst(s)) +
       (s.laast ? "" : ' <span class="uferdig">' + t("uferdig") + '</span>') +
       '</span>').join("") +
-    '<button class="mp-skjema nytt" id="mpSkjema">' + ikon("tegning") + ' ' + t("Dokumentasjon") + '</button>' +
     '</div></div>';
 }
 

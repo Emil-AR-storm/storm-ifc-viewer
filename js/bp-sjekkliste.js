@@ -38,7 +38,7 @@ export function statusTekst(m) {
 
 const gruppe = new THREE.Group();
 gruppe.name = "bp-sjekklister";
-let liste = [], prosjekt = "", aktiv = false;
+let liste = [], prosjekt = "", aktiv = false, kontor = null;   // kontor: { apne(m) } (js/sjekkliste-kontor.js)
 const teksturer = new Map();
 
 function tekstur(farge, ferdig) {
@@ -95,7 +95,7 @@ export function velgVed(x, y) {
 // ---------- C: knappen og lista ----------
 function oppdaterKnapp() {
   let b = $("bpSjKnapp");
-  if (!aktiv) { if (b) b.remove(); return; }
+  if (!aktiv || kontor) { if (b) b.remove(); return; }
   if (!b) {
     const topp = $("topbar");
     if (!topp) return;
@@ -140,6 +140,7 @@ function flyTil(m) {
 // ---------- A: panelet (lastes ved behov) ----------
 export async function apne(m) {
   if (!m) return;
+  if (kontor) return kontor.apne(m);
   const P = await import("./bp-sjekkliste-panel.js");
   P.apne({ prosjekt, markering: m, vedLukk: () => hent().then(tegn) });
 }
@@ -170,3 +171,20 @@ export async function start(nr) {
   S.sjekklisteVed = velgVed;
   S.sjekklisteApne = apne;
 }
+
+// ---------- kontoret (Storm IFC) ----------
+// Samme nåler, men lista kommer fra markeringene (S.comments) og statusen fra
+// SharePoint (js/sjekkliste-kontor.js). Følger av/på for markeringene.
+export function settListe(nyListe, o) {
+  kontor = o || kontor || {};
+  aktiv = true;
+  liste = Array.isArray(nyListe) ? nyListe : [];
+  tegn();
+  S.sjekklisteVed = velgVed;
+  S.sjekklisteApne = apne;
+  if (!kontor._synlig) {
+    kontor._synlig = true;
+    import("./scene.js").then(Sc => setInterval(() => { gruppe.visible = Sc.markerGroup ? Sc.markerGroup.visible !== false : true; }, 700)).catch(() => {});
+  }
+}
+export const listeNa = () => liste.slice();

@@ -433,7 +433,10 @@ const MARKERING_TEKSTFELT = ["text", "author", "status", "owner", "due", "date",
   "plannerMerke", "plannerDato", "plannerLukket", "plannerSist", "plannerFra", "plannerAv",
   // 🔁 BCF-import (21.10.2026): Topic Guid fra RIB/ARK-fila, så neste import
   // av samme sak oppdaterer i stedet for å lage en dublett (js/bcf-les.js).
-  "bcfGuid"];
+  "bcfGuid",
+  // ☑ Sjekkliste-markering (BYGGEPLAN 02.12.2026): peker til en sjekkliste i
+  // Storm Prosjekter. Tegnes av js/bp-sjekkliste.js, ikke som vanlig boble.
+  "type", "omr", "sjekklisteId", "malId", "tittel"];
 
 // ID som ikke kolliderer selv om to på hver sin maskin skriver i samme
 // millisekund – samme oppskrift som markeringene selv bruker.
@@ -509,6 +512,8 @@ export function vaskMarkering(r) {
   // frist skal være en ren dato – alt annet forkastes
   if (c.due && !/^\d{4}-\d{2}-\d{2}$/.test(c.due)) c.due = "";
   if (c.kilde && c.kilde !== "bygg" && c.kilde !== "kontor") delete c.kilde;
+  // ☑ bare typen «sjekkliste», med selskap og en trygg id – ellers en vanlig markering
+  if (c.type !== "sjekkliste" || !/^(SE|SB|SS)$/.test(c.omr || "") || !/^[A-Za-z0-9_-]{2,40}$/.test(c.sjekklisteId || "")) { delete c.type; delete c.omr; delete c.sjekklisteId; delete c.malId; delete c.tittel; }
   // 🎨 egen farge: bare en gyldig #rrggbb slipper gjennom (se vaskFarge)
   { const f = vaskFarge(r.farge); if (f) c.farge = f; }
   // oppgavelenka åpnes med window.open – slipp bare gjennom https-lenker til
@@ -853,6 +858,7 @@ export const MARKER_MIN_PX = 12;
 frameHooks.push(skalerMarkeringer);
 
 function addMarkerSprite(comment) {
+  if (comment.type === "sjekkliste") return;   // ☑ tegnes av js/bp-sjekkliste.js
   const sprite = new THREE.Sprite(new THREE.SpriteMaterial({
     map: textureFor(statusOf(comment), hastegradFor(comment), comment.farge), depthTest: false }));
   // J5: en markering som ikke kom fram tegnes blass, så den ikke ser ut som meldt
@@ -3249,7 +3255,21 @@ export function utforMasseEndring(endring, ider) {
   return patcher.length;
 }
 
+// ☑ Sjekkliste-markeringene står ikke i markeringslista – de har egne nåler og
+// eget panel (js/sjekkliste-kontor.js). Lista tegnes uten dem, og nålene oppdateres.
 export function renderCommentList() {
+  const alle = S.comments;
+  S.comments = (alle || []).filter(c => c.type !== "sjekkliste");
+  try { tegnMarkeringsliste(); } finally { S.comments = alle; }
+  if (S.sjekklisteKontorOppdater) { try { S.sjekklisteKontorOppdater(); } catch (_) {} }
+}
+// ☑ Ny sjekkliste-markering fra kontoret: lagres og deles som andre markeringer
+export function leggTilSjekklisteMarkering(c) {
+  S.comments.push(c);
+  persist(); pushSharedComments(); renderCommentList();
+}
+export function fjernSjekklisteMarkering(id) { fjernMarkering(id); }
+function tegnMarkeringsliste() {
   $("commentCount").textContent = S.comments.length;
   const body = $("commentBody");
   const status = S.sharedOK

@@ -27,7 +27,25 @@ const VALG = {
 };
 const TEKST = ["tekst", "linje", "tall", "dato"];
 
-let P = null;   // det åpne panelet: { prosjekt, m, sj, rom, poll, vedLukk, apneKommentar:Set }
+let P = null;   // det åpne panelet: { prosjekt, m, sj, rom, poll, vedLukk, apneKommentar:Set, K }
+
+// 🔌 KILDEN. Byggeplassen (standard) går gjennom Workeren (/bp/…). Kontoret
+// (js/sjekkliste-sp.js) gir en kilde med samme svar, men rett mot SharePoint med
+// Microsoft-innloggingen. Svar fra kall: { status, j }. Uten nett: kast.
+const jsonSvar = async (r) => ({ status: r.status, j: await r.json().catch(() => ({})) });
+const post = (url, body) => fetch(url, { method: "POST", headers: { "content-type": "application/json" }, credentials: "same-origin", body: JSON.stringify(body) }).then(jsonSvar);
+export const BYGGEPLASS = {
+  byggeplass: true,
+  hent: (prosjekt, sid) => fetch("/bp/sjekkliste?prosjekt=" + prosjekt + "&sid=" + encodeURIComponent(sid), { credentials: "same-origin", cache: "no-store" }).then(jsonSvar),
+  svar: (b) => post("/bp/sjekkliste/svar", b),
+  fullfor: (b) => post("/bp/sjekkliste/fullfor", b),
+  bilde: (fd) => fetch("/bp/sjekkliste/bilde", { method: "POST", body: fd, credentials: "same-origin" }).then(jsonSvar),
+  miniatyr: (prosjekt, sid, b) => "/bp/sjekkliste/miniatyr?prosjekt=" + prosjekt + "&sid=" + encodeURIComponent(sid) + "&id=" + encodeURIComponent(b.id),
+  rom: (o) => ({ opt: { worker: location.origin, enhet: "storm-byggeplass", meg: "bp:" + o.enhet }, avh: {
+    token: async () => "byggeplass",
+    fetch: (url, init) => String(url).endsWith("/rom/billett") ? fetch("/bp/rom/billett", { method: "POST", headers: { "content-type": "application/json" }, credentials: "same-origin", body: JSON.stringify({ prosjekt: o.prosjekt, sid: o.sid, navn: o.navn, enhet: o.enhet }) }) : fetch(url, init) } })
+};
+const K = () => (P && P.K) || BYGGEPLASS;
 
 // ---------- køen (uten nett) ----------
 const lesKo = () => { try { return JSON.parse(localStorage.getItem(KO) || "[]") || []; } catch (_) { return []; } };
@@ -39,19 +57,18 @@ export async function toemKo() {
   try {
     for (const post of lesKo()) {
       let r;
-      try { r = await fetch("/bp/sjekkliste/svar", { method: "POST", headers: { "content-type": "application/json" }, credentials: "same-origin", body: JSON.stringify(post) }); }
+      try { r = await BYGGEPLASS.svar(post); }
       catch (_) { break; }   // fortsatt uten nett
       if (r.status === 409) {
-        const j = await r.json().catch(() => ({}));
-        if (j.konflikter && j.konflikter.length) {
-          const valg = await velgKonflikter(j.konflikter);
-          if (valg) { post.valg = valg; const r2 = await fetch("/bp/sjekkliste/svar", { method: "POST", headers: { "content-type": "application/json" }, credentials: "same-origin", body: JSON.stringify(post) }).catch(() => null); if (!r2) break; }
-        } else if (j.laast) varsel(t("Sjekklista er fullført") + " – " + t("svaret ditt ble ikke lagret."));
+        if (r.j.konflikter && r.j.konflikter.length) {
+          const valg = await velgKonflikter(r.j.konflikter);
+          if (valg) { post.valg = valg; const r2 = await BYGGEPLASS.svar(post).catch(() => null); if (!r2) break; }
+        } else if (r.j.laast) varsel(t("Sjekklista er fullført") + " – " + t("svaret ditt ble ikke lagret."));
       } else if (r.status >= 500 || r.status === 429) break;
       skrivKo(lesKo().filter(x => x.id !== post.id));
     }
   } finally { toemmer = false; }
-  if (P) hent();
+  if (P && !P.K) hent();
 }
 addEventListener("online", toemKo);
 
@@ -108,10 +125,11 @@ async function velgKonflikter(konflikter) {
 // ---------- åpne / lukke ----------
 export async function apne(o) {
   lukk();
-  const navn = await sikreNavn(o.prosjekt);
+  const kilde = o.kilde || BYGGEPLASS;
+  const navn = kilde.navn ? await kilde.navn() : await sikreNavn(o.prosjekt);
   if (!navn) return;
   stil();
-  P = { prosjekt: o.prosjekt, m: o.markering, sj: null, rom: null, romT: null, poll: null, vedLukk: o.vedLukk, apneKomm: new Set(), venter: new Set() };
+  P = { prosjekt: o.prosjekt, m: o.markering, sj: null, rom: null, romT: null, poll: null, vedLukk: o.vedLukk, apneKomm: new Set(), venter: new Set(), K: o.kilde || null, navn, ekstra: o.ekstra || null };
   const bak = document.createElement("div");
   bak.id = "bpSjPanel"; bak.className = "bp-sj-panel";
   bak.innerHTML = '<div class="bp-sj-hode"><div><h3>' + esc(o.markering.tittel || o.markering.sid) + '</h3><div class="bp-sj-under"></div></div><button type="button" class="bp-sj-x" aria-label="' + esc(t("Lukk")) + '">✕</button></div>' +
@@ -123,7 +141,7 @@ export async function apne(o) {
   bak.addEventListener("focusout", (e) => { const p = e.target.closest && e.target.closest("[data-pid]"); if (p && P && P.rom) setTimeout(() => { if (P && P.rom && !bak.contains(document.activeElement)) P.rom.slipp("punkt:" + p.dataset.pid); }, 300); });
   document.addEventListener("visibilitychange", synligEndret);
   tegnMeg();
-  await toemKo();
+  if (!P.K) await toemKo();
   await hent();
   kobleRom();
   P && (P.poll = setInterval(() => { if (P && !document.hidden && (!P.romT || P.romT.status !== "live")) hent(); }, POLL_MS));
@@ -150,13 +168,13 @@ async function hent() {
   if (!P) return;
   const sid = P.m.sid;
   try {
-    const r = await fetch("/bp/sjekkliste?prosjekt=" + P.prosjekt + "&sid=" + encodeURIComponent(sid), { credentials: "same-origin", cache: "no-store" });
-    const j = await r.json().catch(() => ({}));
+    const r = await K().hent(P.prosjekt, sid, P.m);
+    const j = r.j || {};
     if (!P || P.m.sid !== sid) return;
-    if (!r.ok) { innhold('<p class="bp-sj-feil">' + esc(r.status === 403 ? t(j.feil || "Ingen tilgang") : t("Fikk ikke hentet sjekklista – prøv igjen.")) + "</p>"); return; }
+    if (r.status !== 200) { innhold('<p class="bp-sj-feil">' + esc(r.status === 403 ? t(j.feil || "Ingen tilgang") : t("Fikk ikke hentet sjekklista – prøv igjen.")) + "</p>"); return; }
     P.sj = j.sjekkliste;
     // Det som står i køen (uten nett), vises som ditt svar til det er sendt
-    for (const post of lesKo().filter(x => x.sid === sid)) {
+    for (const post of (P.K ? [] : lesKo()).filter(x => x.sid === sid)) {
       const s = P.sj.svar[post.punktId] = Object.assign({}, P.sj.svar[post.punktId] || {}, post.felter);
       s.venter = true;
     }
@@ -167,17 +185,11 @@ async function hent() {
 }
 function kobleRom() {
   if (!P || !P.sj || P.sj.laast || P.rom || document.hidden || !P.sj.rom) return;
-  const enhet = enhetId(), navn = mittNavn(P.prosjekt), prosjekt = P.prosjekt, sid = P.sj.sid;
-  P.rom = apneRom(P.sj.rom, {
-    worker: location.origin, enhet: "storm-byggeplass", meg: "bp:" + enhet,
+  const r = K().rom({ enhet: enhetId(), navn: P.navn, prosjekt: P.prosjekt, sid: P.sj.sid }) || {};
+  P.rom = apneRom(P.sj.rom, Object.assign({
     endret: (tilstand) => { if (!P) return; P.romT = tilstand; tegnLaaser(); tegnLive(); },
     lagret: (felt) => { if (felt.some(f => String(f).startsWith("punkt:"))) hent(); }
-  }, {
-    token: async () => "byggeplass",
-    fetch: (url, init) => String(url).endsWith("/rom/billett")
-      ? fetch("/bp/rom/billett", { method: "POST", headers: { "content-type": "application/json" }, credentials: "same-origin", body: JSON.stringify({ prosjekt, sid, navn, enhet }) })
-      : fetch(url, init)
-  });
+  }, r.opt || {}), r.avh);
 }
 function laas(el) {
   const p = el && el.closest && el.closest("[data-pid]");
@@ -191,23 +203,24 @@ async function lagre(pid, felter) {
   const gml = P.sj.svar[pid] || {};
   const start = {};
   for (const k of Object.keys(felter)) start[k] = gml[k] === undefined ? (k === "bilder" ? [] : "") : gml[k];
-  const post = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), prosjekt: P.prosjekt, sid: P.sj.sid, punktId: pid, felter, start, navn: mittNavn(P.prosjekt), enhet: enhetId() };
+  const post = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), prosjekt: P.prosjekt, sid: P.sj.sid, punktId: pid, felter, start, navn: P.navn, enhet: enhetId() };
   // Vis med en gang
-  P.sj.svar[pid] = Object.assign({}, gml, felter, { utfortAvNavn: post.navn, utfortFra: "byggeplass", utfortTid: new Date().toISOString() });
+  P.sj.svar[pid] = Object.assign({}, gml, felter, { utfortAvNavn: post.navn, utfortFra: P.K ? "" : "byggeplass", utfortTid: new Date().toISOString() });
   tegn();
   await send(post, pid);
 }
 async function send(post, pid) {
   let r;
-  try { r = await fetch("/bp/sjekkliste/svar", { method: "POST", headers: { "content-type": "application/json" }, credentials: "same-origin", body: JSON.stringify(post) }); }
+  try { r = await K().svar(post); }
   catch (_) {
+    if (P && P.K) { varsel(t("Fikk ikke lagret – prøv igjen.")); return hent(); }
     skrivKo(lesKo().concat([post]));
     if (P && P.sj && P.sj.svar[pid]) P.sj.svar[pid].venter = true;
     varsel(t("Uten nett – svaret sendes når du har dekning igjen."));
     tegn(); return;
   }
-  const j = await r.json().catch(() => ({}));
-  if (r.ok) { if (P && P.sj) { P.sj.svar[pid] = j.svar; if (P.sj.status === "Ikke påbegynt") P.sj.status = "Pågående"; tegn(); } return; }
+  const j = r.j || {};
+  if (r.status === 200) { if (P && P.sj) { P.sj.svar[pid] = j.svar; if (P.sj.status === "Ikke påbegynt") P.sj.status = "Pågående"; tegn(); } return; }
   if (r.status === 409 && j.konflikter) {
     const valg = await velgKonflikter(j.konflikter);
     if (valg) { post.valg = valg; return send(post, pid); }
@@ -240,11 +253,11 @@ async function leggTilBilde(pid, fil) {
   try {
     const blob = await lagBilde(fil);
     const fd = new FormData();
-    for (const [n, v] of Object.entries({ prosjekt: P.prosjekt, sid: P.sj.sid, punktId: pid, navn: mittNavn(P.prosjekt), enhet: enhetId() })) fd.set(n, v);
+    for (const [n, v] of Object.entries({ prosjekt: P.prosjekt, sid: P.sj.sid, punktId: pid, navn: P.navn, enhet: enhetId() })) fd.set(n, v);
     fd.set("fil", blob, "bilde.jpg");
-    const r = await fetch("/bp/sjekkliste/bilde", { method: "POST", body: fd, credentials: "same-origin" });
-    const j = await r.json().catch(() => ({}));
-    if (!r.ok) { varsel(t(j.feil || "Fikk ikke sendt bildet.")); return; }
+    const r = await K().bilde(fd, blob);
+    const j = r.j || {};
+    if (r.status !== 200) { varsel(t(j.feil || "Fikk ikke sendt bildet.")); return; }
     const gml = (P && P.sj.svar[pid] && P.sj.svar[pid].bilder) || [];
     P.venter.delete(pid);
     await lagre(pid, { bilder: gml.concat([j]) });
@@ -257,13 +270,12 @@ async function fullfor() {
   if (!P || !P.sj) return;
   const mgl = mangler(P.sj);
   if (mgl.length) { varsel(t("Svar på alle obligatoriske punkter først:") + " " + mgl.map(p => p.nr || p.id).join(", ")); return; }
-  const sig = await signatur(mittNavn(P.prosjekt));
+  const sig = await signatur(P.navn);
   if (!sig) return;
   try {
-    const r = await fetch("/bp/sjekkliste/fullfor", { method: "POST", headers: { "content-type": "application/json" }, credentials: "same-origin",
-      body: JSON.stringify({ prosjekt: P.prosjekt, sid: P.sj.sid, navn: mittNavn(P.prosjekt), enhet: enhetId(), signatur: sig }) });
-    const j = await r.json().catch(() => ({}));
-    if (r.ok) { varsel("✅ " + t("Sjekklista er fullført.")); try { P.rom && P.rom.lukk(); } catch (_) {} P.rom = null; return hent(); }
+    const r = await K().fullfor({ prosjekt: P.prosjekt, sid: P.sj.sid, navn: P.navn, enhet: enhetId(), signatur: sig });
+    const j = r.j || {};
+    if (r.status === 200) { varsel("✅ " + t("Sjekklista er fullført.")); try { P.rom && P.rom.lukk(); } catch (_) {} P.rom = null; return hent(); }
     if (j.mangler && j.mangler.punkter && j.mangler.punkter.length) varsel(t("Svar på alle obligatoriske punkter først:") + " " + j.mangler.punkter.join(", "));
     else varsel(t(j.feil || "Fikk ikke fullført – prøv igjen."));
     hent();
@@ -303,8 +315,11 @@ function innhold(html) { const el = document.querySelector("#bpSjPanel .bp-sj-in
 function tegnMeg() {
   const el = document.querySelector("#bpSjPanel .bp-sj-meg");
   if (!el || !P) return;
-  el.innerHTML = "👷 " + esc(t("Du fyller ut som")) + " <b>" + esc(mittNavn(P.prosjekt)) + '</b> <button type="button" class="bp-sj-lenke">' + esc(t("Ikke meg")) + "</button>";
-  el.querySelector("button").onclick = async () => { const n = await sikreNavn(P.prosjekt, true); if (n && P) { try { P.rom && P.rom.lukk(); } catch (_) {} P.rom = null; tegnMeg(); kobleRom(); } };
+  el.innerHTML = (P.K ? "👤 " : "👷 ") + esc(t("Du fyller ut som")) + " <b>" + esc(P.navn) + "</b>" + (P.K ? "" : ' <button type="button" class="bp-sj-lenke">' + esc(t("Ikke meg")) + "</button>") +
+    (P.ekstra ? P.ekstra.html : "");
+  if (P.ekstra && P.ekstra.koble) P.ekstra.koble(el);
+  if (P.K) return;
+  el.querySelector("button").onclick = async () => { const n = await sikreNavn(P.prosjekt, true); if (n && P) { P.navn = n; try { P.rom && P.rom.lukk(); } catch (_) {} P.rom = null; tegnMeg(); kobleRom(); } };
 }
 function tegnLive() {
   const el = document.querySelector("#bpSjPanel .bp-sj-live");
@@ -341,7 +356,7 @@ function punktHtml(p, s, laast) {
       : '<input class="bp-sj-tekst" type="' + type + '"' + (p.type === "tall" ? ' inputmode="decimal"' : "") + ' value="' + esc(v || "") + '"' + (laast ? " disabled" : "") + ">";
   }
   const bilder = (s && s.bilder) || [];
-  const bildeHtml = (p.bilder || bilder.length) ? '<div class="bp-sj-bilder">' + bilder.map(b => '<img loading="lazy" alt="" src="/bp/sjekkliste/miniatyr?prosjekt=' + P.prosjekt + "&sid=" + encodeURIComponent(P.sj.sid) + "&id=" + encodeURIComponent(b.id) + '">').join("") +
+  const bildeHtml = (p.bilder || bilder.length) ? '<div class="bp-sj-bilder">' + bilder.map(b => { const u = K().miniatyr(P.prosjekt, P.sj.sid, b); return '<img loading="lazy" alt="" data-bid="' + esc(b.id) + '"' + (typeof u === "string" ? ' src="' + esc(u) + '"' : "") + ">"; }).join("") +
     (p.bilder && !laast ? '<label class="bp-sj-foto">📷 ' + esc(P.venter.has(p.id) ? t("Sender …") : t("Ta bilde")) + '<input type="file" accept="image/*" capture="environment" hidden></label>' : "") + "</div>" : "";
   const komm = s && s.kommentar;
   const kommHtml = p.kanFylles && p.type !== "info" ? (P.apneKomm.has(p.id) || komm ? '<textarea rows="2" class="bp-sj-komm" placeholder="' + esc(t("Kommentar")) + '"' + (laast ? " disabled" : "") + ">" + esc(komm || "") + "</textarea>"
@@ -375,6 +390,11 @@ function tegn() {
   }
   innhold(html);
   koble(panel);
+  // Kontoret: miniatyrene kommer som løfter (Graph gir korte, ferdig signerte adresser)
+  if (P.K) panel.querySelectorAll("img[data-bid]:not([src])").forEach(img => {
+    const b = { id: img.dataset.bid };
+    Promise.resolve(K().miniatyr(P.prosjekt, P.sj.sid, b)).then(u => { if (u) img.src = u; }).catch(() => {});
+  });
   tegnLaaser(); tegnLive();
 }
 function koble(panel) {

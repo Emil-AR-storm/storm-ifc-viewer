@@ -203,7 +203,9 @@ if (btn) btn.addEventListener("click", async () => {
 // Markeringene slik montøren ser dem (vasket). Egen funksjon, så «ikke
 // publisert»-tellingen (forslag 2A) regner på nøyaktig det samme.
 function vaskMarkeringerForBygg() {
-  return (S.comments || []).map(c => ({
+  // ☑ Sjekkliste-markeringene går IKKE med til R2: montørkoden skal ikke se dem, og
+  // ansattkoden henter dem rett fra SharePoint gjennom Workeren (/bp/sjekklister).
+  return (S.comments || []).filter(c => c.type !== "sjekkliste").map(c => ({
     id: c.id, text: c.text || "", author: c.author || "", date: c.date || "",
     // J4: endret/endretAv MÅ være med. Uten dem leser montøren en omskrevet
     // avvikstekst under opprinnelig forfatter og dato, og tror han leser det

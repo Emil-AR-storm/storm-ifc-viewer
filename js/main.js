@@ -8,6 +8,7 @@ import { setClipFromFace } from "./clip.js";
 import { clearSelection, hitID, pick, pickEkstra, pickFlate, selectElement, showProperties, velgVedPunkt } from "./elements.js";
 import { afterLoad, ifcReady, loadModel } from "./ifc.js";
 import { closeMarkerPopup, forberedNyMarkering, openMarkerPopup, pickMarker } from "./markers.js";
+import "./sjekkliste-kontor.js";   // ☑ sjekkliste-markeringer fra Storm Prosjekter (02.12.2026)
 import { addMeasure, koteValue, rettPunkt, snapPoint } from "./measure.js";
 import { canvas, koteGroup, makeLabel, measureGroup } from "./scene.js";
 import { naermesteMaaleflate, registrerPeker } from "./pek-eier.js";
@@ -216,6 +217,9 @@ canvas.addEventListener("pointerup", (e) => {
   // 🟡 Trykk på en markering åpner teksten. Går foran valg av element, men ikke
   // foran verktøyene – i 📌/📏/▲-modus skal trykket gjøre det modusen sier.
   if (!S.mode) {
+    // ☑ Sjekkliste-markeringene (js/sjekkliste-kontor.js) går foran de vanlige
+    const sj = S.sjekklisteVed ? S.sjekklisteVed(e.clientX, e.clientY) : null;
+    if (sj) { closeMarkerPopup(); S.sjekklisteApne(sj); return; }
     const mc = pickMarker(e.clientX, e.clientY);
     if (mc) { openMarkerPopup(mc); return; }
     closeMarkerPopup();
