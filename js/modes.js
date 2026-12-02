@@ -183,6 +183,7 @@ export function updateModeBar() {
     modeBar.classList.add("open");
   } else if (S.mode === "sjekkliste") {
     modeBar.innerHTML = '<span class="lbl">' + t("Trykk på modellen der sjekklista skal stå") + '</span>';
+    if (S.omradeModeBar) S.omradeModeBar(modeBar);   // ⭕▭ samme Ingen/Sirkel/Firkant som Markering
     modeBar.classList.add("open");
   } else if (S.mode === "materiell" && S.materiellModeBar) {
     // 📦 materiell-verktøyet eier innholdet sitt selv (js/materiell.js)

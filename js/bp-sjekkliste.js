@@ -74,7 +74,20 @@ function tegn() {
     gruppe.add(sp);
   }
   if (!gruppe.parent) scene.add(gruppe);
+  // ⭕▭ områdene (sirkel/firkant) får samme farge som nåla
+  S.sjekklisteFarger = Object.fromEntries(liste.map(m => [m.sid, fargeFor(m)]));
+  if (!kontor) tegnOmrader();
   oppdaterKnapp();
+}
+
+// Byggeplassen: sjekkliste-markeringene står ikke i S.comments – områdene tegnes fra lista
+let omrIder = [];
+function tegnOmrader() {
+  import("./markers.js").then(M => {
+    for (const id of omrIder) M.fjernOmradeFor(id);
+    omrIder = [];
+    for (const m of liste) if (m.omrade) { const id = "sj:" + m.id; omrIder.push(id); M.tegnOmradeFor({ id, type: "sjekkliste", sjekklisteId: m.sid, omrade: m.omrade }); }
+  }).catch(() => {});
 }
 
 // Treff innenfor 24 px på skjermen (brukes før vanlige markeringer i lett-main.js)
@@ -167,9 +180,14 @@ export async function start(nr) {
   tegn();
   oppdaterKnapp();   // også når lista er tom eller feilet: knappen viser at funksjonen er der
   // Følger av/på for markeringer i Enkel (bp-modus.js). Bare en sjekk av et flagg, ingen nettverk.
+  // Enkel (Emil 02.12): nålene kommer når «Markeringer» skrus på, og telles med i tallet
+  S.sjekklisteAntall = () => liste.length;
   import("./bp-modus.js").then(B => {
     const sett = () => { gruppe.visible = B.markeringerSynlige(); };
+    const gml = S.settMarkeringerSynlig;
+    S.settMarkeringerSynlig = (pa) => { if (gml) gml(pa); gruppe.visible = !!pa; };
     sett(); setInterval(sett, 700);
+    if (B.oppdater) B.oppdater();
   }).catch(() => {});
   S.sjekklisteVed = velgVed;
   S.sjekklisteApne = apne;

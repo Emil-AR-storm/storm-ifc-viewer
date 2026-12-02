@@ -146,7 +146,7 @@ function brukMarkeringer() {
 }
 
 function antallMarkeringer() {
-  const alle = (S.comments || []).length;
+  const alle = (S.comments || []).length + (S.sjekklisteAntall ? S.sjekklisteAntall() : 0);   // ☑ sjekkliste-nålene telles med
   const skjulte = S.skjulteMarkeringerAntall ? S.skjulteMarkeringerAntall() : 0;
   return Math.max(0, alle - skjulte);
 }

@@ -4294,4 +4294,5 @@ export default {  // ---------- Toppbar og verktøylinje ----------
   "Sjekklista «{0}» er slettet i Storm Prosjekter – markeringen er fjernet.": "Lista kontrolna „{0}” została usunięta w Storm Prosjekter – znacznik został usunięty.",
   "{0} sjekklister er slettet i Storm Prosjekter – markeringene er fjernet.": "{0} list kontrolnych usunięto w Storm Prosjekter – znaczniki zostały usunięte.",
   "Sjekklista er slettet i Storm Prosjekter.": "Lista kontrolna została usunięta w Storm Prosjekter.",
+  "Dra grunnflaten fra hjørne til hjørne, slipp — dra så opp/ned for høyden, og trykk for å velge sjekkliste": "Przeciągnij podstawę od rogu do rogu, puść — potem przeciągnij w górę/dół dla wysokości i kliknij, aby wybrać listę kontrolną",
 };

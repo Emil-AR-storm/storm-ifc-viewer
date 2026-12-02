@@ -42,6 +42,9 @@ async function tegnNaaler(tving) {
     const d = await SP.statusFor(l);
     statusBuffer = { tid: Date.now(), data: d, nokkel };
     B.settListe(med(d), { apne });
+    // ⭕▭ områdene får statusfargen (S.sjekklisteFarger settes av bp-sjekkliste.js)
+    const M0 = await import("./markers.js");
+    for (const c of (S.comments || []).filter(c => c.type === "sjekkliste" && c.omrade)) M0.tegnOmradeFor(c);
     // Slettet i Storm Prosjekter (Emil 02.12): markeringen fjernes her også
     const borte = l.filter(m => (d[m.omr + ":" + m.sid] || {}).slettet);
     if (borte.length) {
@@ -107,7 +110,7 @@ async function jobbRader() {
 }
 const radOmr = (r) => { const f = (r && (r.fields || r)) || {}; return String((r && r._omr) || (String(r && r.id || "").split(":")[0].length === 2 ? String(r.id).split(":")[0] : "") || f.Arbeidsomrade || "").toUpperCase(); };
 
-export async function nySjekkliste(punkt) {
+export async function nySjekkliste(punkt, omrade) {
   if (!punkt) return;
   const P = await import("./bp-sjekkliste-panel.js"); P.stil();
   const bak = document.createElement("div");
@@ -115,7 +118,8 @@ export async function nySjekkliste(punkt) {
   bak.innerHTML = '<div class="bp-sj-ark" role="dialog" aria-modal="true"><div class="bp-sj-hode"><h3>☑ ' + esc(t("Ny sjekkliste i modellen")) + '</h3><button type="button" class="bp-sj-x">✕</button></div>' +
     '<div class="sj-ny-innhold"><p class="bp-sj-hjelp">' + esc(t("Henter prosjektene i jobben …")) + "</p></div></div>";
   document.body.appendChild(bak);
-  const lukk = () => bak.remove();
+  // ⭕▭ forhåndsvisningen av området står til dialogen lukkes (som Markering)
+  const lukk = () => { bak.remove(); import("./markers.js").then(M => M.fjernOmrForhandsvisning()).catch(() => {}); };
   bak.querySelector(".bp-sj-x").onclick = lukk;
   const inn = bak.querySelector(".sj-ny-innhold");
   let rader;
@@ -140,6 +144,8 @@ export async function nySjekkliste(punkt) {
       valgt = maler.find(m => m.MalId === b.dataset.mal);
       if (!navnEl.dataset.endret) navnEl.value = String(valgt.Title || "");
       lag.disabled = false; tegnMaler();
+      // Emil 02.12: bla ned til «Lag sjekkliste» av seg selv når malen er valgt
+      try { lag.scrollIntoView({ behavior: "smooth", block: "end" }); } catch (_) { lag.scrollIntoView(false); }
     });
   };
   const hentMaler = async () => {
@@ -159,7 +165,7 @@ export async function nySjekkliste(punkt) {
       const M = await import("./markers.js");
       M.leggTilSjekklisteMarkering({ id: M.nyId(), type: "sjekkliste", omr, sjekklisteId: ny.sid, malId: valgt.MalId, tittel: ny.tittel,
         text: "☑ " + ny.tittel, author: M.innloggetNavn(), date: new Date().toLocaleString("nb-NO"), status: "Åpen", kilde: "kontor", svar: [],
-        x: punkt.x, y: punkt.y, z: punkt.z });
+        x: punkt.x, y: punkt.y, z: punkt.z, ...(omrade ? { omrade } : {}) });
       lukk();
       varsel("☑ " + t("Sjekklista er laget og satt ut i modellen."));
       oppdater(true);
@@ -168,3 +174,8 @@ export async function nySjekkliste(punkt) {
 }
 
 S.sjekklisteKontorOppdater = () => oppdater(false);
+// ⭕▭ Sjekkliste med område (markers.js kaller denne når volumet er tegnet)
+S.sjekklisteNyMedOmrade = (punkt, omrade) => {
+  import("./modes.js").then(M => { if (S.mode === "sjekkliste") M.setMode("sjekkliste"); });
+  nySjekkliste(punkt, Object.assign({}, omrade));
+};

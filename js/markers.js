@@ -858,7 +858,7 @@ export const MARKER_MIN_PX = 12;
 frameHooks.push(skalerMarkeringer);
 
 function addMarkerSprite(comment) {
-  if (comment.type === "sjekkliste") return;   // ☑ tegnes av js/bp-sjekkliste.js
+  if (comment.type === "sjekkliste") { if (comment.omrade) addOmradeMesh(comment); return; }   // ☑ nåla tegnes av js/bp-sjekkliste.js
   const sprite = new THREE.Sprite(new THREE.SpriteMaterial({
     map: textureFor(statusOf(comment), hastegradFor(comment), comment.farge), depthTest: false }));
   // J5: en markering som ikke kom fram tegnes blass, så den ikke ser ut som meldt
@@ -882,6 +882,8 @@ function addMarkerSprite(comment) {
 // FRISTSYSTEMET — samme hastegradsring som bobla (frist.js), så rødt volum =
 // det haster, uten å åpne noe. Løst har ingen ring (null) → statusgrønn.
 function omradeFarge(c) {
+  // ☑ sjekkliste: statusfargen fra nålene (grå/gul/grønn/rød), satt av js/bp-sjekkliste.js
+  if (c.type === "sjekkliste") return (S.sjekklisteFarger && S.sjekklisteFarger[c.sjekklisteId]) || "#8a94a3";
   return ringFor(c) || STATUS["Løst"].col;
 }
 
@@ -2796,7 +2798,7 @@ const OMR_MIN_H_M = 0.02; // laveste høyde — en skive, aldri 0
 let omrHoyde = null;   // { o, mesh } mens høyden stilles
 let omrForhandsvisning = null;   // den blå kopien som står mens dialogen er åpen
 
-function fjernOmrForhandsvisning() {
+export function fjernOmrForhandsvisning() {
   const mesh = omrForhandsvisning;
   omrForhandsvisning = null;
   if (!mesh) return;
@@ -2837,7 +2839,7 @@ function avbrytOmrTegning() {
 window.addEventListener("pointerdown", (e) => {
   // Trinn 2 aktivt? Da LÅSER dette trykket høyden — dialogen åpner på pointerup.
   if (omrHoyde) { e.stopPropagation(); return; }
-  if (S.mode !== "marker" || !omrForm || e.button !== 0) return;
+  if ((S.mode !== "marker" && S.mode !== "sjekkliste") || !omrForm || e.button !== 0) return;   // ☑ sjekkliste har område også (Emil 02.12)
   if (e.shiftKey) return;   // shift er flervalgets tast (elements.js) — også her
   if (e.target !== renderer.domElement || !S.modelGroup) return;
   const pt = omrPunkt(e.clientX, e.clientY, omrNivaY());
@@ -2881,6 +2883,8 @@ window.addEventListener("pointerup", (e) => {
     e.stopPropagation();
     omrForhandsvisning = H.mesh;   // står til dialogen lukkes — se saveComment/cancelComment
     const o = H.o;
+    // ☑ Sjekkliste-verktøyet: malvelgeren i stedet for markeringsdialogen
+    if (S.mode === "sjekkliste" && S.sjekklisteNyMedOmrade) { S.sjekklisteNyMedOmrade({ x: o.x, y: o.y + o.h / 2, z: o.z }, o); return; }
     // bobla i senteret av VOLUMET, ikke bare grunnflaten
     S.pendingPoint = new THREE.Vector3(o.x, o.y + o.h / 2, o.z);
     S.pendingOmrade = o;
@@ -2942,9 +2946,11 @@ S.omradeModeBar = (bar) => {
     $("mbOmrIngen").classList.toggle("active", !omrForm);
     $("mbOmrSirkel").classList.toggle("active", omrForm === "sirkel");
     $("mbOmrFirkant").classList.toggle("active", omrForm === "firkant");
+    const sj = S.mode === "sjekkliste";
     if (lbl) lbl.textContent = omrForm
-      ? t("Dra grunnflaten fra hjørne til hjørne, slipp — dra så opp/ned for høyden, og trykk for å skrive markeringen")
-      : t("Trykk på modellen for å plassere markering");
+      ? (sj ? t("Dra grunnflaten fra hjørne til hjørne, slipp — dra så opp/ned for høyden, og trykk for å velge sjekkliste")
+            : t("Dra grunnflaten fra hjørne til hjørne, slipp — dra så opp/ned for høyden, og trykk for å skrive markeringen"))
+      : (sj ? t("Trykk på modellen der sjekklista skal stå") : t("Trykk på modellen for å plassere markering"));
   };
   $("mbOmrIngen").onclick = () => { omrForm = null; tegnKnapper(); };
   $("mbOmrSirkel").onclick = () => { omrForm = omrForm === "sirkel" ? null : "sirkel"; tegnKnapper(); };
@@ -3269,6 +3275,10 @@ export function leggTilSjekklisteMarkering(c) {
   persist(); pushSharedComments(); renderCommentList();
 }
 export function fjernSjekklisteMarkering(id) { fjernMarkering(id); }
+// ☑ Område for en sjekkliste-markering tegnes på nytt (ny statusfarge), eller
+// – på byggeplassen, der markeringen ikke står i S.comments – fra Workerens liste.
+export function tegnOmradeFor(c) { fjernOmrader(c.id); if (c.omrade) addOmradeMesh(c); }
+export function fjernOmradeFor(id) { fjernOmrader(id); }
 function tegnMarkeringsliste() {
   $("commentCount").textContent = S.comments.length;
   const body = $("commentBody");
