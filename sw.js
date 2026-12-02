@@ -36,7 +36,7 @@
 
 // ---- GENERERT BLOKK START (verktoy/lag-sw-liste.mjs) ----
 // IKKE REDIGER FOR HÅND. Kjør: node "verktoy/lag-sw-liste.mjs"
-const SW_VERSJON = "72bb6f99af8f";
+const SW_VERSJON = "a36484360c8f";
 const SKALL = [
   "/bygg.html",
   "/css/storm.css",
@@ -220,7 +220,7 @@ const SKALL_HASH = {
   "/js/measure.js": "6c2156958b3aba96",
   "/js/minimap.js": "b3cba566f7fcb6b1",
   "/js/mobile.js": "35b9d29eb90fb203",
-  "/js/modes.js": "e6368b59b1c3aae8",
+  "/js/modes.js": "577e35037d393b28",
   "/js/nett.js": "7bb3e05eaeefd470",
   "/js/nevning.js": "e00cd45997ba8abe",
   "/js/nytt.js": "967681210e746a4f",
@@ -278,7 +278,7 @@ const SKALL_HASH = {
   "/js/vaer-regn.js": "5416fde741c17400",
   "/js/varsel.js": "408a9db4db0ffaee",
   "/js/vedleggko.js": "3a56df240b659784",
-  "/js/verktoygrupper.js": "eecb3bbabfdf5dc5",
+  "/js/verktoygrupper.js": "c5c5899ec41ef247",
   "/js/viewcube.js": "45baaca855ac99be",
   "/vendor/three-0.160.0/three.module.min.js": "3e690ac7d180b0aa",
   "/vendor/three-0.160.0/addons/loaders/GLTFLoader.js": "d073b438e6a07e13",
