@@ -1416,7 +1416,7 @@ på("btnRigg", "click", () => {
 function gjerdeTekst(o) {
   const m = gjerdeMengder(o);
   return t("{0} paneler · {1} porter", m.paneler, m.porter) + " · " + (Math.round(m.lengde * 10) / 10) + " m" +
-    (m.forLange ? " · ⚠ " + t("{0} for lange", m.forLange) : "");
+    (m.forLange ? " · " + t("{0} for lange", m.forLange) : "");
 }
 
 // 🎨 Ikonet for en objekttype (Emil 29.09) — det samme som i tegnforklaringen
@@ -1717,7 +1717,7 @@ function stillasSideTekst(o) {
   if (d && (d.skrueMaks > 0.005 || d.ekstraRammer)) {
     const over = d.skrueMaks > STILLAS_STD.skrueMaks + 0.005;
     h += '<p id="riggStSkrue" style="font-size:12px;margin:4px 0;color:' + (over ? "var(--warn)" : "var(--muted)") + '">' +
-      (over ? "⚠ " + t("Bunnskruene må skrus ut {0} m — mer enn {1} m. Sjekk med leverandøren.", fm(d.skrueMaks), fm(STILLAS_STD.skrueMaks))
+      (over ? ikon("advarsel") + " " + t("Bunnskruene må skrus ut {0} m — mer enn {1} m. Sjekk med leverandøren.", fm(d.skrueMaks), fm(STILLAS_STD.skrueMaks))
         : t("Bunnskruene skrus ut opptil {0} m for å ta opp fallet i terrenget.", fm(d.skrueMaks))) +
       (d.ekstraRammer ? "<br>" + t("Ekstra rammehøyde nederst i {0} ramme-linjer der fallet er større enn skruene klarer.", d.ekstraRammer) : "") + "</p>";
   }
@@ -1733,7 +1733,7 @@ function stillasAvstandTekst(o) {
   const tekst = for_.map(a => (av.length > 1 ? t("side {0}", a.side + 1) + ": " : "") + fm(a.avstand) + " m").join(", ");
   return '<p id="riggStAvstand" style="font-size:12px;margin:4px 0;color:' + (o.innvendig ? "var(--muted)" : "var(--warn)") + '">' +
     (o.innvendig ? t("Over 0,3 m fra veggen ({0}) — innvendig rekkverk er på.", tekst)
-      : "⚠ " + t("Over 0,3 m fra veggen ({0}) uten innvendig rekkverk. Flytt stillaset nærmere eller slå på innvendig rekkverk.", tekst)) + "</p>";
+      : ikon("advarsel") + " " + t("Over 0,3 m fra veggen ({0}) uten innvendig rekkverk. Flytt stillaset nærmere eller slå på innvendig rekkverk.", tekst)) + "</p>";
 }
 
 function stillasFelter(o) {

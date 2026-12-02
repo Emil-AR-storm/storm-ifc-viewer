@@ -17,6 +17,7 @@
 // (sp-lager.js, fletting på id) og bildene + PDF-ene som egne filer.
 // Regningen ligger i js/dagsrapport-regn.js, PDF-en i js/dagsrapport-pdf.js.
 import { $, S, esc, ikon, loadingEl, loadingText } from "./state.js";
+import { vaerIkon } from "./vaer-felles.js";
 import { t } from "./i18n.js";
 import { varsel } from "./varsel.js";
 import { spLastOpp, spLes, spLesBin, spSkriv, spSkrivBin } from "./sp-lager.js";
@@ -35,7 +36,7 @@ import * as RV from "./rom-vis.js";
 
 export const DR_MAPPE = "Dagsrapporter";
 const MAKS_BILDE_BYTES = 1.5e6;
-const VAER_IKON = { sol: "☀️", delvis: "⛅", sky: "☁️", taake: "🌫️", regn: "🌧️", sludd: "🌨️", sno: "❄️", storm: "⛈️" };
+
 
 const tilstand = {
   mandag: "", valgt: "", liste: [], status: "", rapport: null, lagret: null,
@@ -209,7 +210,7 @@ function vaerHtml(r) {
   const v = r.vaer;
   let innhold;
   if (v) {
-    innhold = '<span class="dr-vaer-ikon">' + (VAER_IKON[v.bilde] || "🌡️") + '</span><span>' + esc(R.vaerTekst(v)) + '</span>' +
+    innhold = '<span class="dr-vaer-ikon">' + vaerIkon(v.bilde || "ukjent", 20) + '</span><span>' + esc(R.vaerTekst(v)) + '</span>' +
       R.vaerMerker(v).map(m => '<span class="dr-tag ' + m.niva + '">' + esc(t(m.tekst)) + '</span>').join("");
   } else {
     const tekst = { laster: t("Henter været …"), "ingen-posisjon": t("Ingen posisjon — legg inn adresse i Prosjektinfo for å få været."),

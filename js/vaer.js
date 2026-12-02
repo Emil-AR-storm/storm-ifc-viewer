@@ -15,6 +15,7 @@
 // Posisjonen er byggeplassens adresse fra Prosjektinfo i Innstillinger
 // (reserve: terrengets adresse).
 import { $, S, apnePanel, esc, på, writePrefs } from "./state.js";
+import { ikon } from "./state.js";   // egne ikoner i stedet for emoji (02.12)
 import { t } from "./i18n.js";
 import { BILDE_NAVN, GRENSER_STANDARD, dagnavn, datoLang, iDagISO, lokal, periodeTekst, retningNavn, vaskGrenser } from "./vaer-regn.js";
 import { VARSEL_TEKST, dagData, grenser, nullstillBuffer, posisjon, sisteHentFeil, vaerIkon } from "./vaer-felles.js";
@@ -96,7 +97,7 @@ export function tegnPanel() {
         statusRad(t("Støp (under {0} mm i døgnet)", tall1(g.regnDogn)), s.status.stop, s.regnSum > 0 ? t("{0} mm, regn kl. {1}", tall1(s.regnSum), periodeTekst(s.regnTimer)) : t("opphold hele døgnet")) +
         statusRad(t("Frost (over {0} °C)", tall1(g.frost)), s.status.frost, s.frostTimer.length ? t("frost kl. {0}", periodeTekst(s.frostTimer)) : "") +
       "</div>" +
-      (s.varsler.some(v => v.type === "storm") ? '<div class="vr-varsel fare">⚠ ' + esc(VARSEL_TEKST.storm(s)) + "</div>" : "") +
+      (s.varsler.some(v => v.type === "storm") ? '<div class="vr-varsel fare">' + ikon("advarsel") + ' ' + esc(VARSEL_TEKST.storm(s)) + "</div>" : "") +
       '<p class="vr-dogn">' + esc(t("Døgnet: {0} til {1} °C · vind opp mot {2} m/s · {3} mm", tall1(s.min), tall1(s.maks), tall1(s.maksVind), tall1(s.regnSum))) + "</p>" +
       '<div class="vr-tabell"><table><thead><tr><th>' + esc(t("Kl.")) + "</th><th></th><th>" + esc(t("Temp")) + "</th><th>" + esc(t("Vind (kast)")) + "</th><th>" + esc(t("Nedbør")) + "</th></tr></thead><tbody>" +
       data.d.map((x, i) => x ? '<tr data-t="' + i + '"' + (i === time ? ' class="valgt"' : "") + "><td>" + pad(i) + "</td><td>" + vaerIkon(x.bilde, 18) + "</td><td>" + esc(tall1(x.temp)) + "°</td>" +

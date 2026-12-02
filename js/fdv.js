@@ -10,6 +10,7 @@
 // PDF-ene i samme mappe. Uten innlogging: rødt varsel, og PDF-ene holdes i
 // minnet til du logger inn (da lastes de opp av seg selv).
 import * as THREE from "three";
+import { ikon } from "./state.js";   // egne ikoner i stedet for emoji (02.12)
 import { $, S, apnePanel, esc, på, tomPanelHtml } from "./state.js";
 import { scene } from "./scene.js";
 import { setMode } from "./modes.js";
@@ -464,13 +465,13 @@ export async function tegn() {
   const varer = F.levendeVarer(tilstand.bib);
   let h = '<div class="lag-faner fdv-faner"><button data-fdv-fane="prosjekt" class="' + (tilstand.fane === "prosjekt" ? "active" : "") + '">' + esc(t("Dette prosjektet")) + '</button>' +
     '<button data-fdv-fane="bibliotek" class="' + (tilstand.fane === "bibliotek" ? "active" : "") + '">' + esc(t("Bibliotek · {0}", varer.length)) + '</button></div>';
-  if (!spPaalogget()) h += '<div class="lag-ulagret">⚠ ' + esc(t("Ikke lagret — logg inn på SharePoint")) + ' <button data-fdv-logginn>' + esc(t("Logg inn")) + '</button></div>';
-  else if (tilstand.ulagret.size) h += '<div class="lag-ulagret">⚠ ' + esc(t("{0} PDF-er venter på opplasting", tilstand.ulagret.size)) + ' <button data-fdv-lastopp>' + esc(t("Prøv igjen")) + '</button></div>';
+  if (!spPaalogget()) h += '<div class="lag-ulagret">' + ikon("advarsel") + ' ' + esc(t("Ikke lagret — logg inn på SharePoint")) + ' <button data-fdv-logginn>' + esc(t("Logg inn")) + '</button></div>';
+  else if (tilstand.ulagret.size) h += '<div class="lag-ulagret">' + ikon("advarsel") + ' ' + esc(t("{0} PDF-er venter på opplasting", tilstand.ulagret.size)) + ' <button data-fdv-lastopp>' + esc(t("Prøv igjen")) + '</button></div>';
   if (tilstand.fane === "bibliotek") { body.innerHTML = h + bibHtml(varer, grupper); koble(body); tegnFarger(); return; }
   // 💡 Forslag fra biblioteket (typer som er koblet i tidligere prosjekter)
   const fs = tilstand.skjulForslag === nokkel() ? [] : F.forslag(tilstand.bib, tilstand.grupper, ix.objekter);
   if (fs.length) {
-    h += '<div class="fdv-forslag"><b>💡 ' + esc(t("{0} varer fra biblioteket passer modellen", fs.length)) + '</b>';
+    h += '<div class="fdv-forslag"><b>' + esc(t("{0} varer fra biblioteket passer modellen", fs.length)) + '</b>';
     for (const f of fs.slice(0, 12)) h += '<div class="fdv-fl"><span>' + esc(f.vare.navn) + ' → ' + f.typer.map(x => '<span class="fdv-tag">' + esc(x.type) + '</span>').join(" ") + ' ' + esc(t("{0} obj", f.antall)) + '</span><button class="primary" data-fdv-bruk="' + esc(f.vare.id) + '">' + esc(t("Bruk")) + '</button></div>';
     h += '<div class="lag-knapper"><button data-fdv-brukalle>' + esc(t("Bruk alle {0}", fs.length)) + '</button><button data-fdv-skjulforslag>' + esc(t("Skjul")) + '</button></div></div>';
   }
@@ -492,10 +493,10 @@ export async function tegn() {
     h += '<div class="fdv-gruppe' + (aktiv ? " aktiv" : "") + '" data-fdv-gruppe="' + esc(g.id) + '">' +
       '<div class="fdv-gh"><span class="fdv-pill ' + (st.ferdig ? "g" : st.har.length ? "y" : "r") + '">' + st.har.length + '/' + st.krav.length + '</span>' +
       (aktiv ? '<input type="text" class="fdv-navn" data-fdv-navn="' + esc(g.id) + '" value="' + esc(g.navn) + '">' : '<b>' + esc(g.navn) + '</b>') +
-      (g.fraBib ? '<span class="fdv-tag" title="' + esc(t("fra biblioteket")) + '">📚</span>' : "") +
+      (g.fraBib ? '<span class="fdv-tag" title="' + esc(t("fra biblioteket")) + '">' + ikon("bibliotek") + '</span>' : "") +
       (g.uten3d.length && !g.objekter.length ? '<span class="fdv-tag uten">' + esc(t("uten 3D")) + '</span>' : '<span class="fdv-ant">' + esc(t("{0} objekter", g.objekter.length)) + '</span>') + '</div>';
     if (aktiv) {
-      h += '<div class="fdv-hint">👆 ' + esc(t("Klikk objektene i 3D som hører til (blå). Klikk igjen for å ta ut. Lagre når du er ferdig — Avbryt setter gruppa tilbake.")) + '</div>' +
+      h += '<div class="fdv-hint">' + esc(t("Klikk objektene i 3D som hører til (blå). Klikk igjen for å ta ut. Lagre når du er ferdig — Avbryt setter gruppa tilbake.")) + '</div>' +
         '<div class="lag-knapper"><button data-fdv-like>' + esc(t("Marker alle like")) + '</button><button data-fdv-ikkelike>' + esc(t("Fjern alle like")) + '</button><button class="primary" data-fdv-ferdig>' + esc(t("Lagre")) + '</button><button data-fdv-avbryt>' + esc(t("Avbryt")) + '</button></div>';
       for (const d of F.DOKTYPER.filter(x => x.k !== "annet")) {
         const ia = g.ikkeAktuelt.includes(d.k);
@@ -503,7 +504,7 @@ export async function tegn() {
         h += '<div class="fdv-dok"><span>' + esc(t(d.navn)) + '</span>' + (har.length ? '<span class="ok">✓ ' + har.length + '</span>' : ia ? '<span class="fdv-ia">' + esc(t("ikke aktuelt")) + '</span>' : '<span class="mangler">' + esc(t("mangler")) + '</span>') +
           '<label class="fdv-ia-valg" title="' + esc(t("Ikke aktuelt for denne varen")) + '"><input type="checkbox" data-fdv-ia="' + d.k + '"' + (ia ? " checked" : "") + '> ' + esc(t("ikke aktuelt")) + '</label></div>';
       }
-      h += g.dokumenter.map((d, i) => '<div class="fdv-fil"><a href="#" data-fdv-apne="' + esc(d.fil) + '">📄 ' + esc(d.navn) + '</a>' + (tilstand.ulagret.has(d.fil) ? ' <span class="mangler">⚠</span>' : "") +
+      h += g.dokumenter.map((d, i) => '<div class="fdv-fil"><a href="#" data-fdv-apne="' + esc(d.fil) + '">' + ikon("tegning") + ' ' + esc(d.navn) + '</a>' + (tilstand.ulagret.has(d.fil) ? ' <span class="mangler">' + ikon("advarsel") + '</span>' : "") +
         '<select data-fdv-type="' + i + '">' + F.DOKTYPER.map(x => '<option value="' + x.k + '"' + (x.k === d.type ? " selected" : "") + '>' + esc(t(x.navn)) + '</option>').join("") + '</select>' +
         '<button class="lag-x" data-fdv-fjerndok="' + i + '" title="' + esc(t("Fjern dokumentet")) + '">✕</button></div>').join("");
       h += '<div class="lag-slipp liten" data-fdv-slipp="' + esc(g.id) + '">' + esc(t("Slipp flere PDF-er på denne gruppa")) + '</div>';
@@ -530,7 +531,7 @@ export async function tegn() {
 function bibHtml(varer, grupper) {
   const brukt = new Set(grupper.map(F.vareId));
   const treff = F.sokVarer(tilstand.bib, tilstand.sok);
-  let h = '<input type="search" class="fdv-sok" id="fdvSok" placeholder="🔍 ' + esc(t("Søk i biblioteket (navn eller Revit-type)")) + '" value="' + esc(tilstand.sok) + '">';
+  let h = '<input type="search" class="fdv-sok" id="fdvSok" placeholder="' + esc(t("Søk i biblioteket (navn eller Revit-type)")) + '" value="' + esc(tilstand.sok) + '">';
   if (!varer.length) return h + '<p class="lag-tom">' + esc(t("Biblioteket er tomt. Hver FDV-gruppe du lager i et prosjekt, havner her av seg selv — med PDF-ene og Revit-typene.")) + '</p>';
   if (!treff.length) h += '<p class="lag-tom">' + esc(t("Ingen treff.")) + '</p>';
   for (const v of treff.slice(0, 80)) {
@@ -540,9 +541,9 @@ function bibHtml(varer, grupper) {
       '<span class="fdv-pill ' + (st.ferdig ? "g" : st.har.length ? "y" : "r") + '">' + st.har.length + '/' + st.krav.length + '</span></div>' +
       '<div class="fdv-sub">' + esc(t("Brukt i {0} prosjekter", v.prosjekter.length)) + (v.typer.length ? ' · ' + esc(t("Revit-typer: {0}", v.typer.slice(0, 4).join(", ") + (v.typer.length > 4 ? " …" : ""))) : "") +
       (v.uten3d.length ? ' · ' + esc(v.uten3d.slice(0, 3).map(l => l.navn + " (" + l.enhet + ")").join(", ")) : "") + '</div>' +
-      (v.dokumenter.length ? '<div class="fdv-sub">' + v.dokumenter.map(d => '<a href="#" data-fdv-apne="' + esc(d.fil) + '">📄 ' + esc(DOKNAVN(d.type)) + '</a>').join(" · ") + '</div>' : "") +
+      (v.dokumenter.length ? '<div class="fdv-sub">' + v.dokumenter.map(d => '<a href="#" data-fdv-apne="' + esc(d.fil) + '">' + ikon("tegning") + ' ' + esc(DOKNAVN(d.type)) + '</a>').join(" · ") + '</div>' : "") +
       '<div class="lag-knapper">' + (brukt.has(v.id) ? '<span class="fdv-ibruk">✓ ' + esc(t("i dette prosjektet")) + '</span>' : '<button class="primary" data-fdv-brukbib="' + esc(v.id) + '">' + esc(t("Bruk i dette prosjektet")) + '</button>') +
-      '<button class="lag-x" data-fdv-slettvare="' + esc(v.id) + '" title="' + esc(t("Slett fra biblioteket")) + '">🗑</button></div></div>';
+      '<button class="lag-x" data-fdv-slettvare="' + esc(v.id) + '" title="' + esc(t("Slett fra biblioteket")) + '">' + ikon("slett") + '</button></div></div>';
   }
   h += '<p class="fdv-note">' + esc(t("Biblioteket ligger i SharePoint (FDV/_bibliotek.fdv.json) og er felles for alle prosjekter. En PDF lagt på en vare i ett prosjekt, kommer med i de andre prosjektene som bruker varen.")) + '</p>';
   return h;

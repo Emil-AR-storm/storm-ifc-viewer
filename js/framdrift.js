@@ -661,8 +661,8 @@ function slippFokus(ev) {
 // 📊 Fanene: «Plan» (trinnene) og «Rapport» (runde 10, ferdig.js)
 function faneHtml() {
   const f = S.fpFane === "rapport" ? "rapport" : "plan";
-  return '<div class="fp-faner"><button data-fane="plan"' + (f === "plan" ? ' class="aktiv"' : "") + ">📅 " + esc(t("Plan")) + "</button>" +
-    '<button data-fane="rapport"' + (f === "rapport" ? ' class="aktiv"' : "") + ">📊 " + esc(t("Rapport")) + "</button></div>";
+  return '<div class="fp-faner"><button data-fane="plan"' + (f === "plan" ? ' class="aktiv"' : "") + ">" + ikon("kalender") + " " + esc(t("Plan")) + "</button>" +
+    '<button data-fane="rapport"' + (f === "rapport" ? ' class="aktiv"' : "") + ">" + ikon("diagram") + " " + esc(t("Rapport")) + "</button></div>";
 }
 function koblFaner(body) {
   body.querySelectorAll(".fp-faner [data-fane]").forEach(b => b.onclick = () => {

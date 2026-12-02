@@ -372,7 +372,7 @@ function fyllMeny() {
       (aktiv ? ' class="active" aria-current="true"' : '') +
       (orig.title ? ' title="' + esc(orig.title) + '"' : '') + '>' +
       ikon(g ? g.ikonNavn : "mer") + '<span class="btn-t">' + esc(tekst) + '</span>' +
-      (orig.classList.contains("laast") ? '<span class="laas-ikon" aria-hidden="true">🔒</span>' : '') +
+      (orig.classList.contains("laast") ? '<span class="laas-ikon" aria-hidden="true">' + ikon("laas") + '</span>' : '') +
       '</button>' };
   });
   const alle = gHtml.concat(xHtml);

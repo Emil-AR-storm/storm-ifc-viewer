@@ -14,6 +14,7 @@
 // pluss det montøren selv har meldt (localStorage, til kontoret har publisert
 // på nytt). Nyeste per objekt gjelder.
 import * as THREE from "three";
+import { ikon } from "./state.js";   // egne ikoner i stedet for emoji (02.12)
 import { $, S, esc } from "./state.js";
 import { scene } from "./scene.js";
 import { t, tn } from "./i18n.js";
@@ -84,11 +85,11 @@ export function ferdigHtml() {
   const pst = c.pst, n = c.ferdig;
   const nVent = venter();
   const tidTekst = status && status.tid ? new Date(status.tid).toLocaleString("no-NO", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "";
-  return '<div class="fr-tot fr-lett"><div class="fr-t"><span>📊 ' + esc(c.fraKontoret ? t("Ferdig totalt") : t("Ferdig i planen")) + "</span><span><b>" + String(pst).replace(".", ",") + ' %</b> <span class="set-hjelp">' + n + "/" + c.n + "</span></span></div>" +
+  return '<div class="fr-tot fr-lett"><div class="fr-t"><span>' + ikon("diagram") + ' ' + esc(c.fraKontoret ? t("Ferdig totalt") : t("Ferdig i planen")) + "</span><span><b>" + String(pst).replace(".", ",") + ' %</b> <span class="set-hjelp">' + n + "/" + c.n + "</span></span></div>" +
     '<div class="fr-bar"><i style="width:' + pst + '%;background:var(--ok)"></i></div>' +
     '<p class="set-hjelp">' + esc(c.fraKontoret ? t("Kontorets tall {0}", tidTekst) : t("Kontoret har ikke sendt ut status ennå. Be prosjektlederen trykke Storm-Byggeplass.")) +
       (nVent ? " · " + esc(tn(nVent, "{0} melding venter på at kontoret henter den", "{0} meldinger venter på at kontoret henter dem")) : "") + "</p>" +
-    '<div class="prop-actions"><button id="flMeld" class="primary"' + (modus ? " disabled" : "") + ">✅ " + esc(t("Ferdigmeld")) + "</button>" +
+    '<div class="prop-actions"><button id="flMeld" class="primary"' + (modus ? " disabled" : "") + ">" + ikon("hake") + " " + esc(t("Ferdigmeld")) + "</button>" +
     '<button id="flIkke"' + (modus ? " disabled" : "") + ">" + esc(t("Ikke ferdig")) + "</button></div>" +
     '<p class="set-hjelp">' + esc(t("Trykk Ferdigmeld, trykk på det som er montert (trykk igjen for å ta det ut) og trykk Lagre. Det sendes til prosjektlederen.")) + "</p></div>";
 }

@@ -9,6 +9,7 @@
 //   • kontoret (GitHub Pages) kaller Workerens adresse (CORS tillatt)
 //   • byggeplass-siden serveres FRA Workeren og kaller /vaer direkte
 import { S, esc } from "./state.js";
+import { ikon } from "./state.js";   // egne ikoner i stedet for emoji (02.12)
 import { t } from "./i18n.js";
 import { LETT } from "./lett.js";
 import { TJENESTER } from "./config.js";
@@ -259,14 +260,14 @@ S.vaerTopp = (iso) => {
   const s = (dagerSync(iso, iso) || {})[iso];
   if (!s) return "";
   let h = ' <span class="fp-vaer-merke">' + vaerIkon(s.bilde, 14) + " " + esc(kortTekst(s)) + "</span>";
-  for (const v of s.varsler || []) h += ' <span class="fp-vaer-merke ' + v.niva + '">⚠ ' + esc(VARSEL_TEKST[v.type](s)) + "</span>";
+  for (const v of s.varsler || []) h += ' <span class="fp-vaer-merke ' + v.niva + '">' + ikon("advarsel") + ' ' + esc(VARSEL_TEKST[v.type](s)) + "</span>";
   return h;
 };
 S.vaerVideoTekst = (iso) => {
   if (!vaerPaa() || !posisjon()) return "";
   const s = (dagerSync(iso, iso) || {})[iso];
   if (!s) return "";
-  return kortTekst(s) + ((s.varsler || []).length ? "  ⚠ " + s.varsler.map(v => VARSEL_TEKST[v.type](s)).join(" · ") : "");
+  return kortTekst(s) + ((s.varsler || []).length ? "  · " + s.varsler.map(v => VARSEL_TEKST[v.type](s)).join(" · ") : "");
 };
 
 // Ny adresse (Prosjektinfo) → nye data. Varselbufferen er per posisjon og kan stå.

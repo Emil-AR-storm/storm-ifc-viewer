@@ -350,7 +350,7 @@ function filterHtml(u, E2) {
   let h = '<div class="fr-filter"><div class="set-hjelp fr-fag-tittel">' + esc(t("Rapport for")) + '</div><div class="fr-fagrad">' +
     chip("", esc(t("Hele bygget")), !visEgen && !F.harFilter(f)) +
     knapper.map(k => chip(k.mat, esc(t(k.navn)) + ' <span class="fr-fag-n">' + k.n + "</span>", !visEgen && f.mat === k.mat && !f.type)).join("") +
-    '<button type="button" class="fr-fag' + (visEgen ? " aktiv" : "") + '" id="frFagEgen">⚙ ' + esc(t("Egendefinert …")) + "</button></div>";
+    '<button type="button" class="fr-fag' + (visEgen ? " aktiv" : "") + '" id="frFagEgen">' + ikon("innstillinger") + ' ' + esc(t("Egendefinert …")) + "</button></div>";
   if (visEgen) {
     const v = F.egendefinertValg(u, f, E2.materialGruppe);
     const matF = f.mat.startsWith("s:") ? "" : f.mat;
@@ -520,7 +520,7 @@ export async function tegnRapport(el) {
   h += kurveSvg(r);
   if (r.forsinket.length) h += '<p class="set-hjelp" style="color:var(--danger)">' + esc(tn(r.forsinket.length, "{0} objekt skulle vært ferdig etter planen.", "{0} objekter skulle vært ferdig etter planen.")) + "</p>";
   const vm = velgerAktiv();
-  h += '<div class="prop-actions fr-knapper"><button id="frMeld" class="primary"' + (vm ? " disabled" : "") + ">✅ " + esc(vm ? t("Velger … ({0})", nValgt) : t("Ferdigmeld")) + "</button>" +
+  h += '<div class="prop-actions fr-knapper"><button id="frMeld" class="primary"' + (vm ? " disabled" : "") + ">" + ikon("hake") + " " + esc(vm ? t("Velger … ({0})", nValgt) : t("Ferdigmeld")) + "</button>" +
     '<button id="frIkke"' + (vm ? " disabled" : "") + ">" + esc(t("Ikke ferdig")) + "</button></div>" +
     '<label class="set-hjelp fp-vis"><input type="checkbox" id="frFarg"' + (farger ? " checked" : "") + "> " + esc(t("Farg modellen etter framdrift")) + "</label>" +
     // 👁 Visningen (Emil 02.11): slå lagene og det ferdige av og på
@@ -707,7 +707,7 @@ S.ferdigMeld = (ferdig) => meld(ferdig);
 let utvalgTid = 0;
 S.ferdigVelgEndret = () => {
   const b = $("frMeld");
-  if (b && velgerAktiv()) b.textContent = "✅ " + t("Velger … ({0})", valgte().length);
+  if (b && velgerAktiv()) b.innerHTML = ikon("hake") + " " + esc(t("Velger … ({0})", valgte().length));
   clearTimeout(utvalgTid);
   utvalgTid = setTimeout(tegnFarger, 120);
 };

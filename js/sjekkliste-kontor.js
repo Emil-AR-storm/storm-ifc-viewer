@@ -11,6 +11,7 @@
 //   · Sletting spør: bare markeringen (standard) eller også sjekklista.
 // Kontoret bare (importeres fra main.js). Ingenting av dette lastes på byggeplassen.
 import { $, S, esc } from "./state.js";
+import { ikon } from "./state.js";   // egne ikoner i stedet for emoji (02.12)
 import { t } from "./i18n.js";
 import { varsel } from "./varsel.js";
 
@@ -63,8 +64,8 @@ async function apne(m) {
   P.apne({
     prosjekt: "", markering: m, kilde: SP.KONTOR, vedLukk: () => oppdater(true),
     ekstra: {
-      html: '<div class="bp-sj-kontor"><a class="bp-sj-lenke" target="_blank" rel="noopener" href="' + SP_APP + "/#/s/" + encodeURIComponent(m.sid) + '">↗ ' + esc(t("Åpne i Storm Prosjekter")) + "</a>" +
-        '<button type="button" class="bp-sj-lenke bp-sj-slett">🗑 ' + esc(t("Slett markering")) + "</button></div>",
+      html: '<div class="bp-sj-kontor"><a class="bp-sj-lenke" target="_blank" rel="noopener" href="' + SP_APP + "/#/s/" + encodeURIComponent(m.sid) + '">' + esc(t("Åpne i Storm Prosjekter")) + "</a>" +
+        '<button type="button" class="bp-sj-lenke bp-sj-slett">' + ikon("slett") + ' ' + esc(t("Slett markering")) + "</button></div>",
       koble: (el) => { const b = el.querySelector(".bp-sj-slett"); if (b) b.onclick = () => slett(m); }
     }
   });
@@ -75,7 +76,7 @@ function spor(m) {
   return new Promise((svar) => {
     const bak = document.createElement("div");
     bak.className = "bp-sj-bak";
-    bak.innerHTML = '<div class="bp-sj-ark" role="dialog" aria-modal="true"><div class="bp-sj-hode"><h3>🗑 ' + esc(t("Slette sjekkliste-markeringen?")) + "</h3></div>" +
+    bak.innerHTML = '<div class="bp-sj-ark" role="dialog" aria-modal="true"><div class="bp-sj-hode"><h3>' + ikon("slett") + ' ' + esc(t("Slette sjekkliste-markeringen?")) + "</h3></div>" +
       '<p class="bp-sj-hjelp">«' + esc(m.tittel) + "» · " + esc(NAVN[m.omr] || m.omr) + "</p>" +
       '<div class="bp-sj-navnliste"><button type="button" class="bp-sj-navn" data-v="markering"><b>' + esc(t("Bare markeringen")) + "</b><br><span class=\"bp-sj-hjelp\">" + esc(t("Sjekklista med svarene blir liggende i Storm Prosjekter.")) + "</span></button>" +
       '<button type="button" class="bp-sj-navn" data-v="alt"><b>' + esc(t("Markeringen og sjekklista")) + "</b><br><span class=\"bp-sj-hjelp\">" + esc(t("Sjekklista, svarene og bildene slettes i Storm Prosjekter.")) + "</span></button>" +
@@ -115,7 +116,7 @@ export async function nySjekkliste(punkt, omrade) {
   const P = await import("./bp-sjekkliste-panel.js"); P.stil();
   const bak = document.createElement("div");
   bak.className = "bp-sj-bak"; bak.id = "sjNyBak";
-  bak.innerHTML = '<div class="bp-sj-ark" role="dialog" aria-modal="true"><div class="bp-sj-hode"><h3>☑ ' + esc(t("Ny sjekkliste i modellen")) + '</h3><button type="button" class="bp-sj-x">✕</button></div>' +
+  bak.innerHTML = '<div class="bp-sj-ark" role="dialog" aria-modal="true"><div class="bp-sj-hode"><h3>' + ikon("sjekkliste") + ' ' + esc(t("Ny sjekkliste i modellen")) + '</h3><button type="button" class="bp-sj-x">✕</button></div>' +
     '<div class="sj-ny-innhold"><p class="bp-sj-hjelp">' + esc(t("Henter prosjektene i jobben …")) + "</p></div></div>";
   document.body.appendChild(bak);
   // ⭕▭ forhåndsvisningen av området står til dialogen lukkes (som Markering)
@@ -164,10 +165,10 @@ export async function nySjekkliste(punkt, omrade) {
       const ny = await SP.lagSjekkliste(omr, rad, valgt, navnEl.value.trim() || valgt.Title);
       const M = await import("./markers.js");
       M.leggTilSjekklisteMarkering({ id: M.nyId(), type: "sjekkliste", omr, sjekklisteId: ny.sid, malId: valgt.MalId, tittel: ny.tittel,
-        text: "☑ " + ny.tittel, author: M.innloggetNavn(), date: new Date().toLocaleString("nb-NO"), status: "Åpen", kilde: "kontor", svar: [],
+        text: ny.tittel, author: M.innloggetNavn(), date: new Date().toLocaleString("nb-NO"), status: "Åpen", kilde: "kontor", svar: [],
         x: punkt.x, y: punkt.y, z: punkt.z, ...(omrade ? { omrade } : {}) });
       lukk();
-      varsel("☑ " + t("Sjekklista er laget og satt ut i modellen."));
+      varsel(t("Sjekklista er laget og satt ut i modellen."));
       oppdater(true);
     } catch (e) { lag.disabled = false; lag.textContent = t("Lag sjekkliste"); varsel(e.message || String(e)); }
   };

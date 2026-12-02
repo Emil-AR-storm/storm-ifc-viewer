@@ -150,22 +150,22 @@ export async function dialog(type, blob, filnavn, dato) {
     const m = $("lipMappe"), notat = $("lipFelles");
     $("lipOk").disabled = true;
     mappa = null; mappeFeil = null;
-    if (!valgt) { if (m) m.textContent = "📁 …"; if (notat) notat.textContent = ""; return; }
-    if (m) m.textContent = "📁 " + t("Finner mappa …");
+    if (!valgt) { if (m) m.innerHTML = ikon("apne") + " …"; if (notat) notat.textContent = ""; return; }
+    if (m) m.innerHTML = ikon("apne") + " " + esc(t("Finner mappa …"));
     const mitt = ++teller;
     try {
       const svar = await G.prosjektmappe(token, valgt, rader);
       if (mitt !== teller) return;
       mappa = svar;
       if (!endret) underMappe = R.mappeFor(type, svar.felles, valgt.fields.Arbeidsomrade);
-      if (m) m.textContent = "📁 " + svar.navn + " / " + underMappe;
+      if (m) m.innerHTML = ikon("apne") + " " + esc(svar.navn + " / " + underMappe);
       const deler = svar.felles ? R.delerMappe(jobb.length ? jobb : rader, svar.id) : [];
       if (notat) notat.textContent = deler.length > 1 ? t("(felles mappe for {0})", deler.join(", ")) : "";
       $("lipOk").disabled = false;
     } catch (err) {
       if (mitt !== teller) return;
       mappeFeil = err;
-      if (m) m.textContent = "📁 " + R.prosjektTekst(valgt) + " / " + underMappe;
+      if (m) m.innerHTML = ikon("apne") + " " + esc(R.prosjektTekst(valgt) + " / " + underMappe);
       if (notat) notat.textContent = "";
       feil(err instanceof G.IngenMappe ? t("Prosjektet har ingen mappe ennå – åpne Dokumenter på prosjektet i Storm Prosjekter først.")
         : err instanceof G.IngenTilgang ? t("Du har ikke tilgang til prosjektmappa i Storm Prosjekter.")

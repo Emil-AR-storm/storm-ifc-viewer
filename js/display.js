@@ -633,7 +633,7 @@ export function renderColorPanel() {
   // står der, eller som ikke gjør noe når man trykker, er verre enn en låst knapp.
   const globalOutline = !!(S.settings && S.settings.outline);
   const outlineTittel = globalOutline
-    ? t("Kantlinjer er slått på for hele modellen i ⚙ Innstillinger")
+    ? t("Kantlinjer er slått på for hele modellen i Innstillinger")
     : t("Kantlinjer på denne typen");
   keys.forEach((key, i) => {
     const g = S.typeInfo.get(key);

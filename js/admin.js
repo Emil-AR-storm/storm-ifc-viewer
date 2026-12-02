@@ -16,6 +16,7 @@
 // «prossedyrer/Prosedyre - tilgangskoder.md». Panelet er bare et ansikt på
 // de samme Worker-rutene: /kort/*, /admin/*, /filer/*, /fil/*.
 import { $, esc } from "./state.js";
+import { ikon } from "./state.js";   // egne ikoner i stedet for emoji (02.12)
 import { TJENESTER } from "./config.js";
 import { varsel } from "./varsel.js";
 import { csvTrygg } from "./csv.js";
@@ -94,10 +95,10 @@ const flertall = (n, en, flere) => n + " " + (n === 1 ? en : flere);
 
 // ---------- Faner ----------
 const FANER = [
-  ["oversikt", "📊", "Oversikt"],
-  ["brukere", "👥", "Brukere"],
-  ["prosjekter", "🏗", "Byggeplass-prosjekter"],
-  ["system", "⚙", "System"]
+  ["oversikt", "diagram", "Oversikt"],
+  ["brukere", "brukere", "Brukere"],
+  ["prosjekter", "kran", "Byggeplass-prosjekter"],
+  ["system", "innstillinger", "System"]
 ];
 const FANE_KEY = "storm.admin.fane";   // sessionStorage: sist valgte fane i denne økta
 function lesFane() {
@@ -143,12 +144,12 @@ export function visAdmin() {
   p.setAttribute("role", "dialog");
   p.setAttribute("aria-label", "Admin");
   p.innerHTML =
-    '<div class="ap-hode"><h2>🛡 Admin</h2>' +
+    '<div class="ap-hode"><h2>' + ikon("skjold") + ' Admin</h2>' +
       '<button type="button" id="apLukk">✕ ' + esc(norsk("Tilbake til modellen")) + '</button></div>' +
     '<div class="ap-faner" role="tablist" aria-label="' + esc(norsk("Adminsider")) + '">' +
-      FANER.map(([id, ikon, tekst]) =>
+      FANER.map(([id, ik, tekst]) =>
         '<button type="button" role="tab" id="apFane-' + id + '" data-fane="' + id + '" aria-controls="apSide-' + id + '">' +
-          '<span aria-hidden="true">' + ikon + '</span> ' + esc(norsk(tekst)) +
+          ikon(ik) + ' ' + esc(norsk(tekst)) +
           (id === "oversikt" ? "" : ' <span class="ap-fane-tall" id="apFaneTall-' + id + '">–</span>') +
         '</button>').join("") +
     '</div>' +
@@ -178,7 +179,7 @@ export function visAdmin() {
     // ---------- 👥 Brukere ----------
     '<section class="ap-side" role="tabpanel" id="apSide-brukere" aria-labelledby="apFane-brukere" tabindex="0" hidden>' +
       '<section class="ap-kol ap-lav ap-brukere"><div class="ap-kolhode"><h3>' + esc(norsk("Brukere")) + ' <span class="ap-dempet" id="apBrukerSum"></span></h3>' +
-        '<span class="ap-knapper"><button type="button" id="apExcel">⬇ Excel</button>' +
+        '<span class="ap-knapper"><button type="button" id="apExcel">' + ikon("lastned") + ' Excel</button>' +
         '<button type="button" class="primary" id="apNyKodeKnapp" aria-expanded="false">+ ' + esc(norsk("Ny kode")) + '</button></span></div>' +
         // «Lag ny kode» fra runde 1, nå bak «+ Ny kode» (prøvebilde A)
         '<div class="ap-nykode" id="apNyKodeBoks" hidden>' +
@@ -488,7 +489,7 @@ function tegnAktivitet() {
     const feil = r.ok === false;
     const detalj = detaljTekst(r);
     return '<tr><td class="ap-dempet ap-nowrap" title="' + esc(r.tid || "") + '">' + esc(når(r.tid, true)) + '</td>' +
-      '<td class="' + (feil ? "ap-logg-feil" : "ap-logg-ok") + '">' + (feil ? "⚠ " : "✓ ") + esc(r.hva || "–") + '</td>' +
+      '<td class="' + (feil ? "ap-logg-feil" : "ap-logg-ok") + '">' + (feil ? ikon("advarsel") + " " : "✓ ") + esc(r.hva || "–") + '</td>' +
       '<td>' + esc(hvemTekst(r)) + '</td>' +
       '<td class="ap-dempet">' + esc(r.prosjekt || "") + (detalj !== "–" ? " · " + esc(detalj) : "") + '</td></tr>';
   }).join("");
@@ -580,10 +581,10 @@ function tegnBrukere() {
       : esc(k.vilkar || "–");
     const knapper = k.sperret
       ? '<button type="button" data-id="' + esc(k.id) + '" data-sperr="0">' + esc(norsk("Gjenåpne")) + '</button>' +
-        '<button type="button" class="ap-fare" data-slett="' + esc(k.id) + '">🗑 ' + esc(norsk("Slett")) + '</button>'
+        '<button type="button" class="ap-fare" data-slett="' + esc(k.id) + '">' + ikon("slett") + ' ' + esc(norsk("Slett")) + '</button>'
       : '<button type="button" data-endre="' + esc(k.id) + '" aria-expanded="' + åpen + '" title="' + esc(norsk("Endre navn, firma og e-post")) + '" aria-label="' +
           esc(norsk("Endre {0}", k.navn)) + '">✎</button>' +
-        '<button type="button" data-samme="' + esc(k.id) + '">🔑 ' + esc(norsk("Ny kode")) + '</button>' +
+        '<button type="button" data-samme="' + esc(k.id) + '">' + ikon("nokkel") + ' ' + esc(norsk("Ny kode")) + '</button>' +
         '<button type="button" data-id="' + esc(k.id) + '" data-sperr="1">' + esc(norsk("Sperr")) + '</button>';
     return '<tr class="' + (k.sperret ? "ap-rad-sperret" : "") + (åpen ? " ap-rad-apen" : "") + '" title="' +
         esc((k.epost || "") + (k.opplastinger ? " · " + k.opplastinger + " " + norsk("opplastinger") : "")) + '">' +
@@ -620,7 +621,7 @@ function brukerDetalj(k) {
       '<p class="ap-dempet">' + esc(norsk("Gammelt kort sperres og en ny engangskode lages med samme navn, firma og e-post. Eierskap flyttes over når koden løses inn.")) + '</p>' +
       (visKode ? '<div id="apSammeUt" class="ap-kodeut"></div>'
         : (k.sperret ? '<p class="ap-dempet">' + esc(norsk("Kortet er sperret.")) + '</p>'
-          : '<div><button type="button" id="apSammeKnapp">🔑 ' + esc(norsk("Lag ny kode til {0}", k.navn)) + '</button></div>')) +
+          : '<div><button type="button" id="apSammeKnapp">' + ikon("nokkel") + ' ' + esc(norsk("Lag ny kode til {0}", k.navn)) + '</button></div>')) +
     '</section>' +
   '</div></td></tr>';
 }
@@ -729,13 +730,13 @@ function visKodeUt(ut, navn, kode) {
   const adresse = location.origin + location.pathname.replace(/[^/]*$/, "");
   const melding = norsk("Hei {0}!", String(navn || "").split(" ")[0]) + "\n\n" +
     norsk("Her er koden din til Storm IFC: {0}", kode) + "\n\n" +
-    norsk("Åpne {0}, trykk på «Gratisversjon» øverst (eller et verktøy med 🔒) og skriv inn koden.", adresse) + "\n" +
+    norsk("Åpne {0}, trykk på «Gratisversjon» øverst (eller et verktøy med hengelås) og skriv inn koden.", adresse) + "\n" +
     norsk("Koden virker én gang og går ut om 48 timer. Etter det husker nettleseren tilgangen.") + "\n";
   ut.innerHTML =
     '<p class="ap-kodetekst">' + esc(norsk("Kode til {0} — gyldig i 48 t, kan brukes én gang:", navn)) + '</p>' +
     '<div class="ap-kode">' + esc(kode) + '</div>' +
-    '<div class="ap-knapper"><button type="button" data-kopier="kode">📋 ' + esc(norsk("Kopier")) + '</button>' +
-    '<button type="button" data-kopier="melding">✉ ' + esc(norsk("Kopier som melding")) + '</button></div>';
+    '<div class="ap-knapper"><button type="button" data-kopier="kode">' + ikon("kopier") + ' ' + esc(norsk("Kopier")) + '</button>' +
+    '<button type="button" data-kopier="melding">' + ikon("epost") + ' ' + esc(norsk("Kopier som melding")) + '</button></div>';
   const kopier = async (tekst, b) => {
     try { await navigator.clipboard.writeText(tekst); b.textContent = "✓ " + norsk("Kopiert"); }
     catch (_) { await spor(norsk("Kopier teksten:"), tekst); }
@@ -994,7 +995,7 @@ function kobleEiere(kropp) {
 
 const LOGG_SIDE = 25;
 const FILTRE = [
-  ["alle", "Alle"], ["feil", "⚠ Feil"], ["opplasting", "Opplasting"], ["montor", "Montører"], ["admin", "Admin"]
+  ["alle", "Alle"], ["feil", "Feil"], ["opplasting", "Opplasting"], ["montor", "Montører"], ["admin", "Admin"]
 ];
 
 // Hvilken gruppe en logglinje hører til. Montørene har ikke navn (de skriver
@@ -1039,14 +1040,14 @@ function detaljRad(p) {
       '<div class="ap-qr-tekst">' +
         '<p class="ap-dempet">' + esc(norsk("QR-en peker bare på prosjektet — den virker alltid, også etter ny kode.")) + '</p>' +
         '<p class="ap-adresse">' + esc(adresseFor(p.prosjekt)) + '</p>' +
-        '<div class="ap-knapper"><button type="button" id="apQrPng">⬇ ' + esc(norsk("Last ned QR som PNG")) + '</button>' +
-          '<button type="button" id="apQrSkriv">🖨 ' + esc(norsk("Skriv ut plakat")) + '</button></div>' +
+        '<div class="ap-knapper"><button type="button" id="apQrPng">' + ikon("lastned") + ' ' + esc(norsk("Last ned QR som PNG")) + '</button>' +
+          '<button type="button" id="apQrSkriv">' + ikon("skriver") + ' ' + esc(norsk("Skriv ut plakat")) + '</button></div>' +
         '<p class="ap-dempet ap-kodeinfo">' + esc(kodeTekst) + '</p>' +
         (visNy
           ? '<div class="ap-kode ap-montorkode"><span class="ap-kodetekst">' + esc(norsk("Ny montørkode — vises bare nå, skriv den ned:")) + '</span>' +
               '<b>' + esc(nyKode.kode) + '</b></div>' +
-            '<div class="ap-knapper"><button type="button" id="apMkKopier">📋 ' + esc(norsk("Kopier")) + '</button>' +
-              '<button type="button" id="apMkMelding">✉ ' + esc(norsk("Kopier som melding")) + '</button></div>'
+            '<div class="ap-knapper"><button type="button" id="apMkKopier">' + ikon("kopier") + ' ' + esc(norsk("Kopier")) + '</button>' +
+              '<button type="button" id="apMkMelding">' + ikon("epost") + ' ' + esc(norsk("Kopier som melding")) + '</button></div>'
           : venter
             ? '<p class="ap-dempet">' + esc(norsk("Godkjenn prosjektet først, så kan du lage montørkode.")) + '</p>'
             : '<button type="button" class="primary" id="apNyMk">' + esc(p.harKode ? norsk("↻ Lag ny montørkode") : norsk("Lag montørkode")) + '</button>' +
@@ -1057,7 +1058,7 @@ function detaljRad(p) {
     '<section class="ap-kol ap-loggkol"><div class="ap-kolhode"><h3>' + esc(norsk("Logg")) + ' · ' + esc(p.prosjekt) +
         ' <span class="ap-dempet" id="apLoggTall"></span></h3>' +
       '<span class="ap-knapper"><button type="button" id="apLoggOppdater" title="' + esc(norsk("Hent loggen på nytt")) + '">↻</button>' +
-        '<button type="button" id="apLoggExcel">⬇ Excel</button></span></div>' +
+        '<button type="button" id="apLoggExcel">' + ikon("lastned") + ' Excel</button></span></div>' +
       '<div class="ap-filtre" id="apLoggFiltre"></div>' +
       '<div class="ap-tabell-boks"><table class="ap-tabell ap-logg"><thead><tr><th>' + esc(norsk("Når")) + '</th><th>' + esc(norsk("Hva")) +
         '</th><th>' + esc(norsk("Hvem")) + '</th><th>' + esc(norsk("Fil / detalj")) + '</th></tr></thead>' +
@@ -1152,7 +1153,7 @@ function tegnLogg(nr) {
   kropp.innerHTML = utvalg.slice(0, m.vis).map(r => {
     const feil = r.ok === false;
     return '<tr><td class="ap-dempet ap-nowrap" title="' + esc(r.tid || "") + '">' + esc(når(r.tid, true)) + '</td>' +
-      '<td class="' + (feil ? "ap-logg-feil" : "ap-logg-ok") + '">' + (feil ? "⚠ " : "✓ ") + esc(r.hva || "–") + '</td>' +
+      '<td class="' + (feil ? "ap-logg-feil" : "ap-logg-ok") + '">' + (feil ? ikon("advarsel") + " " : "✓ ") + esc(r.hva || "–") + '</td>' +
       '<td>' + esc(hvemTekst(r)) + '</td><td class="ap-dempet">' + esc(detaljTekst(r)) + '</td></tr>';
   }).join("");
   const fot = $("apLoggFot");
@@ -1271,8 +1272,8 @@ function filerSeksjon() {
       '<th><input type="checkbox" id="apFilAlle" aria-label="' + esc(norsk("Velg alle filer")) + '"></th><th>' + esc(norsk("Fil")) + '</th><th>' + esc(norsk("Type")) +
       '</th><th>' + esc(norsk("Størrelse")) + '</th><th>' + esc(norsk("Lastet opp")) + '</th></tr></thead>' +
       '<tbody id="apFiler"><tr><td colspan="5" class="ap-tom">' + esc(norsk("Henter …")) + '</td></tr></tbody></table></div>' +
-    '<div class="ap-knapper"><button type="button" id="apVelgRev">☑ ' + esc(norsk("Velg gamle revisjoner")) + '</button>' +
-      '<button type="button" class="ap-fare" id="apSlettValgte" disabled>🗑 ' + esc(norsk("Slett valgte")) + '</button></div>' +
+    '<div class="ap-knapper"><button type="button" id="apVelgRev">' + ikon("hake") + ' ' + esc(norsk("Velg gamle revisjoner")) + '</button>' +
+      '<button type="button" class="ap-fare" id="apSlettValgte" disabled>' + ikon("slett") + ' ' + esc(norsk("Slett valgte")) + '</button></div>' +
     '<div class="ap-slettboks" id="apSlettBoks" hidden></div>' +
     '<p class="kb-feil" id="apFilMelding" role="status"></p>' +
     '<p class="ap-dempet">' + esc(norsk("Sletting krever slettenøkkelen. Den lagres aldri — den glemmes når panelet lukkes.")) + '</p>' +
@@ -1321,7 +1322,7 @@ function tegnFiler(nr) {
     const v = rader.filter(r => valgt.has(r.id));
     const b = $("apSlettValgte");
     b.disabled = !v.length;
-    b.textContent = "🗑 " + (v.length ? norsk("Slett {0} valgte ({1})", v.length, str(v.reduce((s, r) => s + r.bytes, 0))) : norsk("Slett valgte"));
+    b.innerHTML = ikon("slett") + " " + esc(v.length ? norsk("Slett {0} valgte ({1})", v.length, str(v.reduce((s, r) => s + r.bytes, 0))) : norsk("Slett valgte"));
     const valgbare = rader.filter(r => r.valgbar);
     const alle = $("apFilAlle");
     alle.checked = valgbare.length > 0 && valgbare.every(r => valgt.has(r.id));
@@ -1366,7 +1367,7 @@ function spørOmSlettNøkkel(nr, nøkler, feil) {
   boks.hidden = false;
   boks.innerHTML =
     '<label>' + esc(norsk("Slettenøkkel")) + '<input type="password" id="apSlettInput" autocomplete="off" spellcheck="false"></label>' +
-    '<div class="ap-knapper"><button type="button" class="ap-fare" id="apSlettOk">🗑 ' + esc(norsk("Slett {0}", flertall(nøkler.length, norsk("fil"), norsk("filer")))) + '</button>' +
+    '<div class="ap-knapper"><button type="button" class="ap-fare" id="apSlettOk">' + ikon("slett") + ' ' + esc(norsk("Slett {0}", flertall(nøkler.length, norsk("fil"), norsk("filer")))) + '</button>' +
       '<button type="button" id="apSlettAvbryt">' + esc(norsk("Avbryt")) + '</button></div>' +
     (feil ? '<p class="kb-feil">' + esc(feil) + '</p>' : "");
   const felt = $("apSlettInput");
@@ -1394,7 +1395,7 @@ async function utførSletting(nr, nøkler) {
   let slettet = 0, feilet = 0, stopp = "";
   for (const n of nøkler) {
     if (åpent !== nr || !$("adminPanel")) { stopp = "lukket"; break; }
-    if (knapp) knapp.textContent = "🗑 " + norsk("Sletter {0} av {1} …", slettet + feilet + 1, nøkler.length);
+    if (knapp) knapp.innerHTML = ikon("slett") + " " + esc(norsk("Sletter {0} av {1} …", slettet + feilet + 1, nøkler.length));
     let r;
     try {
       r = await fetch(W() + "/fil/" + nr + "/" + n.split("/").map(encodeURIComponent).join("/"),

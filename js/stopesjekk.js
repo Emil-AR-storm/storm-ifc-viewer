@@ -39,25 +39,25 @@ export function sjekkHtml(e) {
   const pst = st.totalt ? Math.round(st.ok / st.totalt * 100) : 0;
   const farge = st.kanKlar ? "var(--ok)" : st.ok ? "var(--warn)" : "var(--danger)";
   let h = '<div class="sj-boks">' +
-    '<div class="st-rad sj-topp"><span>📋 ' + esc(t("Sjekkliste før støp")) + "</span>" +
+    '<div class="st-rad sj-topp"><span>' + ikon("sjekkliste") + ' ' + esc(t("Sjekkliste før støp")) + "</span>" +
     (e.sjekk ? '<span class="fdv-pill" style="background:' + farge + ";color:" + (st.ok && !st.kanKlar ? "#111" : "#fff") + '">' + st.ok + "/" + st.totalt + "</span>" : "") +
-    (e.sjekk && st.signert ? '<span class="sj-sign">✍ ' + esc(e.sjekk.signert.av) + "</span>" : "") + "</div>";
+    (e.sjekk && st.signert ? '<span class="sj-sign">' + ikon("signatur") + ' ' + esc(e.sjekk.signert.av) + "</span>" : "") + "</div>";
   if (e.sjekk) h += '<div class="sj-bar"><i style="width:' + pst + "%;background:" + farge + '"></i></div>';
   h += '<div class="st-rad st-knapper">' +
     (e.sjekk ? '<button class="sj-apne">' + esc(apen ? t("Lukk sjekklista") : t("Åpne sjekklista")) + "</button>"
       : '<button class="sj-start">' + esc(t("Start sjekkliste")) + "</button>") +
     (e.status === "stopt" ? "" : e.klar
-      ? '<span class="sj-klar">✅ ' + esc(t("Klar til støp")) + '</span><button class="sj-ikke-klar" title="' + esc(t("Angre «klar til støp»")) + '">' + esc(t("Angre")) + "</button>"
-      : '<button class="sj-klar-knapp"' + (st.kanKlar ? "" : ' disabled title="' + esc(t("Huk av alle punktene og signer først")) + '"') + ">" + (st.kanKlar ? "" : "🔒 ") + esc(t("Klar til støp")) + "</button>") +
+      ? '<span class="sj-klar">' + ikon("hake") + ' ' + esc(t("Klar til støp")) + '</span><button class="sj-ikke-klar" title="' + esc(t("Angre «klar til støp»")) + '">' + esc(t("Angre")) + "</button>"
+      : '<button class="sj-klar-knapp"' + (st.kanKlar ? "" : ' disabled title="' + esc(t("Huk av alle punktene og signer først")) + '"') + ">" + (st.kanKlar ? "" : ikon("laas") + " ") + esc(t("Klar til støp")) + "</button>") +
     "</div>";
   if (e.sjekk && apen) {
     h += '<div class="sj-liste">' + e.sjekk.punkter.map(p => {
       const a = e.sjekk.svar[p.id];
       return '<label class="sj-punkt"><input type="checkbox" data-sj-punkt="' + esc(p.id) + '"' + (a && a.ok ? " checked" : "") + "> <span>" + esc(t(p.tekst)) +
-        (a && a.ok ? '<small>' + esc([a.av, J.kortTid(a.tid), a.kilde === "bygg" ? "📱 " + t("byggeplassen") : ""].filter(Boolean).join(" · ")) + "</small>" : "") + "</span>" +
-        (a && a.bilde ? '<button class="sj-bilde" data-sj-bilde="' + esc(a.bilde) + '" title="' + esc(t("Vis bildet")) + '">📷</button>' : "") + "</label>";
+        (a && a.ok ? '<small>' + esc([a.av, J.kortTid(a.tid), a.kilde === "bygg" ? t("byggeplassen") : ""].filter(Boolean).join(" · ")) + "</small>" : "") + "</span>" +
+        (a && a.bilde ? '<button class="sj-bilde" data-sj-bilde="' + esc(a.bilde) + '" title="' + esc(t("Vis bildet")) + '">' + ikon("kamera") + '</button>' : "") + "</label>";
     }).join("") + "</div>" +
-    (e.sjekk.signert ? '<p class="set-hjelp">✍ ' + esc(t("Signert av {0}, {1}", e.sjekk.signert.av, J.kortTid(e.sjekk.signert.tid))) + (e.sjekk.signert.kilde === "bygg" ? " · 📱 " + esc(t("byggeplassen")) : "") + "</p>" : "") +
+    (e.sjekk.signert ? '<p class="set-hjelp">' + ikon("signatur") + ' ' + esc(t("Signert av {0}, {1}", e.sjekk.signert.av, J.kortTid(e.sjekk.signert.tid))) + (e.sjekk.signert.kilde === "bygg" ? " · " + esc(t("byggeplassen")) : "") + "</p>" : "") +
     '<div class="st-rad st-knapper">' +
       (st.ferdig && !st.signert ? '<button class="sj-signer primary">' + ikon("hake") + " " + esc(t("Signer")) + "</button>" : "") +
       (!st.ferdig ? '<span class="set-hjelp">' + esc(t("Signering blir mulig når alle punktene er huket av.")) + "</span>" : "") +

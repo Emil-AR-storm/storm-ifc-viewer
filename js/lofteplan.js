@@ -8,6 +8,7 @@
 // Regningen står i kran-regn.js. Her: elementene (vekt fra Mengder, boks fra
 // modellen), kranens plass i scenen, fargene i 3D, lista, Excel og markeringer.
 import * as THREE from "three";
+import { ikon } from "./state.js";   // egne ikoner i stedet for emoji (02.12)
 import { $, S, esc } from "./state.js";
 import { scene, flyTil } from "./scene.js";
 import { t } from "./i18n.js";
@@ -96,7 +97,7 @@ export async function regn(o) {
 // ---------- HTML ----------
 export function lofteplanHtml(o) {
   const p = K.vaskLofteplan(o.lofteplan);
-  let h = '<h4 data-sek="rigg-lofteplan" style="margin:12px 0 4px">🏗 ' + esc(t("Løfteplan")) + "</h4>" +
+  let h = '<h4 data-sek="rigg-lofteplan" style="margin:12px 0 4px">' + ikon("kran") + ' ' + esc(t("Løfteplan")) + "</h4>" +
     '<div id="lpBody" class="lp">' +
     '<p class="lp-liten">' + esc(t("Kapasiteten er «Maks last ytterst på bommen» i kranens felt over, helt ut til svingradius = bomlengde (på den sikre siden).")) + "</p>" +
     '<label class="lp-felt">' + esc(t("Løfteutstyr (åk, stropper) kg")) + '<input type="text" inputmode="decimal" id="lpUtstyr" value="' + p.utstyrKg + '"></label>' +
@@ -118,7 +119,7 @@ const REKKE = ["gronn", "gul", "rod", "forLangt", "utenfor", "ukjent", "ingenKur
 function resultatHtml(svar, harKurve) {
   const tl = svar.telling;
   let h = "";
-  if (!harKurve) h += '<div class="lag-ulagret" style="color:var(--warn)">⚠ ' + esc(t("Skriv inn «Maks last ytterst på bommen» i kranens felt over for å sjekke løftene.")) + "</div>";
+  if (!harKurve) h += '<div class="lag-ulagret" style="color:var(--warn)">' + ikon("advarsel") + ' ' + esc(t("Skriv inn «Maks last ytterst på bommen» i kranens felt over for å sjekke løftene.")) + "</div>";
   if (!tl.totalt) return h + '<p class="lp-liten">' + esc(t("Ingen elementer i de valgte materialgruppene.")) + "</p>";
   h += REKKE.filter(k => tl[k]).map(k => '<div class="lp-tell"><span class="fdv-pill" style="background:' + FARGE[k] + ';color:' + (k === "gul" ? "#111" : "#fff") + '">' + tl[k] + "</span> " + esc(t(NAVN[k])) + "</div>").join("");
   h += '<label class="fdv-farger"><input type="checkbox" id="lpFarger"' + (tilstand.farger ? " checked" : "") + "> " + esc(t("Fargelegg modellen")) + "</label>";
@@ -127,7 +128,7 @@ function resultatHtml(svar, harKurve) {
   const ikkeOk = svar.rader.filter(r => !r.mat && r.farge !== "gronn" && r.farge !== "ingenKurve");
   if (ikkeOk.length) {
     h += '<div class="koll-lbl">' + esc(t("MÅ SJEKKES · {0}", ikkeOk.length)) + "</div>";
-    h += ikkeOk.slice(0, 40).map(r => '<div class="lp-rad" data-lp-gaa="' + esc(r.id) + '"><span class="fdv-prikk" style="background:' + FARGE[r.farge] + '"></span><span class="lp-n">' + (r.mat ? "📦 " : "") + esc(r.navn || r.type) + "</span>" +
+    h += ikkeOk.slice(0, 40).map(r => '<div class="lp-rad" data-lp-gaa="' + esc(r.id) + '"><span class="fdv-prikk" style="background:' + FARGE[r.farge] + '"></span><span class="lp-n">' + (r.mat ? ikon("materiell") + " " : "") + esc(r.navn || r.type) + "</span>" +
       '<span class="lp-t">' + (r.kg ? esc(tusen(r.kg)) + " kg"
         : esc(t("ukjent vekt"))) + " · R " + String(r.r).replace(".", ",") + " m" + (r.utn != null ? " · <b>" + String(r.utn).replace(".", ",") + " %</b>" : "") + "</span></div>").join("");
     if (ikkeOk.length > 40) h += '<p class="lp-liten">' + esc(t("… og {0} til (se Excel).", ikkeOk.length - 40)) + "</p>";

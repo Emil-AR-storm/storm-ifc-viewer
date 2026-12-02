@@ -22,6 +22,7 @@
 // Det er «generer» slik SW-generatoren mener det: du sier fra én gang, og så
 // er resultatet der og holder seg riktig.
 import { $, apnePanel, esc, S } from "../state.js";
+import { ikon } from "../state.js";   // egne ikoner i stedet for emoji (02.12)
 import { camera, canvas, raycaster } from "../scene.js";
 import { t } from "../i18n.js";
 import * as THREE from "three";
@@ -287,12 +288,12 @@ export function tegnBlikkJustBar(tegnPanelFn) {
     (n ? ' <span style="color:var(--muted)">' + esc(stykkeNavn(forste)) +
       (n > 1 ? " +" + (n - 1) : "") + '</span>' : "") + '</span>' +
     '<button id="bjAv" style="padding:3px 10px"' + (n ? "" : " disabled") + '>' +
-      (avSlatt === n && n ? "👁 " + t("Slå på") : "🚫 " + t("Slå av")) + '</button>' +
+      (avSlatt === n && n ? ikon("vis") + " " + t("Slå på") : ikon("skjul") + " " + t("Slå av")) + '</button>' +
     '<label style="font-size:12px;display:flex;gap:4px;align-items:center">' + t("Ben (mm)") +
       '<input id="bjBen" type="number" step="10" min="0" style="width:74px;padding:2px 4px"' +
       (n ? "" : " disabled") + ' value="' + esc(String(benNaa(forste))) + '"></label>' +
     '<button id="bjLegg" style="padding:3px 10px"' + (blikkJust.legger ? ' class="primary"' : "") + '>' +
-      '➕ ' + t("Legg til strekning") + '</button>' +
+      ikon("pluss") + ' ' + t("Legg til strekning") + '</button>' +
     '<button id="bjNull" style="padding:3px 10px">' + t("Nullstill") + '</button>' +
     '<button id="bjFerdig" class="primary" style="padding:3px 10px">' + t("Ferdig") + '</button>';
   $("bjAv").onclick = () => {

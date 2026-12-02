@@ -22,6 +22,7 @@
 //
 // STORM-BYGGEPLASS (bygg.html) LASTER ALDRI DENNE FILA. Montørene merker ingenting.
 import { $, S, esc } from "./state.js";
+import { ikon } from "./state.js";   // egne ikoner i stedet for emoji (02.12)
 import { TJENESTER } from "./config.js";
 import { lesInnebygd } from "./innebygd-regn.js";
 import { varsel } from "./varsel.js";
@@ -173,11 +174,11 @@ export async function sjekkKort() {
 
 // ---------- Kodeboksen (alternativ B, «Hva du får») ----------
 const FORDELER = [
-  ["📊", "Mengder og priskalkulasjon", "Mengder rett fra modellen, og Excel med formler."],
-  ["🏗", "Planlegging", "Terreng, rigg og stillas, støpeplan, framdrift og vær."],
-  ["❄", "Snø og vindlast", "Laster fra kommunen, rett på taket og veggene."],
-  ["📱", "Storm-Byggeplass", "Modellen ut til montørene med QR-kode, uten innlogging."],
-  ["📄", "Dokumentasjon", "Rapport, riggplan, SW-tegning og BCF."]
+  ["mengder", "Mengder og priskalkulasjon", "Mengder rett fra modellen, og Excel med formler."],
+  ["framdrift", "Planlegging", "Terreng, rigg og stillas, støpeplan, framdrift og vær."],
+  ["laster", "Snø og vindlast", "Laster fra kommunen, rett på taket og veggene."],
+  ["lastned", "Storm-Byggeplass", "Modellen ut til montørene med QR-kode, uten innlogging."],
+  ["tegning", "Dokumentasjon", "Rapport, riggplan, SW-tegning og BCF."]
 ];
 
 const KODE_TEGN = /[^ABCDEFGHJKMNPQRSTUVWXYZ23456789]/g;
@@ -211,10 +212,10 @@ export function visKodeboks() {
         '<h2 id="kbTittel">' + esc(norsk("Lås opp hele Storm IFC")) + '</h2>' +
         '<p class="kb-under">' + esc(norsk("Du bruker gratisversjonen: måling, visning, søk og markeringer. Med kode får du i tillegg:")) + '</p>' +
         '<ul class="kb-liste">' + FORDELER.map(([ik, tit, linje]) =>
-          '<li><span class="kb-ikon">' + ik + '</span><span><b>' + esc(norsk(tit)) + '</b><br><span>' + esc(norsk(linje)) + '</span></span></li>').join("") +
+          '<li><span class="kb-ikon">' + ikon(ik) + '</span><span><b>' + esc(norsk(tit)) + '</b><br><span>' + esc(norsk(linje)) + '</span></span></li>').join("") +
         '</ul>' +
         '<div class="kb-bunn"><span>' + esc(norsk("Har du ikke kode?")) + '</span>' +
-          '<button type="button" id="kbBeOm">✉ ' + esc(norsk("Be om tilgang")) + '</button></div>' +
+          '<button type="button" id="kbBeOm">' + ikon("epost") + ' ' + esc(norsk("Be om tilgang")) + '</button></div>' +
       '</div>' +
       '<div class="kb-hoyre">' +
         '<div class="kb-hode"><h3>' + esc(norsk("Har du fått en kode?")) + '</h3>' +
@@ -328,7 +329,7 @@ function merkLås(b) {
   const s = document.createElement("span");
   s.className = "laas-ikon";
   s.setAttribute("aria-hidden", "true");
-  s.textContent = "🔒";
+  s.innerHTML = ikon("laas");
   b.appendChild(s);
 }
 
@@ -376,7 +377,7 @@ export function oppdaterAdminKnapp(antallVenter) {
     a.id = "btnAdmin";
     a.className = "admin-knapp";
     a.title = norsk("Adminpanel: koder, godkjenning og brukere");
-    a.innerHTML = "🛡 <span class='btn-t'>Admin</span><span class='admin-tall' hidden></span>";
+    a.innerHTML = ikon("skjold") + "<span class='btn-t'>Admin</span><span class='admin-tall' hidden></span>";
     a.onclick = åpneAdmin;
     const foran = $("btnInnlogging");
     if (foran && foran.parentNode === topp) topp.insertBefore(a, foran); else topp.appendChild(a);
@@ -442,23 +443,23 @@ function tilgangHtml() {
     // Åpent uten eget kort: enten admin-nøkkelen nå, eller admin-nøkkelen
     // som ble logget ut etter 15 min (verktøyene er lastet og står åpne til
     // siden lastes på nytt — vi laster ikke om selv, det kan koste ulagret arbeid).
-    html += '<p style="font-size:12px; margin:0 0 6px; color:' + (erAdmin() ? 'var(--ok)">🛡 ' +
+    html += '<p style="font-size:12px; margin:0 0 6px; color:' + (erAdmin() ? 'var(--ok)">' + ikon("skjold") + ' ' +
         esc(norsk("Åpnet med admin-nøkkelen. Alle verktøy er tilgjengelige i denne fanen.")) :
         'var(--warn)">' + esc(norsk("Admin-nøkkelen er logget ut. Verktøyene er åpne til siden lastes på nytt."))) + '</p>' +
       '<p style="color:var(--muted); font-size:11px; margin:0 0 6px">' +
         esc(norsk("Uten eget kort låses verktøyene igjen når fanen lukkes. Løs inn en Storm-kode for å bli husket på denne PC-en.")) + '</p>' +
-      '<div class="prop-actions"><button id="tgLasOpp">🔑 ' + esc(norsk("Løs inn eget kort")) + '</button></div>';
+      '<div class="prop-actions"><button id="tgLasOpp">' + ikon("nokkel") + ' ' + esc(norsk("Løs inn eget kort")) + '</button></div>';
   } else {
     html += '<p style="color:var(--muted); font-size:12px; margin:0 0 6px">' +
       esc(tilstand === "sperret" ? norsk("Kortet på denne PC-en er sperret.") :
           tilstand === "vilkar" ? norsk("Vilkårene er oppdatert og må godtas.") :
           norsk("Gratisversjon: måling, visning, søk og markeringer.")) + '</p>' +
-      '<div class="prop-actions"><button id="tgLasOpp" class="primary">🔒 ' + esc(tilstand === "vilkar" ? norsk("Les og godta vilkårene") : norsk("Lås opp med kode")) + '</button>' +
+      '<div class="prop-actions"><button id="tgLasOpp" class="primary">' + ikon("laas") + ' ' + esc(tilstand === "vilkar" ? norsk("Les og godta vilkårene") : norsk("Lås opp med kode")) + '</button>' +
       (lesKort() ? '<button id="tgFjern">' + esc(norsk("Fjern kortet fra denne PC-en")) + '</button>' : "") + '</div>';
   }
   html += '<details' + (erAdmin() ? " open" : "") + '><summary><span style="font-size:12px">' + esc(norsk("Administrator")) + '</span></summary>';
   if (erAdmin()) {
-    html += '<p style="font-size:12px; color:var(--ok); margin:6px 0">🛡 ' + esc(norsk("Admin-nøkkelen er aktiv i denne fanen. Logges ut etter 15 minutter uten aktivitet.")) + '</p>' +
+    html += '<p style="font-size:12px; color:var(--ok); margin:6px 0">' + ikon("skjold") + ' ' + esc(norsk("Admin-nøkkelen er aktiv i denne fanen. Logges ut etter 15 minutter uten aktivitet.")) + '</p>' +
       '<div class="prop-actions"><button id="tgAdminUt">' + esc(norsk("Logg ut av admin")) + '</button></div>';
   } else {
     html += '<div class="set-row" style="gap:6px"><input type="password" id="tgAdmin" autocomplete="off" placeholder="ADMIN_TOKEN" style="flex:1; min-width:0">' +

@@ -832,6 +832,8 @@ export function skrivLagret() {
     if (lagret) localStorage.setItem(lagringsNokkel(), JSON.stringify(lagret));
     else localStorage.removeItem(lagringsNokkel());
   } catch (_) {}
+  // 🤝 Delt med de andre (modell-deling.js, 30.11): lagres i SharePoint om litt
+  if (S.modellDelingEndret) S.modellDelingEndret();
 }
 
 export const STD_OPPSETT = {

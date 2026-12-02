@@ -13,6 +13,7 @@
 //
 // Regningen bor i kollisjon-regn.js (ren, testet med kjente kasser).
 import * as THREE from "three";
+import { ikon } from "./state.js";   // egne ikoner i stedet for emoji (02.12)
 import { $, S, EKSTRA_LAG, esc } from "./state.js";
 import { flyTil } from "./scene.js";
 import { t } from "./i18n.js";
@@ -346,10 +347,10 @@ function fyll(body) {
     h += '<div class="koll-chips">' + [["ny", t("Ny"), tl.ny], ["godkjent", t("Godkjent"), tl.godkjent], ["lost", t("Løst"), tl.lost], ["alle", t("Alle"), tilstand.funn.length]]
       .map(([k, n, c]) => '<button data-koll-filter="' + k + '"' + (tilstand.filter === k ? ' class="active"' : "") + '>' + esc(n) + ' ' + c + '</button>').join("") + '</div>';
     const liste = synlige();
-    if (!liste.length) h += '<p class="lag-tom">' + esc(tilstand.filter === "ny" ? t("Ingen nye funn. 👍") : t("Ingen funn her.")) + '</p>';
+    if (!liste.length) h += '<p class="lag-tom">' + esc(tilstand.filter === "ny" ? t("Ingen nye funn.") : t("Ingen funn her.")) + '</p>';
     h += liste.slice(0, MAKS_I_LISTA).map((f, i) => '<button class="koll-funn' + (i === tilstand.nr ? " aktiv" : "") + '" data-koll-nr="' + i + '">' +
       '<span class="koll-ft"><b>' + esc(tittel(f)) + '</b><i class="koll-st ' + f.status + '">' + esc(t(STATUS_TEKST[f.status])) + '</i></span>' +
-      '<span class="koll-fu">' + esc(undertekst(f)) + (f.kommentar ? ' · «' + esc(f.kommentar) + '»' : "") + (f.markering ? ' · 📍' : "") + '</span></button>').join("");
+      '<span class="koll-fu">' + esc(undertekst(f)) + (f.kommentar ? ' · «' + esc(f.kommentar) + '»' : "") + (f.markering ? ' · ' + ikon("markering") : "") + '</span></button>').join("");
     if (liste.length > MAKS_I_LISTA) h += '<p class="lag-merk">' + esc(t("… og {0} til (se Excel)", liste.length - MAKS_I_LISTA)) + '</p>';
     h += '<div class="lag-knapper"><button id="kollBcf"' + (liste.length ? "" : " disabled") + '>' + esc(t("BCF")) + '</button><button id="kollXlsx"' + (liste.length ? "" : " disabled") + '>' + esc(t("Excel")) + '</button></div>';
   }

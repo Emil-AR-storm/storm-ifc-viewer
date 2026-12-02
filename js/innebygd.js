@@ -699,14 +699,14 @@ async function autoGz(item, meta) {
     const rå = S.lastBuffer;
     const pakket = await L.gzip(rå);
     if (!pakket) return;
-    console.info("⚡ gzip " + item.name + ": " + LR.mb(rå.byteLength) + " → " + LR.mb(pakket.byteLength) +
+    console.info("gzip " + item.name + ": " + LR.mb(rå.byteLength) + " → " + LR.mb(pakket.byteLength) +
       " (" + Math.round(pakket.byteLength / rå.byteLength * 100) + " %)");
     if (!LR.verdtGz(rå.byteLength, pakket.byteLength)) return;
     const { spLastOppVed } = await import("./sharepoint.js");
     const r = await spLastOppVed(meta, LR.gzNavn(item.name), pakket, "application/gzip");
-    if (r.ok) console.info("⚡ Komprimert kopi lagret: " + LR.gzNavn(item.name));
-    else console.warn("⚡ Komprimert kopi ble ikke lagret (" + r.grunn + ")");
-  } catch (err) { console.warn("⚡ Komprimert kopi feilet:", err && err.message); }
+    if (r.ok) console.info("Komprimert kopi lagret: " + LR.gzNavn(item.name));
+    else console.warn("Komprimert kopi ble ikke lagret (" + r.grunn + ")");
+  } catch (err) { console.warn("Komprimert kopi feilet:", err && err.message); }
 }
 
 S.etterSpModell = (item, meta) => { autoForside(item, meta); autoGz(item, meta); };

@@ -12,6 +12,7 @@
 //     (fletting med start-verdiene, som ellers).
 //   · Kan ikke lage, flytte eller slette markeringer eller sjekklister.
 import { $, esc } from "./state.js";
+import { ikon } from "./state.js";   // egne ikoner i stedet for emoji (02.12)
 import { t } from "./i18n.js";
 import { varsel } from "./varsel.js";
 import { apneRom } from "./rom.js";
@@ -98,7 +99,7 @@ async function sikreNavn(prosjekt, tving) {
   return new Promise((svar) => {
     const bak = document.createElement("div");
     bak.className = "bp-sj-bak bp-sj-navnbak";
-    bak.innerHTML = '<div class="bp-sj-ark" role="dialog" aria-modal="true"><div class="bp-sj-hode"><h3>👷 ' + esc(t("Hvem fyller ut?")) + '</h3><button type="button" class="bp-sj-x">✕</button></div>' +
+    bak.innerHTML = '<div class="bp-sj-ark" role="dialog" aria-modal="true"><div class="bp-sj-hode"><h3>' + ikon("person") + ' ' + esc(t("Hvem fyller ut?")) + '</h3><button type="button" class="bp-sj-x">✕</button></div>' +
       '<p class="bp-sj-hjelp">' + esc(t("Velg navnet ditt. Det står som «utført av» på svarene dine.")) + "</p>" +
       '<div class="bp-sj-navnliste">' + navn.map(n => '<button type="button" class="bp-sj-navn">' + esc(n) + "</button>").join("") + "</div>" +
       '<div class="bp-sj-annet"><input type="text" maxlength="80" placeholder="' + esc(t("Annet navn")) + '"><button type="button" class="primary">' + esc(t("Bruk")) + "</button></div></div>";
@@ -275,7 +276,7 @@ async function fullfor() {
   try {
     const r = await K().fullfor({ prosjekt: P.prosjekt, sid: P.sj.sid, navn: P.navn, enhet: enhetId(), signatur: sig });
     const j = r.j || {};
-    if (r.status === 200) { varsel("✅ " + t("Sjekklista er fullført.")); try { P.rom && P.rom.lukk(); } catch (_) {} P.rom = null; return hent(); }
+    if (r.status === 200) { varsel(t("Sjekklista er fullført.")); try { P.rom && P.rom.lukk(); } catch (_) {} P.rom = null; return hent(); }
     if (j.mangler && j.mangler.punkter && j.mangler.punkter.length) varsel(t("Svar på alle obligatoriske punkter først:") + " " + j.mangler.punkter.join(", "));
     else varsel(t(j.feil || "Fikk ikke fullført – prøv igjen."));
     hent();
@@ -285,7 +286,7 @@ function signatur(navn) {
   return new Promise((svar) => {
     const bak = document.createElement("div");
     bak.className = "bp-sj-bak";
-    bak.innerHTML = '<div class="bp-sj-ark"><div class="bp-sj-hode"><h3>✍ ' + esc(t("Signer")) + '</h3><button type="button" class="bp-sj-x">✕</button></div>' +
+    bak.innerHTML = '<div class="bp-sj-ark"><div class="bp-sj-hode"><h3>' + ikon("signatur") + ' ' + esc(t("Signer")) + '</h3><button type="button" class="bp-sj-x">✕</button></div>' +
       '<p class="bp-sj-hjelp">' + esc(navn) + " · " + esc(t("fra byggeplassen")) + '</p><canvas class="bp-sj-sig" width="600" height="220"></canvas>' +
       '<div class="bp-sj-knapper"><button type="button" class="bp-sj-tom">' + esc(t("Tøm")) + '</button><button type="button" class="primary bp-sj-ok">' + esc(t("Signer og fullfør")) + "</button></div></div>";
     document.body.appendChild(bak);
@@ -315,7 +316,7 @@ function innhold(html) { const el = document.querySelector("#bpSjPanel .bp-sj-in
 function tegnMeg() {
   const el = document.querySelector("#bpSjPanel .bp-sj-meg");
   if (!el || !P) return;
-  el.innerHTML = (P.K ? "👤 " : "👷 ") + esc(t("Du fyller ut som")) + " <b>" + esc(P.navn) + "</b>" + (P.K ? "" : ' <button type="button" class="bp-sj-lenke">' + esc(t("Ikke meg")) + "</button>") +
+  el.innerHTML = ikon("person") + " " + esc(t("Du fyller ut som")) + " <b>" + esc(P.navn) + "</b>" + (P.K ? "" : ' <button type="button" class="bp-sj-lenke">' + esc(t("Ikke meg")) + "</button>") +
     (P.ekstra ? P.ekstra.html : "");
   if (P.ekstra && P.ekstra.koble) P.ekstra.koble(el);
   if (P.K) return;
@@ -326,8 +327,8 @@ function tegnLive() {
   if (!el || !P) return;
   const T = P.romT;
   if (P.sj && P.sj.laast) { el.textContent = ""; return; }
-  if (T && T.status === "live") el.innerHTML = "🟢 " + esc(t("Live – kontoret ser svarene med en gang")) + (T.andre && T.andre.length ? " · " + esc(t("Også inne:")) + " " + T.andre.map(d => esc(d.navn)).join(", ") : "");
-  else el.textContent = "⚪ " + t("Live er av – lista hentes hvert 30. sekund");
+  if (T && T.status === "live") el.innerHTML = '<span class="bp-sj-livepunkt pa"></span>' + esc(t("Live – kontoret ser svarene med en gang")) + (T.andre && T.andre.length ? " · " + esc(t("Også inne:")) + " " + T.andre.map(d => esc(d.navn)).join(", ") : "");
+  else el.innerHTML = '<span class="bp-sj-livepunkt"></span>' + esc(t("Live er av – lista hentes hvert 30. sekund"));
 }
 function tegnLaaser() {
   const panel = $("bpSjPanel");
@@ -338,7 +339,7 @@ function tegnLaaser() {
     el.classList.toggle("bp-sj-laast", !!x);
     if (x) el.setAttribute("inert", ""); else el.removeAttribute("inert");
     const merke = el.querySelector(".bp-sj-laasmerke");
-    if (merke) merke.textContent = x ? "🔒 " + x.navn + " " + t("skriver her nå") : "";
+    if (merke) merke.innerHTML = x ? ikon("laas") + " " + esc(x.navn + " " + t("skriver her nå")) : "";
   });
 }
 function punktHtml(p, s, laast) {
@@ -357,11 +358,11 @@ function punktHtml(p, s, laast) {
   }
   const bilder = (s && s.bilder) || [];
   const bildeHtml = (p.bilder || bilder.length) ? '<div class="bp-sj-bilder">' + bilder.map(b => { const u = K().miniatyr(P.prosjekt, P.sj.sid, b); return '<img loading="lazy" alt="" data-bid="' + esc(b.id) + '"' + (typeof u === "string" ? ' src="' + esc(u) + '"' : "") + ">"; }).join("") +
-    (p.bilder && !laast ? '<label class="bp-sj-foto">📷 ' + esc(P.venter.has(p.id) ? t("Sender …") : t("Ta bilde")) + '<input type="file" accept="image/*" capture="environment" hidden></label>' : "") + "</div>" : "";
+    (p.bilder && !laast ? '<label class="bp-sj-foto">' + ikon("kamera") + ' ' + esc(P.venter.has(p.id) ? t("Sender …") : t("Ta bilde")) + '<input type="file" accept="image/*" capture="environment" hidden></label>' : "") + "</div>" : "";
   const komm = s && s.kommentar;
   const kommHtml = p.kanFylles && p.type !== "info" ? (P.apneKomm.has(p.id) || komm ? '<textarea rows="2" class="bp-sj-komm" placeholder="' + esc(t("Kommentar")) + '"' + (laast ? " disabled" : "") + ">" + esc(komm || "") + "</textarea>"
-    : (laast ? "" : '<button type="button" class="bp-sj-lenke bp-sj-kommknapp">💬 ' + esc(t("Kommentar")) + "</button>")) : "";
-  const hvem = s && s.utfortAvNavn ? '<div class="bp-sj-hvem">' + esc(t("Utført av")) + " " + esc(s.utfortAvNavn) + (s.utfortFra === "byggeplass" ? " · " + esc(t("fra byggeplassen")) : "") + (s.utfortTid ? " · " + esc(kl(s.utfortTid)) : "") + (s.venter ? " · ⏳ " + esc(t("venter på nett")) : "") + "</div>" : "";
+    : (laast ? "" : '<button type="button" class="bp-sj-lenke bp-sj-kommknapp">' + ikon("svar") + ' ' + esc(t("Kommentar")) + "</button>")) : "";
+  const hvem = s && s.utfortAvNavn ? '<div class="bp-sj-hvem">' + esc(t("Utført av")) + " " + esc(s.utfortAvNavn) + (s.utfortFra === "byggeplass" ? " · " + esc(t("fra byggeplassen")) : "") + (s.utfortTid ? " · " + esc(kl(s.utfortTid)) : "") + (s.venter ? " · " + esc(t("venter på nett")) : "") + "</div>" : "";
   return '<div class="bp-sj-p" data-pid="' + esc(p.id) + '"><b>' + esc((p.nr ? p.nr + ". " : "") + p.tekst) + (p.obligatorisk ? "" : ' <span class="bp-sj-valgfri">(' + esc(t("valgfritt")) + ")</span>") + "</b>" +
     (p.hjelpetekst ? '<div class="bp-sj-hjelp">' + esc(p.hjelpetekst) + "</div>" : "") + felt + bildeHtml + kommHtml + hvem + '<div class="bp-sj-laasmerke"></div></div>';
 }
@@ -377,7 +378,7 @@ function tegn() {
   const fokus = document.activeElement && panel.contains(document.activeElement) && document.activeElement.closest("[data-pid]");
   if (fokus && /TEXTAREA|INPUT/.test(document.activeElement.tagName)) { tegnLaaser(); return; }   // ikke tegn over det du skriver
   let html = "";
-  if (laast) html += '<p class="bp-sj-ferdig">✅ ' + esc(t("Sjekklista er fullført")) + (sj.fullfortAvNavn ? " – " + esc(sj.fullfortAvNavn) + (sj.fullfortFra === "byggeplass" ? " (" + esc(t("fra byggeplassen")) + ")" : "") : "") + "</p>";
+  if (laast) html += '<p class="bp-sj-ferdig">' + ikon("hake") + ' ' + esc(t("Sjekklista er fullført")) + (sj.fullfortAvNavn ? " – " + esc(sj.fullfortAvNavn) + (sj.fullfortFra === "byggeplass" ? " (" + esc(t("fra byggeplassen")) + ")" : "") : "") + "</p>";
   for (const side of sj.sider) {
     const pk = sj.punkter.filter(p => p.side === side.id && synlig(p, sj.punkter, sj.svar));
     if (!pk.length) continue;
@@ -456,6 +457,8 @@ html[data-tema="mork"] .bp-sj-panel,html[data-tema="mork"] .bp-sj-bak .bp-sj-ark
 .bp-sj-laast{opacity:.55}.bp-sj-laasmerke{font-size:12px;color:#d98a00}
 .bp-sj-ferdig{background:var(--sj-ok-bg);color:var(--sj-ok-tx);border-radius:8px;padding:8px 10px}
 .bp-sj-feil{color:#e5484d}.bp-sj-valgfri{font-weight:400;color:var(--sj-svak);font-size:12px}
+.bp-sj-livepunkt{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:var(--sj-svak)}.bp-sj-livepunkt.pa{background:#2e9b4f}
+.bp-sj-panel .ikon,.bp-sj-bak .ikon,.bp-sj-knapp .ikon{width:1.05em;height:1.05em;vertical-align:-.15em}
 .bp-sj-prikk{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px}
 .bp-sj-bak{position:fixed;inset:0;z-index:70;background:#0008;display:flex;align-items:flex-end;justify-content:center}
 .bp-sj-bak .bp-sj-ark{background:var(--sj-bg);color:var(--sj-tx);width:100%;max-width:560px;max-height:86vh;overflow:auto;border-radius:16px 16px 0 0;padding:14px;font:15px system-ui,sans-serif;box-sizing:border-box}

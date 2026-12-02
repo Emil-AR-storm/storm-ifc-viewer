@@ -5,6 +5,7 @@
 // vises i feltet mens det skrives. Uten Worker eller nett: «Live er av –
 // endringene flettes når du lagrer». Brukes av dagsrapport.js og markers.js.
 import { esc } from "./state.js";
+import { ikon } from "./state.js";   // egne ikoner i stedet for emoji (02.12)
 import { t } from "./i18n.js";
 import { ogsaaInne } from "./rom.js";
 
@@ -15,7 +16,7 @@ export function stripeHtml(ts) {
   if (ts.status !== "live") return "";
   const andre = ogsaaInne(ts.deltakere, ts.meg, t("og"));
   if (!andre) return "";
-  return '<div class="rom-inne">👥 <span><b>' + esc(t("Også inne:")) + "</b> " + esc(andre) + '</span><span class="rom-live">● ' + esc(t("Live")) + "</span></div>";
+  return '<div class="rom-inne">' + ikon("brukere") + ' <span><b>' + esc(t("Også inne:")) + "</b> " + esc(andre) + '</span><span class="rom-live">● ' + esc(t("Live")) + "</span></div>";
 }
 
 // Sett eller oppdater stripen etter `etter` (eller først i `inni`)
@@ -35,7 +36,7 @@ export function laasBoks(boks, laas, merkeI, utkast, verdi) {
   if (!boks || !laas) return;
   boks.classList.add("rom-laast");
   boks.querySelectorAll("input, textarea, select, button").forEach(x => { x.disabled = true; });
-  const merke = '<span class="rom-laas">🔒 ' + esc(t("{0} skriver her", laas.navn || t("En annen"))) + "</span>";
+  const merke = '<span class="rom-laas">' + ikon("laas") + ' ' + esc(t("{0} skriver her", laas.navn || t("En annen"))) + "</span>";
   const sted = merkeI || boks;
   const gml = sted.querySelector(".rom-laas");
   if (gml) gml.outerHTML = merke; else sted.insertAdjacentHTML("beforeend", merke);

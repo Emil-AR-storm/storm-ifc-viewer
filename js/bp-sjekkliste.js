@@ -15,6 +15,7 @@
 //    📍 = fly til markeringen i modellen.
 // A: trykk på en sjekkliste-markering i modellen → arket glir opp over modellen.
 import * as THREE from "three";
+import { ikon } from "./state.js";   // egne ikoner i stedet for emoji (02.12)
 import { $, S, esc } from "./state.js";
 import { t } from "./i18n.js";
 import { scene, camera, flyTil as flyTilScene } from "./scene.js";
@@ -43,14 +44,16 @@ let liste = [], prosjekt = "", aktiv = false, kontor = null;   // kontor: { apne
 const teksturer = new Map();
 
 function tekstur(farge, ferdig) {
-  const k = farge + (ferdig ? "✓" : "☑");
+  const k = farge + (ferdig ? "f" : "a");
   if (teksturer.has(k)) return teksturer.get(k);
-  const c = document.createElement("canvas"); c.width = c.height = 64;
-  const x = c.getContext("2d");
+  const c = document.createElement("canvas"); c.width = c.height = 128;   // dobbel oppløsning: skarpere, mindre flimmer
+  const x = c.getContext("2d"); x.scale(2, 2);
   x.fillStyle = "#fff"; x.beginPath(); x.arc(32, 32, 30, 0, Math.PI * 2); x.fill();
   x.fillStyle = farge; x.beginPath(); x.arc(32, 32, 26, 0, Math.PI * 2); x.fill();
-  x.fillStyle = "#fff"; x.font = "bold 30px system-ui,sans-serif"; x.textAlign = "center"; x.textBaseline = "middle";
-  x.fillText(ferdig ? "✓" : "☑", 32, 34);
+  // Eget symbol (ikke emoji): en avkrysningsrute, eller bare haken når lista er fullført
+  x.strokeStyle = "#fff"; x.lineWidth = 4; x.lineCap = "round"; x.lineJoin = "round";
+  if (!ferdig) { x.beginPath(); x.roundRect ? x.roundRect(19, 19, 26, 26, 5) : x.rect(19, 19, 26, 26); x.stroke(); }
+  x.beginPath(); x.moveTo(24, 33); x.lineTo(30, 39); x.lineTo(41, 26); x.stroke();
   const tx = new THREE.CanvasTexture(c);
   teksturer.set(k, tx);
   return tx;
@@ -61,16 +64,20 @@ function skaler(sprite, cam) {
   const d = cam.position.distanceTo(sprite.position);
   const s = 2 * d * Math.tan((cam.fov * Math.PI / 180) / 2) * PX / Math.max(1, innerHeight);
   sprite.scale.set(s, s, 1);
+  // Blinking (Emil 02.12): størrelsen må gjelde i SAMME bilde – ellers tegnes nåla
+  // med forrige bildes størrelse og hopper når man zoomer fort
+  sprite.updateMatrixWorld(true);
 }
 function tegn() {
   for (const c of [...gruppe.children]) { gruppe.remove(c); if (c.material) c.material.dispose(); }
   for (const m of liste) {
     const ferdig = m.status === "Fullført" || m.status === "Lukket";
-    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tekstur(fargeFor(m), ferdig), depthTest: false }));
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tekstur(fargeFor(m), ferdig), depthTest: false, depthWrite: false }));
     sp.position.set(m.x, m.y, m.z);
     sp.renderOrder = 999;
     sp.userData.sid = m.sid;
     sp.onBeforeRender = (r, sc, cam) => skaler(sp, cam);
+    sp.frustumCulled = false;   // ellers kan den bli «skåret bort» et bilde med gammel størrelse → blink
     gruppe.add(sp);
   }
   if (!gruppe.parent) scene.add(gruppe);
@@ -119,7 +126,7 @@ function oppdaterKnapp() {
     topp.appendChild(b);
   }
   const apne = liste.filter(m => m.status !== "Fullført" && m.status !== "Lukket").length;
-  b.innerHTML = "☑ <span>" + esc(t("Sjekklister")) + "</span>" + (apne ? ' <b class="bp-sj-tall">' + apne + "</b>" : "") + (feil ? " ⚠" : "");
+  b.innerHTML = ikon("sjekkliste") + " <span>" + esc(t("Sjekklister")) + "</span>" + (apne ? ' <b class="bp-sj-tall">' + apne + "</b>" : "") + (feil ? " " + ikon("advarsel") : "");
   b.title = t("Sjekklister i modellen");
 }
 export async function visListe() {
@@ -127,19 +134,19 @@ export async function visListe() {
   try { (await import("./bp-sjekkliste-panel.js")).stil(); } catch (_) {}
   const bak = document.createElement("div");
   bak.id = "bpSjListe"; bak.className = "bp-sj-bak";
-  bak.innerHTML = '<div class="bp-sj-ark" role="dialog" aria-modal="true"><div class="bp-sj-hode"><h3>☑ ' + esc(t("Sjekklister i modellen")) +
+  bak.innerHTML = '<div class="bp-sj-ark" role="dialog" aria-modal="true"><div class="bp-sj-hode"><h3>' + ikon("sjekkliste") + ' ' + esc(t("Sjekklister i modellen")) +
     '</h3><button type="button" class="bp-sj-x" aria-label="' + esc(t("Lukk")) + '">✕</button></div>' +
-    '<p class="bp-sj-hjelp">' + esc(t("Trykk for å fylle ut · 📍 viser i modellen")) + '</p><div class="bp-sj-rader"><p class="bp-sj-hjelp">' + esc(t("Henter …")) + "</p></div>" +
+    '<p class="bp-sj-hjelp">' + esc(t("Trykk for å fylle ut · nålen til høyre viser den i modellen")) + '</p><div class="bp-sj-rader"><p class="bp-sj-hjelp">' + esc(t("Henter …")) + "</p></div>" +
     '<p class="bp-sj-hjelp">' + esc(t("Grå = ikke påbegynt · gul = pågår · grønn = fullført · rød = avvik")) + "</p></div>";
   document.body.appendChild(bak);
   bak.addEventListener("click", (e) => { if (e.target === bak || e.target.closest(".bp-sj-x")) lukkListe(); });
   await hent();
   const rader = bak.querySelector(".bp-sj-rader");
   if (!rader) return;
-  if (!liste.length) { rader.innerHTML = feil ? '<p class="bp-sj-feil">⚠ ' + esc(t("Fikk ikke hentet sjekklistene:")) + " " + esc(feil) + "</p>" : '<p class="bp-sj-hjelp">' + esc(t("Ingen sjekklister er satt ut i modellen ennå.")) + "</p>"; return; }
+  if (!liste.length) { rader.innerHTML = feil ? '<p class="bp-sj-feil">' + ikon("advarsel") + ' ' + esc(t("Fikk ikke hentet sjekklistene:")) + " " + esc(feil) + "</p>" : '<p class="bp-sj-hjelp">' + esc(t("Ingen sjekklister er satt ut i modellen ennå.")) + "</p>"; return; }
   rader.innerHTML = liste.map(m => '<div class="bp-sj-rad" data-sid="' + esc(m.sid) + '"><span class="bp-sj-prikk" style="background:' + fargeFor(m) + '"></span>' +
     '<button type="button" class="bp-sj-apne"><b>' + esc(m.tittel || m.sid) + '</b><span>' + esc(statusTekst(m)) + "</span></button>" +
-    '<button type="button" class="bp-sj-vis" aria-label="' + esc(t("Vis i modellen")) + '">📍</button></div>').join("");
+    '<button type="button" class="bp-sj-vis" aria-label="' + esc(t("Vis i modellen")) + '">' + ikon("markering") + '</button></div>').join("");
   rader.querySelectorAll(".bp-sj-rad").forEach(el => {
     const m = liste.find(x => x.sid === el.dataset.sid);
     el.querySelector(".bp-sj-apne").addEventListener("click", () => { lukkListe(); apne(m); });

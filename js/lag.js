@@ -496,7 +496,7 @@ export async function lagreLagISharePoint(lag) {
 }
 function statusHtml(lag) {
   const grå = (tx) => '<div class="lag-status">' + esc(tx) + '</div>';
-  const rød = (tx, knapp, data) => '<div class="lag-ulagret" data-ulagret="' + lag.id + '">⚠ ' + esc(tx) +
+  const rød = (tx, knapp, data) => '<div class="lag-ulagret" data-ulagret="' + lag.id + '">' + ikon("advarsel") + ' ' + esc(tx) +
     (knapp ? ' <button data-' + data + '="' + lag.id + '">' + esc(knapp) + '</button>' : "") + '</div>';
   if (lag.fraLager) return grå(t("Hentet ferdig fra SharePoint (Lag)"));
   if (lag.lagret) return grå(t("Lagret i SharePoint (Lag) — åpnes raskt neste gang"));
@@ -727,7 +727,7 @@ function gruppeHtml() {
   if (!S.fileName) return "";
   const lbl = '<div class="lag-lbl">' + esc(t("MODELLGRUPPE")) + '<span>' + esc(t("SharePoint · Modellgrupper")) + '</span></div>';
   if (!spPaalogget()) return '<div class="lag-grp">' + lbl +
-    '<div class="lag-ulagret">⚠ ' + esc(t("Logg inn på SharePoint for å lagre og åpne modellgrupper.")) + ' <button data-lag-logginn="0">' + esc(t("Logg inn")) + '</button></div></div>';
+    '<div class="lag-ulagret">' + ikon("advarsel") + ' ' + esc(t("Logg inn på SharePoint for å lagre og åpne modellgrupper.")) + ' <button data-lag-logginn="0">' + esc(t("Logg inn")) + '</button></div></div>';
   const { her, andre } = R.sorterGrupper(tilstand.grupper || [], S.fileName);
   const opt = (g, medHoved) => '<option value="' + esc(g.id) + '"' + (g.id === tilstand.grValgt ? " selected" : "") + '>' + esc(g.navn + (medHoved ? " — " + g.hoved.navn : "")) + '</option>';
   const tom = tilstand.grStatus === "henter" ? t("Henter grupper …") : tilstand.grStatus || (her.length + andre.length ? t("Velg gruppe …") : t("Ingen grupper ennå"));

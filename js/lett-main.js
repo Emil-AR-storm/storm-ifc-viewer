@@ -324,7 +324,7 @@ window.åpneFraUrl = åpneFraUrl;   // trinn 3 kaller denne
     const b = document.createElement("button");
     b.id = "diagKnapp";
     b.className = "btn diag-knapp";
-    b.textContent = "🩺 " + t("Vis feilinfo");
+    b.textContent = t("Vis feilinfo");
     b.onclick = () => visDiagnose(feil, "kode");
     feilEl.insertAdjacentElement("afterend", b);
   }

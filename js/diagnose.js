@@ -18,6 +18,7 @@
 // Ren modul uten avhengighet til 3D-motoren: den skal virke også når det er
 // nettopp WebGL som ikke vil. Importeres FØRST i lett-main.js.
 import { t } from "./i18n.js";
+import { ikon } from "./state.js";   // egne ikoner i stedet for emoji (02.12)
 
 const NOKKEL = "storm-diag";
 const KRAESJ_VINDU = 15 * 60 * 1000;   // eldre enn 15 min = gammel historie, ikke vis
@@ -155,7 +156,7 @@ export async function visDiagnose(feil, steg, innledning) {
   boks.setAttribute("role", "dialog");
   boks.innerHTML =
     '<div class="diag-kort">' +
-      '<h3>🩺 ' + t("Feilinfo") + '</h3>' +
+      '<h3>' + ikon("hjelp") + ' ' + t("Feilinfo") + '</h3>' +
       (innledning ? '<p class="diag-inn"></p>' : "") +
       '<p class="diag-hjelp">' + t("Ta et skjermbilde av denne boksen og send det til den som ga deg koden.") + '</p>' +
       '<pre class="diag-tekst"></pre>' +

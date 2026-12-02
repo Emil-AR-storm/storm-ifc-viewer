@@ -16,6 +16,7 @@
 //   · 📊 runde 10b: «Ferdigmeld» — basen melder det som er montert
 //     (ferdig-lett.js), og det som er ferdig vises grønt mens panelet er åpent.
 import { $, S, apnePanel, esc, på, tomPanelHtml } from "./state.js";
+import { ikon } from "./state.js";   // egne ikoner i stedet for emoji (02.12)
 import { t, tn } from "./i18n.js";
 import { sortert, synlige, tellingPerSlag, trinnTid, vaskEtappeListe, vaskKilder } from "./framdrift-regn.js";
 import { ferdigHtml, koblFerdig } from "./ferdig-lett.js";
@@ -76,8 +77,8 @@ export function tegnPanel() {
   const liste = sortert(S.framdrift);
   const status = ferdigHtml();
   if (fane === "status" && !status) fane = "trinn";
-  const knapp = (id, tekst) => '<button class="fp-lett-fane' + (fane === id ? " aktiv" : "") + '" data-fane="' + id + '">' + esc(tekst) + "</button>";
-  let html = '<div class="fp-lett-faner">' + (status ? knapp("status", "📊 " + t("Status")) : "") + knapp("trinn", "📅 " + t("Trinn")) + knapp("vis", "⚙ " + t("Vis")) + "</div>";
+  const knapp = (id, tekst, ik) => '<button class="fp-lett-fane' + (fane === id ? " aktiv" : "") + '" data-fane="' + id + '">' + (ik ? ikon(ik) + " " : "") + esc(tekst) + "</button>";
+  let html = '<div class="fp-lett-faner">' + (status ? knapp("status", t("Status"), "diagram") : "") + knapp("trinn", t("Trinn"), "kalender") + knapp("vis", t("Vis"), "innstillinger") + "</div>";
   if (fane === "status") {
     const n = trinnNa(liste, iDagIso());
     if (n) html += '<p class="set-hjelp fp-trinn-na">' + esc(n.naa ? t("Trinn nå:") : t("Neste trinn:")) + " <b>" + n.e.nr + " · " + esc(n.e.navn) + "</b> (" + esc(datoTekst(n.e)) + ")</p>";
@@ -96,7 +97,7 @@ export function tegnPanel() {
     if (liste.length) html += '<label class="set-hjelp fp-vis"><input type="checkbox" id="fpVis"' + (S.framdriftVis !== false ? " checked" : "") + "> " +
       esc(t("Vis framdriften i modellen — dra glideren nederst")) + "</label>";
     // 🌦 Sier fra hvorfor været mangler, i stedet for at det bare ikke vises
-    if (S.vaerStatus && S.vaerStatus()) html += '<p class="hint fp-vaer-status">🌦 ' + esc(S.vaerStatus()) + "</p>";
+    if (S.vaerStatus && S.vaerStatus()) html += '<p class="hint fp-vaer-status">' + ikon("vaer") + ' ' + esc(S.vaerStatus()) + "</p>";
     html += '<details class="set-hjelp fp-hjelp" open><summary>' + esc(t("Slik bruker du framdriftsplanen")) + "</summary>" +
       esc(t("Planen er laget på kontoret. Dra glideren nederst for å se hva som er bygget når — trykk på et trinn for å gå dit det er ferdig.")) + "</details>";
   }

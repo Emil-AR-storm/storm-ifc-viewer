@@ -213,7 +213,7 @@ export const KORT = [
   {
     hvor: "kontor", ikonNavn: "stope",
     tittel: "Sjekkliste før støp per etappe",
-    tekst: "Hver etappe i Støpeplan har en sjekkliste «Før støp». Trykk «Start sjekkliste» på etappekortet, og huk av punktene etter hvert — det står hvem som huket av og når. Når alt er huket av, signerer du med fingeren eller musa (samme signaturboks som Dagsrapport). Først da kan etappen settes «Klar til støp». Tas et punkt av etterpå, faller signaturen og «klar» bort. PDF-knappen gir sjekklista med signatur. Punktene er forslag: vil dere ha egne, legg malen for-stop.json i SharePoint-mappa Sjekklister og endre den der. På byggeplass-siden kan basen huke av, ta bilde av punktet og signere med fingeren på telefonen. Det kommer inn her (med 📱 og 📷) når du trykker Storm-Byggeplass, og Teams får beskjed når lista er ferdig huket av og når den er signert."
+    tekst: "Hver etappe i Støpeplan har en sjekkliste «Før støp». Trykk «Start sjekkliste» på etappekortet, og huk av punktene etter hvert — det står hvem som huket av og når. Når alt er huket av, signerer du med fingeren eller musa (samme signaturboks som Dagsrapport). Først da kan etappen settes «Klar til støp». Tas et punkt av etterpå, faller signaturen og «klar» bort. PDF-knappen gir sjekklista med signatur. Punktene er forslag: vil dere ha egne, legg malen for-stop.json i SharePoint-mappa Sjekklister og endre den der. På byggeplass-siden kan basen huke av, ta bilde av punktet og signere med fingeren på telefonen. Det kommer inn her (merket «byggeplassen», med bilde) når du trykker Storm-Byggeplass, og Teams får beskjed når lista er ferdig huket av og når den er signert."
   },
   {
     hvor: "kontor", ikonNavn: "kran",
@@ -328,7 +328,7 @@ export const KORT = [
   {
     hvor: "bygg", ikonNavn: "framdrift",
     tittel: "Ferdigmelding på byggeplassen",
-    tekst: "Har prosjektlederen laget en framdriftsplan, står «Ferdig i planen» øverst i Framdriftsplan-panelet. Trykk ✅ Ferdigmeld, trykk på det som er montert — elementer, SW-elementer og takplater blir blå (trykk igjen for å ta det ut) — og trykk Lagre. Det sendes til prosjektlederen; uten nett ligger det på telefonen og sendes når du har dekning. Det som er ferdig fra før, er grønt mens panelet er åpent. Ikke ferdig virker på samme måte og tar det tilbake."
+    tekst: "Har prosjektlederen laget en framdriftsplan, står «Ferdig i planen» øverst i Framdriftsplan-panelet. Trykk Ferdigmeld, trykk på det som er montert — elementer, SW-elementer og takplater blir blå (trykk igjen for å ta det ut) — og trykk Lagre. Det sendes til prosjektlederen; uten nett ligger det på telefonen og sendes når du har dekning. Det som er ferdig fra før, er grønt mens panelet er åpent. Ikke ferdig virker på samme måte og tar det tilbake."
   },
   {
     hvor: "bygg", ikonNavn: "framdrift",
@@ -338,12 +338,12 @@ export const KORT = [
   {
     hvor: "kontor", ikonNavn: "framdrift",
     tittel: "Framdriftsrapport: hvor langt har vi kommet?",
-    tekst: "Fanen 📊 Rapport i Framdriftsplan viser hvor mye som er ferdig — totalt og per elementtype. Trykk ✅ Ferdigmeld, trykk på det som er ferdig i modellen (shift + dra for mange) og trykk Ferdig. Ikke ferdig virker på samme måte og tar det tilbake. Den hvite streken på hver linje er der planen sier dere skal være i dag, regnet jevnt over hvert trinn fra Fra- til Til-dato. Farge: grønn i rute, gul litt bak, rød forsinket. Modellen farges likt: grønn ferdig, gul pågår, rød skulle vært ferdig, grå ikke startet. To nedlastinger: Intern (plan mot faktisk, trinn, forsinkede og hvert objekt i Excel) til dere selv, og Status (bare % ferdig per elementtype) til byggherre og andre mottakere. Telles i antall objekter, arbeidsdager er mandag–fredag."
+    tekst: "Fanen Rapport i Framdriftsplan viser hvor mye som er ferdig — totalt og per elementtype. Trykk Ferdigmeld, trykk på det som er ferdig i modellen (shift + dra for mange) og trykk Ferdig. Ikke ferdig virker på samme måte og tar det tilbake. Den hvite streken på hver linje er der planen sier dere skal være i dag, regnet jevnt over hvert trinn fra Fra- til Til-dato. Farge: grønn i rute, gul litt bak, rød forsinket. Modellen farges likt: grønn ferdig, gul pågår, rød skulle vært ferdig, grå ikke startet. To nedlastinger: Intern (plan mot faktisk, trinn, forsinkede og hvert objekt i Excel) til dere selv, og Status (bare % ferdig per elementtype) til byggherre og andre mottakere. Telles i antall objekter, arbeidsdager er mandag–fredag."
   },
   {
     hvor: "kontor", ikonNavn: "framdrift", ny: NY_VERSJON,
     tittel: "Rapport for ett fag",
-    tekst: "I fanen 📊 Rapport i Framdriftsplan velger du hva rapporten gjelder under Rapport for: Hele bygget, eller ett fag som Stål, Betong, SW-elementer eller Takplater (knappene lages av modellen). ⚙ Egendefinert gir de samme nedtrekkene som i Mengder: objekttype og materiale. Tallene, S-kurven, PDF og Excel gjelder da bare faget, og resten av bygget blir grått i modellen. Fint til en underentreprenør som bare har ansvar for sitt fag. Valget huskes for modellen. Storm Prosjekter får fortsatt framdriften for hele bygget."
+    tekst: "I fanen Rapport i Framdriftsplan velger du hva rapporten gjelder under Rapport for: Hele bygget, eller ett fag som Stål, Betong, SW-elementer eller Takplater (knappene lages av modellen). Egendefinert gir de samme nedtrekkene som i Mengder: objekttype og materiale. Tallene, S-kurven, PDF og Excel gjelder da bare faget, og resten av bygget blir grått i modellen. Fint til en underentreprenør som bare har ansvar for sitt fag. Valget huskes for modellen. Storm Prosjekter får fortsatt framdriften for hele bygget."
   },
   {
     hvor: "kontor", ikonNavn: "framdrift",

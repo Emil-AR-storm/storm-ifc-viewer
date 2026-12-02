@@ -332,7 +332,9 @@ export function skrivInner() {
       localStorage.setItem(innerNokkel(), JSON.stringify(lagretInner));
     else localStorage.removeItem(innerNokkel());   // siste innervegg slettet
   } catch (_) {}
+  if (S.modellDelingEndret) S.modellDelingEndret();   // 🤝 delt (30.11)
 }
+
 
 export function innerData() {
   if (!lagretInner) lagretInner = lesInner() || null;

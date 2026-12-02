@@ -65,6 +65,8 @@ function lagLinje() {
     VERKTOY.map(([id, , ik, tekst]) => '<button type="button" id="' + id + '">' + ikon(ik) + '<span data-i18n>' + tekst + '</span></button>').join("") +
     '<span class="bpe-skille"></span>' +
     '<button type="button" id="bpeMerk" class="bpe-merk" role="switch" aria-checked="false">' + ikon("markeringer") +
+    // ☑ Sjekkliste-ikonet (Emil 02.12): vises når byggeplassen har sjekkliste-markeringer (ansattkoden)
+    '<span id="bpeSjIkon" class="bpe-sj-ikon" style="display:none">' + ikon("sjekkliste") + '</span>' +
     '<span class="bpe-merk-t"><span class="bpe-merk-navn" data-i18n>Markeringer</span><span class="bpe-sw"></span></span>' +
     '<span class="bpe-antall" id="bpeAntall" style="display:none"></span></button>' +
     '</div>';
@@ -174,6 +176,8 @@ export function oppdater() {
   const m = $("bpeMerk");
   if (m) { m.classList.toggle("pa", markeringerPa); m.setAttribute("aria-checked", markeringerPa ? "true" : "false"); }
   const n = antallMarkeringer(), a = $("bpeAntall");
+  const sjI = $("bpeSjIkon");
+  if (sjI) sjI.style.display = (S.sjekklisteAntall && S.sjekklisteAntall() > 0) ? "" : "none";
   if (a) { a.textContent = n > 99 ? "99+" : String(n); a.style.display = n ? "" : "none"; }
   if (m) m.title = t("Markeringer: {0}", n) + " — " + (markeringerPa ? t("vises") : t("skjult"));
   // Linja står ØVERST (Emil 04.11, valg A): nederst dekket den objektinfoen.

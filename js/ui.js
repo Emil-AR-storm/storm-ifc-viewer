@@ -145,7 +145,7 @@ function firmaoppsettHtml() {
 
   // Overskriften bærer tallet, så du ser at noe mangler uten å åpne seksjonen.
   const antMangler = st.lest ? st.mangler.length : 0;
-  const merke = !st.lest ? " ⚠"
+  const merke = !st.lest ? " " + ikon("advarsel")
     : antMangler ? ' <span style="color:var(--warn)">(' + antMangler + ')</span>' : "";
 
   return '<details><summary><h4 style="display:inline">' + t("Firmaoppsett") + merke + '</h4></summary>' +

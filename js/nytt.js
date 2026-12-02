@@ -100,7 +100,7 @@ export function visNytt(post) {
   slor.id = "nyttKort";
   slor.className = "nytt-slor";
   slor.innerHTML = '<div class="nytt-kort" role="dialog" aria-modal="true" aria-labelledby="nyttTittel">' +
-    '<div class="nytt-tittel" id="nyttTittel">✨ ' + esc(t("Nytt i Storm IFC")) + '</div>' +
+    '<div class="nytt-tittel" id="nyttTittel">' + esc(t("Nytt i Storm IFC")) + '</div>' +
     '<div class="nytt-dato">' + esc(t("Oppdatert {0}", post.dato || post.id)) + '</div>' +
     '<ul>' + linjer.map(l => '<li>' + esc(t(l)) + '</li>').join("") + '</ul>' +
     '<div class="nytt-knapper"><button type="button" class="primary" id="nyttOk">' + esc(t("Ok, skjønner")) + '</button></div></div>';

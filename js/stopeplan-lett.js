@@ -17,6 +17,7 @@
 //     endre her — og bare som tillegg via innboksen (/hendelse og /kvitter),
 //     som markeringene. Kontoret fletter det inn (siste tid vinner per punkt).
 import { $, EKSTRA_LAG, S, apnePanel, esc, på, tomPanelHtml } from "./state.js";
+import { ikon } from "./state.js";   // egne ikoner i stedet for emoji (02.12)
 import { t } from "./i18n.js";
 import { iDagISO } from "./frist.js";
 import { CEMFLEX_OMLEGG_M, cemflexPlan, vannLengde, vannSummer, STATUS_TEKST, feltAreal, feltSummer, feltVolum, finnFelt, sortert, statusFor, synlige, vaskEtappeListe } from "./stopeplan-regn.js";
@@ -103,9 +104,9 @@ function sjekkLett(e) {
   const apen = apneSjekk.has(e.id);
   const farge = st.kanKlar ? "var(--ok)" : st.ok ? "var(--warn)" : "var(--danger)";
   let h = '<div class="sj-boks sj-lett" data-sj-etappe="' + esc(e.id) + '">' +
-    '<div class="st-rad sj-topp"><span>📋 ' + esc(t("Sjekkliste før støp")) + "</span>" +
+    '<div class="st-rad sj-topp"><span>' + ikon("sjekkliste") + ' ' + esc(t("Sjekkliste før støp")) + "</span>" +
     (e.sjekk ? '<span class="fdv-pill" style="background:' + farge + ";color:" + (st.ok && !st.kanKlar ? "#111" : "#fff") + '">' + st.ok + "/" + st.totalt + "</span>" : "") +
-    (e.klar ? '<span class="sj-klar">✅ ' + esc(t("Klar til støp")) + "</span>" : "") + "</div>";
+    (e.klar ? '<span class="sj-klar">' + ikon("hake") + ' ' + esc(t("Klar til støp")) + "</span>" : "") + "</div>";
   if (e.sjekk) {
     h += '<div class="sj-bar"><i style="width:' + (st.totalt ? Math.round(st.ok / st.totalt * 100) : 0) + "%;background:" + farge + '"></i></div>' +
       '<div class="st-rad st-knapper"><button class="sj-apne">' + esc(apen ? t("Lukk sjekklista") : t("Åpne sjekklista")) + "</button></div>";
@@ -117,11 +118,11 @@ function sjekkLett(e) {
     h += '<div class="sj-liste">' + e.sjekk.punkter.map(p => {
       const a = e.sjekk.svar[p.id];
       return '<div class="sj-punkt sj-punkt-lett"><label><input type="checkbox" data-sj-punkt="' + esc(p.id) + '"' + (a && a.ok ? " checked" : "") + (laast ? " disabled" : "") + "> <span>" + esc(t(p.tekst)) +
-        (a && a.ok ? "<small>" + esc([a.av, J.kortTid(a.tid), a.bilde ? "📷" : ""].filter(Boolean).join(" · ")) + "</small>" : "") + "</span></label>" +
-        (laast ? "" : '<button class="sj-foto" data-sj-foto="' + esc(p.id) + '" title="' + esc(t("Ta bilde")) + '">📷</button>') + "</div>";
+        (a && a.ok ? "<small>" + esc([a.av, J.kortTid(a.tid), a.bilde ? t("bilde") : ""].filter(Boolean).join(" · ")) + "</small>" : "") + "</span></label>" +
+        (laast ? "" : '<button class="sj-foto" data-sj-foto="' + esc(p.id) + '" title="' + esc(t("Ta bilde")) + '">' + ikon("kamera") + '</button>') + "</div>";
     }).join("") + "</div>" +
-    (e.sjekk.signert ? '<p class="set-hjelp">✍ ' + esc(t("Signert av {0}, {1}", e.sjekk.signert.av, J.kortTid(e.sjekk.signert.tid))) + "</p>" : "") +
-    (!laast && st.ferdig && !st.signert ? '<div class="st-rad st-knapper"><button class="sj-signer primary">✍ ' + esc(t("Signer")) + "</button></div>" : "") +
+    (e.sjekk.signert ? '<p class="set-hjelp">' + ikon("signatur") + ' ' + esc(t("Signert av {0}, {1}", e.sjekk.signert.av, J.kortTid(e.sjekk.signert.tid))) + "</p>" : "") +
+    (!laast && st.ferdig && !st.signert ? '<div class="st-rad st-knapper"><button class="sj-signer primary">' + ikon("signatur") + ' ' + esc(t("Signer")) + "</button></div>" : "") +
     (!st.ferdig ? '<p class="set-hjelp">' + esc(t("Signering blir mulig når alle punktene er huket av.")) + "</p>" : "") +
     '<input type="file" class="sj-fil" accept="image/*" capture="environment" hidden>';
   }

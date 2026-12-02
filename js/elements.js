@@ -215,7 +215,7 @@ export async function showProperties(expressID) {
       '<button id="paMaal">' + ikon("maal") + ' ' + t("Vis mål") + '</button>' +
     '</div>' +
     rows.map(r => r.boks
-      ? `<div class="prop-varsel"><b>⚠ ${esc(r.tittel)}</b><br>${esc(r.tekst)}</div>`
+      ? `<div class="prop-varsel"><b>${ikon("advarsel")} ${esc(r.tittel)}</b><br>${esc(r.tekst)}</div>`
       : r.vHtml   // ferdig escapet i vektRad
       ? `<div class="prop-row"><div class="k">${esc(String(r.k))}</div><div class="v">${r.vHtml}</div></div>`
       : `<div class="prop-row"><div class="k">${esc(String(r[0]))}</div><div class="v">${esc(String(r[1]))}</div></div>`).join("") +
@@ -1166,7 +1166,7 @@ async function showMultiSummary() {
         fmtArea(g.area),
         fmtVol(g.vol)
       ]) + '</div></div>').join("") +
-    (items.length > vist.length ? '<p style="color:var(--muted); font-size:11px; margin-top:6px">' + t("… og {0} til (summene øverst gjelder alle). Endre grensen i ⚙ Innstillinger → Visning.", items.length - vist.length) + '</p>' : "") +
+    (items.length > vist.length ? '<p style="color:var(--muted); font-size:11px; margin-top:6px">' + t("… og {0} til (summene øverst gjelder alle). Endre grensen i Innstillinger → Visning.", items.length - vist.length) + '</p>' : "") +
     '<p style="color:var(--muted); font-size:11px; margin-top:8px">' + t("Shift-klikk legger til/fjerner. Shift + dra lager markeringsboks: mot høyre = kun synlige, mot venstre = alt i boksen. Vanlig klikk nullstiller.") + '</p>';
   if (antElemAlle) $("paHideSel").onclick = () => {
     // ↩ ÉN angre-post for hele trykket. Før fikk bare IFC-delen en post, og
@@ -2050,7 +2050,7 @@ function renderQuantities(full) {
       (g.type ? ' <span style="color:var(--muted);font-size:11px">(' + esc(typeVisning(g.type)) + ')</span>' : "") +
       (g.umulige ? ' <span style="color:var(--danger);font-size:11px" title="' +
         esc(t("Volumet er større enn elementets egen boks. Geometrien er ødelagt – tallet kan ikke brukes.")) +
-        '">⚠ ' + t("{0} med umulig volum", g.umulige) + '</span>' : "") + '</div>' +
+        '">' + ikon("advarsel") + ' ' + t("{0} med umulig volum", g.umulige) + '</span>' : "") + '</div>' +
       '<div class="c">' + tallDeler([
         g.count + t(" stk"),
         g.length.toFixed(dec()) + ' m',
