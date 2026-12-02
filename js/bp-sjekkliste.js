@@ -185,6 +185,9 @@ export async function start(nr) {
   prosjekt = String(nr || "");
   if (!/^\d{5}$/.test(prosjekt)) return;
   aktiv = true;
+  // Bilder fra fotomodus som ikke ble sendt sist (uten nett): send dem nå. Køfila
+  // lastes bare når det faktisk ligger noe i køen.
+  try { if (Number(localStorage.getItem("bp_bildeko_n") || 0) > 0) import("./bp-bildeko.js").then(Q => Q.toem()).catch(() => {}); } catch (_) {}
   await hent();
   if (!aktiv) { oppdaterKnapp(); return; }
   tegn();

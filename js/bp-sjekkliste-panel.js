@@ -18,10 +18,11 @@ import { varsel } from "./varsel.js";
 import { apneRom } from "./rom.js";
 import { enhetId, mittNavn, huskNavn } from "./bp-oppmote.js";
 import { fargeFor, statusTekst } from "./bp-sjekkliste.js";
+import { komprimer, bildeTid } from "./bp-bilde.js";
 
 const KO = "bp_sj_ko";
 const POLL_MS = 30000;
-const BILDE_PX = 1600, BILDE_KVAL = 0.8, SIG_MAKS = 60000;
+const SIG_MAKS = 60000;
 const VALG = {
   ja_nei_ia: [["YES", "Ja"], ["NO", "Nei"], ["NA", "IR"]],
   ok_avvik_ia: [["OK", "OK"], ["DEVIATION", "Avvik"], ["NA", "IR"]]
@@ -47,6 +48,34 @@ export const BYGGEPLASS = {
     fetch: (url, init) => String(url).endsWith("/rom/billett") ? fetch("/bp/rom/billett", { method: "POST", headers: { "content-type": "application/json" }, credentials: "same-origin", body: JSON.stringify({ prosjekt: o.prosjekt, sid: o.sid, navn: o.navn, enhet: o.enhet }) }) : fetch(url, init) } })
 };
 const K = () => (P && P.K) || BYGGEPLASS;
+
+// 📤 Bildekøen på byggeplassen (js/bp-bildeko.js): lastes når panelet åpnes på
+// byggeplassen. Hvert bilde går gjennom køen, så det virker likt med og uten nett.
+let Q = null;
+async function ko() {
+  if (Q) return Q;
+  Q = await import("./bp-bildeko.js");
+  await Q.klar();
+  Q.lytt((h) => {
+    if (!P || P.K || !P.sj) return;
+    if (h.hva === "sendt" && h.post.sid === P.sj.sid) {
+      if (h.j && h.j.svar) { P.sj.svar[h.post.punktId] = h.j.svar; if (P.sj.status === "Ikke påbegynt") P.sj.status = "Pågående"; }
+      tegn(); fmOppdater();
+    } else if (h.hva === "avvist") {
+      if (h.status === 409 && h.j && h.j.laast) { varsel(t("Sjekklista er fullført") + " – " + t("bildet ble ikke lagret.")); if (P.sj.sid === h.post.sid) hent(); }
+      else varsel(t((h.j && h.j.feil) || "Fikk ikke sendt bildet."));
+      tegn(); fmOppdater();
+    } else if (h.hva === "pause" && h.status === 429) varsel(t((h.j && h.j.feil) || "For mange lagringer. Prøv igjen om en stund."));
+    else if (h.hva === "endret") { tegn(); fmOppdater(); }
+  });
+  return Q;
+}
+// Fotomodus (js/bp-fotomodus.js) – lastes først når noen trykker «Ta bilder»
+let FM = null;
+const fmApen = () => !!(FM && FM.erApen());
+const fmOppdater = () => { if (fmApen()) FM.oppdater(); };
+// Bilder på et punkt: lagret i SharePoint + i køen på telefonen
+const antallBilder = (pid) => (((P && P.sj && P.sj.svar[pid]) || {}).bilder || []).length + (Q && P && !P.K && P.sj ? Q.venterPaa(P.sj.sid, pid) : 0);
 
 // ---------- køen (uten nett) ----------
 const lesKo = () => { try { return JSON.parse(localStorage.getItem(KO) || "[]") || []; } catch (_) { return []; } };
@@ -82,6 +111,22 @@ function synlig(p, punkter, svar, d) {
   if (q && !synlig(q, punkter, svar, (d || 0) + 1)) return false;
   const v = svar[p.visHvis.punktId] ? svar[p.visHvis.punktId].verdi : "";
   return Array.isArray(v) ? v.map(String).includes(String(p.visHvis.svar)) : String(v) === String(p.visHvis.svar);
+}
+// Bilder punktet skal ha i fotomodus (malen, eller endret med − / + på denne enheten)
+function fmAnt(p, sid) {
+  let lok = ""; try { lok = localStorage.getItem("bp_fm_ant_" + sid + "_" + p.id) || ""; } catch (_) {}
+  const v = lok !== "" ? Number(lok) : p.antallBilder != null ? Number(p.antallBilder) : 1;
+  return isFinite(v) ? Math.max(0, Math.min(10, Math.round(v))) : 1;
+}
+// Med i fotomodus: synlig, eller venter på svaret over (som fmStatus i SP)
+function synligFm(p, sj, d) {
+  if (!p.visHvis || !p.visHvis.punktId) return true;
+  if ((d || 0) > 20) return false;
+  const q = sj.punkter.find(x => x.id === p.visHvis.punktId);
+  if (!q || !synligFm(q, sj, (d || 0) + 1)) return false;
+  const v = sj.svar[q.id] ? sj.svar[q.id].verdi : "";
+  if (tom(v)) return true;
+  return synlig(p, sj.punkter, sj.svar) || q.type === "flervalg";
 }
 const besvart = (p, s) => !!s && (p.type === "bilde" ? (s.bilder || []).length > 0 : !tom(s.verdi));
 function mangler(sj) {
@@ -152,13 +197,14 @@ export async function apne(o) {
   bak.addEventListener("focusout", (e) => { const p = e.target.closest && e.target.closest("[data-pid]"); if (p && P && P.rom) setTimeout(() => { if (P && P.rom && !bak.contains(document.activeElement)) P.rom.slipp("punkt:" + p.dataset.pid); }, 300); });
   document.addEventListener("visibilitychange", synligEndret);
   tegnMeg();
-  if (!P.K) await toemKo();
+  if (!P.K) { await toemKo(); try { await ko(); Q.toem(); } catch (_) {} }
   await hent();
   kobleRom();
   P && (P.poll = setInterval(() => { if (P && !document.hidden && (!P.romT || P.romT.status !== "live")) hent(); }, POLL_MS));
 }
 export function lukk() {
   document.removeEventListener("visibilitychange", synligEndret);
+  if (fmApen()) FM.lukk();
   if (!P) { const el = $("bpSjPanel"); if (el) el.remove(); return; }
   try { P.rom && P.rom.lukk(); } catch (_) {}
   clearInterval(P.poll);
@@ -190,6 +236,7 @@ async function hent() {
       s.venter = true;
     }
     tegn();
+    fmOppdater();   // lukker fotomodus med beskjed hvis lista er låst underveis
   } catch (_) {
     if (!P.sj) innhold('<p class="bp-sj-feil">' + esc(t("Uten nett – sjekklista kan ikke åpnes nå.")) + "</p>");
   }
@@ -233,47 +280,75 @@ async function send(post, pid) {
   const j = r.j || {};
   if (r.status === 200) { if (P && P.sj) { P.sj.svar[pid] = j.svar; if (P.sj.status === "Ikke påbegynt") P.sj.status = "Pågående"; tegn(); } return; }
   if (r.status === 409 && j.konflikter) {
+    // Konfliktvinduet vises ikke over kameraet – først når fotomodus er lukket
+    if (fmApen() && P) { P.utsatt = (P.utsatt || []).concat([{ post, pid, konflikter: j.konflikter }]); return; }
     const valg = await velgKonflikter(j.konflikter);
     if (valg) { post.valg = valg; return send(post, pid); }
     return hent();
   }
-  if (r.status === 409 && j.laast) { varsel(t("Sjekklista er fullført")); return hent(); }
+  if (r.status === 409 && j.laast) { if (!fmApen()) varsel(t("Sjekklista er fullført")); return hent(); }
   if (r.status === 429) varsel(t(j.feil || "For mange lagringer. Prøv igjen om en stund."));
   else if (r.status === 403) varsel(t("Skriv koden først"));
   else varsel(t(j.feil || "Fikk ikke lagret – prøv igjen."));
   hent();
 }
 
-// Bildet gjøres mindre (1600 px, 0.8) og får datostempel før det sendes
-async function lagBilde(fil) {
-  const bmp = await (window.createImageBitmap ? createImageBitmap(fil, { imageOrientation: "from-image" }) : new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = URL.createObjectURL(fil); }));
-  const s = Math.min(1, BILDE_PX / Math.max(bmp.width, bmp.height));
-  const c = document.createElement("canvas"); c.width = Math.round(bmp.width * s); c.height = Math.round(bmp.height * s);
-  const x = c.getContext("2d"); x.drawImage(bmp, 0, 0, c.width, c.height);
-  const tekst = new Date().toLocaleString("nb-NO", { year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
-  const f = Math.max(16, Math.round(c.width / 40));
-  x.font = "bold " + f + "px system-ui,sans-serif"; x.textAlign = "right"; x.textBaseline = "bottom";
-  x.lineWidth = Math.max(3, f / 5); x.strokeStyle = "rgba(0,0,0,.75)"; x.strokeText(tekst, c.width - f / 2, c.height - f / 2);
-  x.fillStyle = "#ffd400"; x.fillText(tekst, c.width - f / 2, c.height - f / 2);
-  return new Promise(res => c.toBlob(res, "image/jpeg", BILDE_KVAL));
-}
-async function leggTilBilde(pid, fil) {
-  if (!P || !P.sj) return;
-  if (!navigator.onLine) { varsel(t("Bilder kan bare sendes med nett.")); return; }
+// Bildet gjøres mindre (1600 px, 0.8) og får datostempel før det sendes (js/bp-bilde.js).
+// Byggeplassen: gjennom køen (fest=1 – bildet legges inn på punktet i samme kall).
+// Kontoret: rett til SharePoint, så inn i «Bilder» med flettingen.
+async function leggTilBilde(pid, fil, ferdig) {
+  if (!P || !P.sj || P.sj.laast) return false;
+  let blob = fil;
+  if (!ferdig) { try { blob = await komprimer(fil, await bildeTid(fil)); } catch (_) { varsel(t("Fikk ikke lest bildet.")); return false; } }
+  if (!P || !P.sj) return false;
+  if (!P.K) {
+    await ko();
+    await Q.leggTil({ prosjekt: P.prosjekt, sid: P.sj.sid, punktId: pid, navn: P.navn, enhet: enhetId(), blob });
+    if (!navigator.onLine) varsel(t("Uten nett – bildet sendes når du har dekning igjen."));
+    tegn();
+    return true;
+  }
   P.venter.add(pid); tegn();
   try {
-    const blob = await lagBilde(fil);
     const fd = new FormData();
     for (const [n, v] of Object.entries({ prosjekt: P.prosjekt, sid: P.sj.sid, punktId: pid, navn: P.navn, enhet: enhetId() })) fd.set(n, v);
     fd.set("fil", blob, "bilde.jpg");
     const r = await K().bilde(fd, blob);
     const j = r.j || {};
-    if (r.status !== 200) { varsel(t(j.feil || "Fikk ikke sendt bildet.")); return; }
-    const gml = (P && P.sj.svar[pid] && P.sj.svar[pid].bilder) || [];
+    if (r.status !== 200) { varsel(t(j.feil || "Fikk ikke sendt bildet.")); return false; }
+    if (!P || !P.sj) return true;
+    const gml = (P.sj.svar[pid] && P.sj.svar[pid].bilder) || [];
     P.venter.delete(pid);
     await lagre(pid, { bilder: gml.concat([j]) });
-  } catch (_) { varsel(t("Fikk ikke sendt bildet.")); }
+    return true;
+  } catch (_) { varsel(t("Fikk ikke sendt bildet.")); return false; }
   finally { if (P) { P.venter.delete(pid); tegn(); } }
+}
+
+// ---------- fotomodus ----------
+async function apneFotomodus() {
+  if (!P || !P.sj || P.sj.laast) return;
+  try { FM = FM || await import("./bp-fotomodus.js"); }
+  catch (_) { varsel(t("Fikk ikke startet kameraet – prøv igjen.")); return; }
+  if (!P || !P.sj) return;
+  P.utsatt = [];
+  await FM.apne({
+    nokkel: P.sj.sid,
+    sj: () => P && P.sj,
+    antall: (pid) => antallBilder(pid),
+    bilde: (pid, blob) => leggTilBilde(pid, blob, true),
+    lagre: (pid, felter) => lagre(pid, felter),
+    vedLukk: async () => {
+      if (!P) return;
+      tegn();
+      // Konflikter fra «Svar først» o.l. vises nå, etter at kameraet er lukket
+      const utsatt = P.utsatt || []; P.utsatt = [];
+      for (const u of utsatt) {
+        const valg = await velgKonflikter(u.konflikter);
+        if (valg && P) { u.post.valg = valg; await send(u.post, u.pid); } else if (P) hent();
+      }
+    }
+  });
 }
 
 // ---------- fullfør (med signatur) ----------
@@ -367,7 +442,9 @@ function punktHtml(p, s, laast) {
       : '<input class="bp-sj-tekst" type="' + type + '"' + (p.type === "tall" ? ' inputmode="decimal"' : "") + ' value="' + esc(v || "") + '"' + (laast ? " disabled" : "") + ">";
   }
   const bilder = (s && s.bilder) || [];
-  const bildeHtml = (p.bilder || bilder.length) ? '<div class="bp-sj-bilder">' + bilder.map(b => { const u = K().miniatyr(P.prosjekt, P.sj.sid, b); return '<img loading="lazy" alt="" data-bid="' + esc(b.id) + '"' + (typeof u === "string" ? ' src="' + esc(u) + '"' : "") + ">"; }).join("") +
+  const lokale = Q && !P.K ? Q.venter(P.sj.sid).filter(x => x.punktId === p.id) : [];
+  const bildeHtml = (p.bilder || bilder.length || lokale.length) ? '<div class="bp-sj-bilder">' + bilder.map(b => { const u = K().miniatyr(P.prosjekt, P.sj.sid, b); return '<img loading="lazy" alt="" data-bid="' + esc(b.id) + '"' + (typeof u === "string" ? ' src="' + esc(u) + '"' : "") + ">"; }).join("") +
+    lokale.map(x => '<span class="bp-sj-lokal" title="' + esc(t("venter på nett")) + '"><img alt="" src="' + esc(x.url) + '"><span>' + esc(navigator.onLine ? t("Sender …") : t("venter på nett")) + "</span></span>").join("") +
     (p.bilder && !laast ? '<label class="bp-sj-foto">' + ikon("kamera") + ' ' + esc(P.venter.has(p.id) ? t("Sender …") : t("Ta bilde")) + '<input type="file" accept="image/*" capture="environment" hidden></label>' : "") + "</div>" : "";
   const komm = s && s.kommentar;
   const kommHtml = p.kanFylles && p.type !== "info" ? (P.apneKomm.has(p.id) || komm ? '<textarea rows="2" class="bp-sj-komm" placeholder="' + esc(t("Kommentar")) + '"' + (laast ? " disabled" : "") + ">" + esc(komm || "") + "</textarea>"
@@ -388,6 +465,11 @@ function tegn() {
   const fokus = document.activeElement && panel.contains(document.activeElement) && document.activeElement.closest("[data-pid]");
   if (fokus && /TEXTAREA|INPUT/.test(document.activeElement.tagName)) { tegnLaaser(); return; }   // ikke tegn over det du skriver
   let html = "";
+  // 📷 «Ta bilder (N punkter)» – bare når lista ikke er låst og noen punkter skal ha bilder
+  if (!laast) {
+    const n = sj.punkter.filter(p => (p.bilder || p.type === "bilde") && fmAnt(p, sj.sid) > 0 && synligFm(p, sj)).length;
+    if (n) html += '<button type="button" class="bp-sj-fotomodus">' + ikon("kamera") + " " + esc(t("Ta bilder ({0} punkter)", n)) + "</button>";
+  }
   if (laast) html += '<p class="bp-sj-ferdig">' + ikon("hake") + ' ' + esc(t("Sjekklista er fullført")) + (sj.fullfortAvNavn ? " – " + esc(sj.fullfortAvNavn) + (sj.fullfortFra === "byggeplass" ? " (" + esc(t("fra byggeplassen")) + ")" : "") : "") + "</p>";
   for (const side of sj.sider) {
     const pk = sj.punkter.filter(p => p.side === side.id && synlig(p, sj.punkter, sj.svar));
@@ -428,6 +510,8 @@ function koble(panel) {
   });
   const fb = panel.querySelector(".bp-sj-fullfor");
   if (fb) fb.onclick = fullfor;
+  const fm = panel.querySelector(".bp-sj-fotomodus");
+  if (fm) fm.onclick = apneFotomodus;
 }
 
 let stilLagt = false;
@@ -480,6 +564,8 @@ html[data-tema="mork"] .bp-sj-panel,html[data-tema="mork"] .bp-sj-bak .bp-sj-ark
 .bp-sj-knapper{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
 .bp-sj-rad{display:flex;align-items:center;gap:8px;border-top:1px solid var(--sj-linje);padding:10px 0}.bp-sj-apne{flex:1;text-align:left;font:inherit;display:flex;flex-direction:column}.bp-sj-apne span{font-size:12px;color:var(--sj-mut)}.bp-sj-vis{font-size:20px}
 .bp-sj-kontor{margin-top:4px}
+.bp-sj-panel .bp-sj-fotomodus{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin:6px 0 8px;padding:12px;border-radius:10px;font-weight:600;background:var(--sj-mork);color:var(--sj-mork-tx);border:0}
+.bp-sj-lokal{position:relative;display:inline-block;width:64px;height:64px}.bp-sj-lokal img{opacity:.6}.bp-sj-lokal span{position:absolute;left:2px;right:2px;bottom:2px;font-size:10px;line-height:1.2;text-align:center;background:#000a;color:#fff;border-radius:4px;padding:1px 2px}
 .bp-sj-knapp{margin-left:6px}.bp-sj-tall{background:#e0a400;color:#fff;border-radius:9px;padding:0 6px;font-size:12px}
 `;
   document.head.appendChild(s);

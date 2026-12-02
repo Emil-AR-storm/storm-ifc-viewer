@@ -170,7 +170,7 @@ function listeUt(l, omr) {
     sider: ((l.mal && l.mal.sider) || []).filter(s => !s.intern).map(s => ({ id: s.id, tittel: String(s.tittel || "") })),
     punkter: punkterAv(l.mal).map(p => ({ id: String(p.id), nr: String(p.nr || ""), tekst: String(p.tekst || ""), type: String(p.type || ""), side: p._side,
       alternativer: Array.isArray(p.alternativer) ? p.alternativer : [], hjelpetekst: String(p.hjelpetekst || ""), obligatorisk: p.type !== "info" && p.obligatorisk !== false,
-      bilder: !!p.bilder || p.type === "bilde", antallBilder: Number(p.antallBilder) || 0, visHvis: p.visHvis || null, kanFylles: ENKLE.includes(p.type) })),
+      bilder: !!p.bilder || p.type === "bilde", antallBilder: p.antallBilder == null || p.antallBilder === "" ? 1 : Math.max(0, Math.min(10, Math.round(Number(p.antallBilder)) || 0)), visHvis: p.visHvis || null, kanFylles: ENKLE.includes(p.type) })),
     svar, signaturer: l.signaturer, fullfortAvNavn: it.FullfortAvNavn || "", fullfortTid: it.FullfortTid || "", fullfortFra: it.FullfortFra || "",
     kanFullfores: !laast && !mgl.punkter.length, mangler: mgl };
 }
