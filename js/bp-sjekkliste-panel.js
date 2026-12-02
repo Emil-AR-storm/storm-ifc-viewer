@@ -1,0 +1,438 @@
+// ☑ SJEKKLISTE-PANELET PÅ BYGGEPLASSEN (A: arket over modellen) – lastes først
+// når noen åpner en sjekkliste (js/bp-sjekkliste.js). BYGGEPLAN 02.12.2026.
+//
+//   · Alt går gjennom Workeren (/bp/…) med ansattkaka. SharePoint er fasiten.
+//   · «Utført av» = navnet du valgte (som ved innsjekk, bp_navn_<nr>), merket
+//     «fra byggeplassen». «Ikke meg» bytter navn.
+//   · Lås og live mens panelet er åpent: rommet sl:<omr>:<item-id>, felt
+//     «punkt:<id>» (samme som Storm Prosjekter). Rommet lukkes når panelet lukkes
+//     eller fanen skjules. Uten live: hentes lista hvert 30. sekund mens den er
+//     åpen og synlig – ellers ingenting i bakgrunnen.
+//   · Uten nett: svaret legges i kø på telefonen og sendes når nettet er tilbake
+//     (fletting med start-verdiene, som ellers).
+//   · Kan ikke lage, flytte eller slette markeringer eller sjekklister.
+import { $, esc } from "./state.js";
+import { t } from "./i18n.js";
+import { varsel } from "./varsel.js";
+import { apneRom } from "./rom.js";
+import { enhetId, mittNavn, huskNavn } from "./bp-oppmote.js";
+import { fargeFor, statusTekst } from "./bp-sjekkliste.js";
+
+const KO = "bp_sj_ko";
+const POLL_MS = 30000;
+const BILDE_PX = 1600, BILDE_KVAL = 0.8, SIG_MAKS = 60000;
+const VALG = {
+  ja_nei_ia: [["YES", "Ja"], ["NO", "Nei"], ["NA", "IR"]],
+  ok_avvik_ia: [["OK", "OK"], ["DEVIATION", "Avvik"], ["NA", "IR"]]
+};
+const TEKST = ["tekst", "linje", "tall", "dato"];
+
+let P = null;   // det åpne panelet: { prosjekt, m, sj, rom, poll, vedLukk, apneKommentar:Set }
+
+// ---------- køen (uten nett) ----------
+const lesKo = () => { try { return JSON.parse(localStorage.getItem(KO) || "[]") || []; } catch (_) { return []; } };
+const skrivKo = (l) => { try { localStorage.setItem(KO, JSON.stringify(l.slice(-200))); } catch (_) {} };
+let toemmer = false;
+export async function toemKo() {
+  if (toemmer || !navigator.onLine) return;
+  toemmer = true;
+  try {
+    for (const post of lesKo()) {
+      let r;
+      try { r = await fetch("/bp/sjekkliste/svar", { method: "POST", headers: { "content-type": "application/json" }, credentials: "same-origin", body: JSON.stringify(post) }); }
+      catch (_) { break; }   // fortsatt uten nett
+      if (r.status === 409) {
+        const j = await r.json().catch(() => ({}));
+        if (j.konflikter && j.konflikter.length) {
+          const valg = await velgKonflikter(j.konflikter);
+          if (valg) { post.valg = valg; const r2 = await fetch("/bp/sjekkliste/svar", { method: "POST", headers: { "content-type": "application/json" }, credentials: "same-origin", body: JSON.stringify(post) }).catch(() => null); if (!r2) break; }
+        } else if (j.laast) varsel(t("Sjekklista er fullført") + " – " + t("svaret ditt ble ikke lagret."));
+      } else if (r.status >= 500 || r.status === 429) break;
+      skrivKo(lesKo().filter(x => x.id !== post.id));
+    }
+  } finally { toemmer = false; }
+  if (P) hent();
+}
+addEventListener("online", toemKo);
+
+// ---------- hjelpere ----------
+const tom = (v) => v == null || v === "" || (Array.isArray(v) && !v.some(x => !tom(x))) || (typeof v === "object" && !Array.isArray(v) && !Object.values(v).some(x => !tom(x)));
+function synlig(p, punkter, svar, d) {
+  if (!p.visHvis || !p.visHvis.punktId) return true;
+  if ((d || 0) > 20) return false;
+  const q = punkter.find(x => x.id === p.visHvis.punktId);
+  if (q && !synlig(q, punkter, svar, (d || 0) + 1)) return false;
+  const v = svar[p.visHvis.punktId] ? svar[p.visHvis.punktId].verdi : "";
+  return Array.isArray(v) ? v.map(String).includes(String(p.visHvis.svar)) : String(v) === String(p.visHvis.svar);
+}
+const besvart = (p, s) => !!s && (p.type === "bilde" ? (s.bilder || []).length > 0 : !tom(s.verdi));
+function mangler(sj) {
+  return sj.punkter.filter(p => p.obligatorisk && synlig(p, sj.punkter, sj.svar) && !besvart(p, sj.svar[p.id]));
+}
+const altTekst = (a) => typeof a === "string" ? a : (a && (a.tekst || a.navn || a.verdi)) || "";
+const kl = (iso) => { const d = new Date(iso); return isNaN(d) ? "" : d.toLocaleString("nb-NO", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }); };
+
+// ---------- navnet ----------
+async function sikreNavn(prosjekt, tving) {
+  const har = mittNavn(prosjekt);
+  if (har && !tving) return har;
+  let navn = [];
+  try { const r = await fetch("/oppmote?prosjekt=" + prosjekt, { credentials: "same-origin" }); if (r.ok) navn = ((await r.json()).personer || []).map(p => p.navn).filter(Boolean); } catch (_) {}
+  return new Promise((svar) => {
+    const bak = document.createElement("div");
+    bak.className = "bp-sj-bak bp-sj-navnbak";
+    bak.innerHTML = '<div class="bp-sj-ark" role="dialog" aria-modal="true"><div class="bp-sj-hode"><h3>👷 ' + esc(t("Hvem fyller ut?")) + '</h3><button type="button" class="bp-sj-x">✕</button></div>' +
+      '<p class="bp-sj-hjelp">' + esc(t("Velg navnet ditt. Det står som «utført av» på svarene dine.")) + "</p>" +
+      '<div class="bp-sj-navnliste">' + navn.map(n => '<button type="button" class="bp-sj-navn">' + esc(n) + "</button>").join("") + "</div>" +
+      '<div class="bp-sj-annet"><input type="text" maxlength="80" placeholder="' + esc(t("Annet navn")) + '"><button type="button" class="primary">' + esc(t("Bruk")) + "</button></div></div>";
+    document.body.appendChild(bak);
+    const ferdig = (n) => { bak.remove(); if (n) huskNavn(prosjekt, n); svar(n || ""); };
+    bak.querySelector(".bp-sj-x").onclick = () => ferdig("");
+    bak.querySelectorAll(".bp-sj-navn").forEach(b => b.onclick = () => ferdig(b.textContent));
+    const inp = bak.querySelector("input");
+    bak.querySelector(".bp-sj-annet button").onclick = () => { const n = inp.value.trim().replace(/\s+/g, " "); if (n.length >= 2) ferdig(n); };
+  });
+}
+
+// ---------- konflikt ----------
+async function velgKonflikter(konflikter) {
+  const K = await import("./konflikt.js");
+  const navn = { verdi: t("Svaret"), kommentar: t("Kommentar"), bilder: t("Bilder") };
+  const v = await K.velg(konflikter.map(k => ({ felt: k.felt, min: k.din, server: k.server, tekst: k.tekst })), { navn: (k) => navn[k.felt] || k.felt });
+  if (!v) return null;
+  const ut = {};
+  konflikter.forEach((k, i) => { ut[k.felt] = v[i] === "server" ? k.server : v[i] === "begge" ? [k.server, k.din].filter(x => !tom(x)).join("\n") : k.din; });
+  return ut;
+}
+
+// ---------- åpne / lukke ----------
+export async function apne(o) {
+  lukk();
+  const navn = await sikreNavn(o.prosjekt);
+  if (!navn) return;
+  stil();
+  P = { prosjekt: o.prosjekt, m: o.markering, sj: null, rom: null, romT: null, poll: null, vedLukk: o.vedLukk, apneKomm: new Set(), venter: new Set() };
+  const bak = document.createElement("div");
+  bak.id = "bpSjPanel"; bak.className = "bp-sj-panel";
+  bak.innerHTML = '<div class="bp-sj-hode"><div><h3>' + esc(o.markering.tittel || o.markering.sid) + '</h3><div class="bp-sj-under"></div></div><button type="button" class="bp-sj-x" aria-label="' + esc(t("Lukk")) + '">✕</button></div>' +
+    '<div class="bp-sj-meg"></div><div class="bp-sj-live"></div><div class="bp-sj-innhold"><p class="bp-sj-hjelp">' + esc(t("Henter sjekklista …")) + "</p></div>";
+  document.body.appendChild(bak);
+  bak.querySelector(".bp-sj-x").onclick = lukk;
+  bak.addEventListener("focusin", (e) => laas(e.target));
+  bak.addEventListener("pointerdown", (e) => laas(e.target));
+  bak.addEventListener("focusout", (e) => { const p = e.target.closest && e.target.closest("[data-pid]"); if (p && P && P.rom) setTimeout(() => { if (P && P.rom && !bak.contains(document.activeElement)) P.rom.slipp("punkt:" + p.dataset.pid); }, 300); });
+  document.addEventListener("visibilitychange", synligEndret);
+  tegnMeg();
+  await toemKo();
+  await hent();
+  kobleRom();
+  P && (P.poll = setInterval(() => { if (P && !document.hidden && (!P.romT || P.romT.status !== "live")) hent(); }, POLL_MS));
+}
+export function lukk() {
+  document.removeEventListener("visibilitychange", synligEndret);
+  if (!P) { const el = $("bpSjPanel"); if (el) el.remove(); return; }
+  try { P.rom && P.rom.lukk(); } catch (_) {}
+  clearInterval(P.poll);
+  const ferdig = P.vedLukk;
+  P = null;
+  const el = $("bpSjPanel"); if (el) el.remove();
+  try { ferdig && ferdig(); } catch (_) {}
+}
+// Fanen skjult: rommet lukkes (ingen åpen forbindelse). Synlig igjen: hent og koble på nytt.
+function synligEndret() {
+  if (!P) return;
+  if (document.hidden) { try { P.rom && P.rom.lukk(); } catch (_) {} P.rom = null; P.romT = null; tegnLive(); }
+  else { hent(); kobleRom(); }
+}
+
+// ---------- data ----------
+async function hent() {
+  if (!P) return;
+  const sid = P.m.sid;
+  try {
+    const r = await fetch("/bp/sjekkliste?prosjekt=" + P.prosjekt + "&sid=" + encodeURIComponent(sid), { credentials: "same-origin", cache: "no-store" });
+    const j = await r.json().catch(() => ({}));
+    if (!P || P.m.sid !== sid) return;
+    if (!r.ok) { innhold('<p class="bp-sj-feil">' + esc(r.status === 403 ? t(j.feil || "Ingen tilgang") : t("Fikk ikke hentet sjekklista – prøv igjen.")) + "</p>"); return; }
+    P.sj = j.sjekkliste;
+    // Det som står i køen (uten nett), vises som ditt svar til det er sendt
+    for (const post of lesKo().filter(x => x.sid === sid)) {
+      const s = P.sj.svar[post.punktId] = Object.assign({}, P.sj.svar[post.punktId] || {}, post.felter);
+      s.venter = true;
+    }
+    tegn();
+  } catch (_) {
+    if (!P.sj) innhold('<p class="bp-sj-feil">' + esc(t("Uten nett – sjekklista kan ikke åpnes nå.")) + "</p>");
+  }
+}
+function kobleRom() {
+  if (!P || !P.sj || P.sj.laast || P.rom || document.hidden || !P.sj.rom) return;
+  const enhet = enhetId(), navn = mittNavn(P.prosjekt), prosjekt = P.prosjekt, sid = P.sj.sid;
+  P.rom = apneRom(P.sj.rom, {
+    worker: location.origin, enhet: "storm-byggeplass", meg: "bp:" + enhet,
+    endret: (tilstand) => { if (!P) return; P.romT = tilstand; tegnLaaser(); tegnLive(); },
+    lagret: (felt) => { if (felt.some(f => String(f).startsWith("punkt:"))) hent(); }
+  }, {
+    token: async () => "byggeplass",
+    fetch: (url, init) => String(url).endsWith("/rom/billett")
+      ? fetch("/bp/rom/billett", { method: "POST", headers: { "content-type": "application/json" }, credentials: "same-origin", body: JSON.stringify({ prosjekt, sid, navn, enhet }) })
+      : fetch(url, init)
+  });
+}
+function laas(el) {
+  const p = el && el.closest && el.closest("[data-pid]");
+  if (!p || !P || !P.rom) return;
+  P.rom.laas("punkt:" + p.dataset.pid);
+}
+
+// Lagre ett punkt. felter: { verdi?, kommentar?, bilder? }
+async function lagre(pid, felter) {
+  if (!P || !P.sj || P.sj.laast) return;
+  const gml = P.sj.svar[pid] || {};
+  const start = {};
+  for (const k of Object.keys(felter)) start[k] = gml[k] === undefined ? (k === "bilder" ? [] : "") : gml[k];
+  const post = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), prosjekt: P.prosjekt, sid: P.sj.sid, punktId: pid, felter, start, navn: mittNavn(P.prosjekt), enhet: enhetId() };
+  // Vis med en gang
+  P.sj.svar[pid] = Object.assign({}, gml, felter, { utfortAvNavn: post.navn, utfortFra: "byggeplass", utfortTid: new Date().toISOString() });
+  tegn();
+  await send(post, pid);
+}
+async function send(post, pid) {
+  let r;
+  try { r = await fetch("/bp/sjekkliste/svar", { method: "POST", headers: { "content-type": "application/json" }, credentials: "same-origin", body: JSON.stringify(post) }); }
+  catch (_) {
+    skrivKo(lesKo().concat([post]));
+    if (P && P.sj && P.sj.svar[pid]) P.sj.svar[pid].venter = true;
+    varsel(t("Uten nett – svaret sendes når du har dekning igjen."));
+    tegn(); return;
+  }
+  const j = await r.json().catch(() => ({}));
+  if (r.ok) { if (P && P.sj) { P.sj.svar[pid] = j.svar; if (P.sj.status === "Ikke påbegynt") P.sj.status = "Pågående"; tegn(); } return; }
+  if (r.status === 409 && j.konflikter) {
+    const valg = await velgKonflikter(j.konflikter);
+    if (valg) { post.valg = valg; return send(post, pid); }
+    return hent();
+  }
+  if (r.status === 409 && j.laast) { varsel(t("Sjekklista er fullført")); return hent(); }
+  if (r.status === 429) varsel(t(j.feil || "For mange lagringer. Prøv igjen om en stund."));
+  else if (r.status === 403) varsel(t("Skriv koden først"));
+  else varsel(t(j.feil || "Fikk ikke lagret – prøv igjen."));
+  hent();
+}
+
+// Bildet gjøres mindre (1600 px, 0.8) og får datostempel før det sendes
+async function lagBilde(fil) {
+  const bmp = await (window.createImageBitmap ? createImageBitmap(fil, { imageOrientation: "from-image" }) : new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = URL.createObjectURL(fil); }));
+  const s = Math.min(1, BILDE_PX / Math.max(bmp.width, bmp.height));
+  const c = document.createElement("canvas"); c.width = Math.round(bmp.width * s); c.height = Math.round(bmp.height * s);
+  const x = c.getContext("2d"); x.drawImage(bmp, 0, 0, c.width, c.height);
+  const tekst = new Date().toLocaleString("nb-NO", { year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
+  const f = Math.max(16, Math.round(c.width / 40));
+  x.font = "bold " + f + "px system-ui,sans-serif"; x.textAlign = "right"; x.textBaseline = "bottom";
+  x.lineWidth = Math.max(3, f / 5); x.strokeStyle = "rgba(0,0,0,.75)"; x.strokeText(tekst, c.width - f / 2, c.height - f / 2);
+  x.fillStyle = "#ffd400"; x.fillText(tekst, c.width - f / 2, c.height - f / 2);
+  return new Promise(res => c.toBlob(res, "image/jpeg", BILDE_KVAL));
+}
+async function leggTilBilde(pid, fil) {
+  if (!P || !P.sj) return;
+  if (!navigator.onLine) { varsel(t("Bilder kan bare sendes med nett.")); return; }
+  P.venter.add(pid); tegn();
+  try {
+    const blob = await lagBilde(fil);
+    const fd = new FormData();
+    for (const [n, v] of Object.entries({ prosjekt: P.prosjekt, sid: P.sj.sid, punktId: pid, navn: mittNavn(P.prosjekt), enhet: enhetId() })) fd.set(n, v);
+    fd.set("fil", blob, "bilde.jpg");
+    const r = await fetch("/bp/sjekkliste/bilde", { method: "POST", body: fd, credentials: "same-origin" });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) { varsel(t(j.feil || "Fikk ikke sendt bildet.")); return; }
+    const gml = (P && P.sj.svar[pid] && P.sj.svar[pid].bilder) || [];
+    P.venter.delete(pid);
+    await lagre(pid, { bilder: gml.concat([j]) });
+  } catch (_) { varsel(t("Fikk ikke sendt bildet.")); }
+  finally { if (P) { P.venter.delete(pid); tegn(); } }
+}
+
+// ---------- fullfør (med signatur) ----------
+async function fullfor() {
+  if (!P || !P.sj) return;
+  const mgl = mangler(P.sj);
+  if (mgl.length) { varsel(t("Svar på alle obligatoriske punkter først:") + " " + mgl.map(p => p.nr || p.id).join(", ")); return; }
+  const sig = await signatur(mittNavn(P.prosjekt));
+  if (!sig) return;
+  try {
+    const r = await fetch("/bp/sjekkliste/fullfor", { method: "POST", headers: { "content-type": "application/json" }, credentials: "same-origin",
+      body: JSON.stringify({ prosjekt: P.prosjekt, sid: P.sj.sid, navn: mittNavn(P.prosjekt), enhet: enhetId(), signatur: sig }) });
+    const j = await r.json().catch(() => ({}));
+    if (r.ok) { varsel("✅ " + t("Sjekklista er fullført.")); try { P.rom && P.rom.lukk(); } catch (_) {} P.rom = null; return hent(); }
+    if (j.mangler && j.mangler.punkter && j.mangler.punkter.length) varsel(t("Svar på alle obligatoriske punkter først:") + " " + j.mangler.punkter.join(", "));
+    else varsel(t(j.feil || "Fikk ikke fullført – prøv igjen."));
+    hent();
+  } catch (_) { varsel(t("Fullføring krever nett.")); }
+}
+function signatur(navn) {
+  return new Promise((svar) => {
+    const bak = document.createElement("div");
+    bak.className = "bp-sj-bak";
+    bak.innerHTML = '<div class="bp-sj-ark"><div class="bp-sj-hode"><h3>✍ ' + esc(t("Signer")) + '</h3><button type="button" class="bp-sj-x">✕</button></div>' +
+      '<p class="bp-sj-hjelp">' + esc(navn) + " · " + esc(t("fra byggeplassen")) + '</p><canvas class="bp-sj-sig" width="600" height="220"></canvas>' +
+      '<div class="bp-sj-knapper"><button type="button" class="bp-sj-tom">' + esc(t("Tøm")) + '</button><button type="button" class="primary bp-sj-ok">' + esc(t("Signer og fullfør")) + "</button></div></div>";
+    document.body.appendChild(bak);
+    const c = bak.querySelector("canvas"), x = c.getContext("2d");
+    x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.lineWidth = 3; x.lineCap = "round"; x.strokeStyle = "#11161d";
+    let tegner = false, strek = 0;
+    const pkt = (e) => { const r = c.getBoundingClientRect(); return [(e.clientX - r.left) * c.width / r.width, (e.clientY - r.top) * c.height / r.height]; };
+    c.addEventListener("pointerdown", (e) => { tegner = true; c.setPointerCapture(e.pointerId); const [a, b] = pkt(e); x.beginPath(); x.moveTo(a, b); });
+    c.addEventListener("pointermove", (e) => { if (!tegner) return; const [a, b] = pkt(e); x.lineTo(a, b); x.stroke(); strek++; });
+    c.addEventListener("pointerup", () => { tegner = false; });
+    c.style.touchAction = "none";
+    const ferdig = (v) => { bak.remove(); svar(v); };
+    bak.querySelector(".bp-sj-x").onclick = () => ferdig(null);
+    bak.querySelector(".bp-sj-tom").onclick = () => { x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); strek = 0; };
+    bak.querySelector(".bp-sj-ok").onclick = () => {
+      if (strek < 5) { varsel(t("Tegn signaturen din først.")); return; }
+      let d = c.toDataURL("image/png");
+      if (d.length > SIG_MAKS) d = c.toDataURL("image/jpeg", 0.7);
+      if (d.length > SIG_MAKS) d = c.toDataURL("image/jpeg", 0.4);
+      ferdig(d);
+    };
+  });
+}
+
+// ---------- tegning ----------
+function innhold(html) { const el = document.querySelector("#bpSjPanel .bp-sj-innhold"); if (el) el.innerHTML = html; }
+function tegnMeg() {
+  const el = document.querySelector("#bpSjPanel .bp-sj-meg");
+  if (!el || !P) return;
+  el.innerHTML = "👷 " + esc(t("Du fyller ut som")) + " <b>" + esc(mittNavn(P.prosjekt)) + '</b> <button type="button" class="bp-sj-lenke">' + esc(t("Ikke meg")) + "</button>";
+  el.querySelector("button").onclick = async () => { const n = await sikreNavn(P.prosjekt, true); if (n && P) { try { P.rom && P.rom.lukk(); } catch (_) {} P.rom = null; tegnMeg(); kobleRom(); } };
+}
+function tegnLive() {
+  const el = document.querySelector("#bpSjPanel .bp-sj-live");
+  if (!el || !P) return;
+  const T = P.romT;
+  if (P.sj && P.sj.laast) { el.textContent = ""; return; }
+  if (T && T.status === "live") el.innerHTML = "🟢 " + esc(t("Live – kontoret ser svarene med en gang")) + (T.andre && T.andre.length ? " · " + esc(t("Også inne:")) + " " + T.andre.map(d => esc(d.navn)).join(", ") : "");
+  else el.textContent = "⚪ " + t("Live er av – lista hentes hvert 30. sekund");
+}
+function tegnLaaser() {
+  const panel = $("bpSjPanel");
+  if (!panel || !P) return;
+  const l = (P.romT && P.romT.laaser) || {};
+  panel.querySelectorAll("[data-pid]").forEach(el => {
+    const x = l["punkt:" + el.dataset.pid];
+    el.classList.toggle("bp-sj-laast", !!x);
+    if (x) el.setAttribute("inert", ""); else el.removeAttribute("inert");
+    const merke = el.querySelector(".bp-sj-laasmerke");
+    if (merke) merke.textContent = x ? "🔒 " + x.navn + " " + t("skriver her nå") : "";
+  });
+}
+function punktHtml(p, s, laast) {
+  const v = s ? s.verdi : "";
+  let felt = "";
+  if (!p.kanFylles) felt = '<p class="bp-sj-hjelp">' + esc(t("Fyll ut i Storm Prosjekter")) + "</p>";
+  else if (p.type === "info") felt = "";
+  else if (VALG[p.type]) felt = '<div class="bp-sj-valg">' + VALG[p.type].map(([k, n]) => '<button type="button" data-v="' + k + '" class="' + (v === k ? "på " + (k === "DEVIATION" || k === "NO" ? "rød" : k === "NA" ? "grå" : "grønn") : "") + '"' + (laast ? " disabled" : "") + ">" + esc(t(n)) + "</button>").join("") + "</div>";
+  else if (p.type === "enkeltvalg" || p.type === "flervalg") {
+    const valgt = p.type === "flervalg" ? (Array.isArray(v) ? v : []) : [v];
+    felt = '<div class="bp-sj-valg bp-sj-alt">' + p.alternativer.map(altTekst).filter(Boolean).map(a => '<button type="button" data-a="' + esc(a) + '" class="' + (valgt.includes(a) ? "på grønn" : "") + '"' + (laast ? " disabled" : "") + ">" + esc(a) + "</button>").join("") + "</div>";
+  } else if (TEKST.includes(p.type)) {
+    const type = p.type === "dato" ? "date" : "text";
+    felt = p.type === "tekst" ? '<textarea rows="2" class="bp-sj-tekst"' + (laast ? " disabled" : "") + ">" + esc(v || "") + "</textarea>"
+      : '<input class="bp-sj-tekst" type="' + type + '"' + (p.type === "tall" ? ' inputmode="decimal"' : "") + ' value="' + esc(v || "") + '"' + (laast ? " disabled" : "") + ">";
+  }
+  const bilder = (s && s.bilder) || [];
+  const bildeHtml = (p.bilder || bilder.length) ? '<div class="bp-sj-bilder">' + bilder.map(b => '<img loading="lazy" alt="" src="/bp/sjekkliste/miniatyr?prosjekt=' + P.prosjekt + "&sid=" + encodeURIComponent(P.sj.sid) + "&id=" + encodeURIComponent(b.id) + '">').join("") +
+    (p.bilder && !laast ? '<label class="bp-sj-foto">📷 ' + esc(P.venter.has(p.id) ? t("Sender …") : t("Ta bilde")) + '<input type="file" accept="image/*" capture="environment" hidden></label>' : "") + "</div>" : "";
+  const komm = s && s.kommentar;
+  const kommHtml = p.kanFylles && p.type !== "info" ? (P.apneKomm.has(p.id) || komm ? '<textarea rows="2" class="bp-sj-komm" placeholder="' + esc(t("Kommentar")) + '"' + (laast ? " disabled" : "") + ">" + esc(komm || "") + "</textarea>"
+    : (laast ? "" : '<button type="button" class="bp-sj-lenke bp-sj-kommknapp">💬 ' + esc(t("Kommentar")) + "</button>")) : "";
+  const hvem = s && s.utfortAvNavn ? '<div class="bp-sj-hvem">' + esc(t("Utført av")) + " " + esc(s.utfortAvNavn) + (s.utfortFra === "byggeplass" ? " · " + esc(t("fra byggeplassen")) : "") + (s.utfortTid ? " · " + esc(kl(s.utfortTid)) : "") + (s.venter ? " · ⏳ " + esc(t("venter på nett")) : "") + "</div>" : "";
+  return '<div class="bp-sj-p" data-pid="' + esc(p.id) + '"><b>' + esc((p.nr ? p.nr + ". " : "") + p.tekst) + (p.obligatorisk ? "" : ' <span class="bp-sj-valgfri">(' + esc(t("valgfritt")) + ")</span>") + "</b>" +
+    (p.hjelpetekst ? '<div class="bp-sj-hjelp">' + esc(p.hjelpetekst) + "</div>" : "") + felt + bildeHtml + kommHtml + hvem + '<div class="bp-sj-laasmerke"></div></div>';
+}
+function tegn() {
+  const panel = $("bpSjPanel");
+  if (!panel || !P || !P.sj) return;
+  const sj = P.sj, laast = sj.laast;
+  const m = { status: sj.status, avvik: Object.values(sj.svar).filter(s => s && s.verdi === "DEVIATION").length };
+  panel.querySelector("h3").textContent = sj.tittel;
+  const bes = sj.punkter.filter(p => p.type !== "info" && synlig(p, sj.punkter, sj.svar) && besvart(p, sj.svar[p.id])).length;
+  const alle = sj.punkter.filter(p => p.type !== "info" && synlig(p, sj.punkter, sj.svar)).length;
+  panel.querySelector(".bp-sj-under").innerHTML = '<span class="bp-sj-prikk" style="background:' + fargeFor(m) + '"></span>' + esc({ SE: "Storm Entreprenør", SB: "Storm Betong", SS: "Storm Stål" }[sj.omr] || sj.omr) + " · " + esc(statusTekst(m)) + " · " + bes + " " + esc(t("av")) + " " + alle + " " + esc(t("punkter"));
+  const fokus = document.activeElement && panel.contains(document.activeElement) && document.activeElement.closest("[data-pid]");
+  if (fokus && /TEXTAREA|INPUT/.test(document.activeElement.tagName)) { tegnLaaser(); return; }   // ikke tegn over det du skriver
+  let html = "";
+  if (laast) html += '<p class="bp-sj-ferdig">✅ ' + esc(t("Sjekklista er fullført")) + (sj.fullfortAvNavn ? " – " + esc(sj.fullfortAvNavn) + (sj.fullfortFra === "byggeplass" ? " (" + esc(t("fra byggeplassen")) + ")" : "") : "") + "</p>";
+  for (const side of sj.sider) {
+    const pk = sj.punkter.filter(p => p.side === side.id && synlig(p, sj.punkter, sj.svar));
+    if (!pk.length) continue;
+    html += '<h4 class="bp-sj-side">' + esc(side.tittel) + "</h4>" + pk.map(p => punktHtml(p, sj.svar[p.id], laast)).join("");
+  }
+  if (!laast) {
+    const mgl = mangler(sj);
+    html += '<button type="button" class="primary bp-sj-fullfor"' + (mgl.length ? " disabled" : "") + ">" + esc(t("Fullfør sjekkliste")) + "</button>" +
+      (mgl.length ? '<p class="bp-sj-hjelp">' + esc(t("Mangler:")) + " " + esc(mgl.map(p => p.nr || p.id).join(", ")) + "</p>" : "");
+  }
+  innhold(html);
+  koble(panel);
+  tegnLaaser(); tegnLive();
+}
+function koble(panel) {
+  panel.querySelectorAll("[data-pid]").forEach(el => {
+    const pid = el.dataset.pid, p = P.sj.punkter.find(x => x.id === pid);
+    el.querySelectorAll(".bp-sj-valg button[data-v]").forEach(b => b.onclick = () => lagre(pid, { verdi: (P.sj.svar[pid] || {}).verdi === b.dataset.v ? "" : b.dataset.v }));
+    el.querySelectorAll(".bp-sj-alt button[data-a]").forEach(b => b.onclick = () => {
+      const a = b.dataset.a, v = (P.sj.svar[pid] || {}).verdi;
+      if (p.type === "flervalg") { const l = Array.isArray(v) ? v.slice() : []; const i = l.indexOf(a); if (i >= 0) l.splice(i, 1); else l.push(a); lagre(pid, { verdi: l }); }
+      else lagre(pid, { verdi: v === a ? "" : a });
+    });
+    const tx = el.querySelector(".bp-sj-tekst");
+    if (tx) tx.addEventListener("change", () => { const ny = tx.value; if (ny !== ((P.sj.svar[pid] || {}).verdi || "")) lagre(pid, { verdi: ny }); });
+    const km = el.querySelector(".bp-sj-komm");
+    if (km) km.addEventListener("change", () => { if (km.value !== ((P.sj.svar[pid] || {}).kommentar || "")) lagre(pid, { kommentar: km.value }); });
+    const kk = el.querySelector(".bp-sj-kommknapp");
+    if (kk) kk.onclick = () => { P.apneKomm.add(pid); tegn(); const n = panel.querySelector('[data-pid="' + CSS.escape(pid) + '"] .bp-sj-komm'); if (n) n.focus(); };
+    const fil = el.querySelector(".bp-sj-foto input");
+    if (fil) fil.addEventListener("change", () => { const f = fil.files && fil.files[0]; if (f) leggTilBilde(pid, f); });
+  });
+  const fb = panel.querySelector(".bp-sj-fullfor");
+  if (fb) fb.onclick = fullfor;
+}
+
+let stilLagt = false;
+export function stil() {
+  if (stilLagt) return; stilLagt = true;
+  const s = document.createElement("style");
+  s.textContent = `
+.bp-sj-panel{position:fixed;left:0;right:0;bottom:0;max-height:72vh;z-index:60;background:#fff;color:#11161d;border-radius:16px 16px 0 0;box-shadow:0 -6px 24px #0004;display:flex;flex-direction:column;padding:12px 14px calc(12px + env(safe-area-inset-bottom));font:15px system-ui,sans-serif}
+.bp-sj-panel .bp-sj-innhold{overflow:auto;flex:1;-webkit-overflow-scrolling:touch}
+.bp-sj-hode{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}.bp-sj-hode h3{margin:0;font-size:17px}
+.bp-sj-x{border:0;background:none;font-size:20px;padding:4px 8px;color:inherit}
+.bp-sj-under,.bp-sj-hjelp,.bp-sj-hvem{color:#5b6573;font-size:13px}.bp-sj-hvem{margin-top:4px}
+.bp-sj-meg{background:#eef3f8;color:#11161d;border-radius:8px;padding:6px 10px;font-size:13px;margin:8px 0 4px}
+.bp-sj-live{font-size:12px;color:#5b6573;margin-bottom:6px}
+.bp-sj-lenke{border:0;background:none;text-decoration:underline;color:inherit;padding:2px 4px;font:inherit}
+.bp-sj-p{border-top:1px solid #e3e7ec;padding:10px 0}.bp-sj-p>b{display:block;margin-bottom:6px;font-weight:600}
+.bp-sj-valg{display:flex;gap:6px;flex-wrap:wrap}.bp-sj-valg button{flex:1;min-width:64px;padding:10px 0;border-radius:8px;border:1px solid #c9d0d9;background:#fff;color:#11161d;font-weight:600;font-size:15px}
+.bp-sj-valg button.på.grønn{background:#2e9b4f;border-color:#2e9b4f;color:#fff}.bp-sj-valg button.på.rød{background:#d23b3b;border-color:#d23b3b;color:#fff}.bp-sj-valg button.på.grå{background:#8a94a3;border-color:#8a94a3;color:#fff}
+.bp-sj-tekst,.bp-sj-komm{width:100%;box-sizing:border-box;border:1px solid #c9d0d9;border-radius:8px;padding:8px;font:inherit;margin-top:6px}
+.bp-sj-bilder{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.bp-sj-bilder img{width:64px;height:64px;object-fit:cover;border-radius:6px;background:#e3e7ec}
+.bp-sj-foto{display:inline-flex;align-items:center;gap:4px;border:1px dashed #c9d0d9;border-radius:8px;padding:8px 10px;font-size:13px}
+.bp-sj-laast{opacity:.55}.bp-sj-laasmerke{font-size:12px;color:#b26b00}
+.bp-sj-side{margin:12px 0 2px;font-size:14px;color:#5b6573}
+.bp-sj-fullfor{width:100%;margin-top:12px;padding:12px;border-radius:10px;font-weight:600;background:#11161d;color:#fff;border:0;text-align:center}.bp-sj-fullfor:disabled{opacity:.45}
+.bp-sj-panel button,.bp-sj-bak button{color:#11161d}.bp-sj-valg button{text-align:center;justify-content:center}.bp-sj-panel .bp-sj-fullfor,.bp-sj-bak .primary{color:#fff;background:#11161d;border:0}.bp-sj-panel .bp-sj-x,.bp-sj-bak .bp-sj-x{color:#11161d}
+.bp-sj-ferdig{background:#e8f6ec;color:#1d6b35;border-radius:8px;padding:8px 10px}
+.bp-sj-feil{color:#d23b3b}.bp-sj-valgfri{font-weight:400;color:#8a94a3;font-size:12px}
+.bp-sj-prikk{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.bp-sj-bak{position:fixed;inset:0;z-index:70;background:#0006;display:flex;align-items:flex-end;justify-content:center}
+.bp-sj-bak .bp-sj-ark{background:#fff;color:#11161d;width:100%;max-width:560px;max-height:80vh;overflow:auto;border-radius:16px 16px 0 0;padding:14px;font:15px system-ui,sans-serif;box-sizing:border-box}
+.bp-sj-navnliste{display:flex;flex-direction:column;gap:6px;margin:8px 0}.bp-sj-navn{padding:12px;border-radius:8px;border:1px solid #c9d0d9;background:#fff;color:#11161d;text-align:left;font-size:15px}
+.bp-sj-annet{display:flex;gap:6px}.bp-sj-annet input{flex:1;border:1px solid #c9d0d9;border-radius:8px;padding:8px;font:inherit}
+.bp-sj-sig{width:100%;height:auto;border:1px solid #c9d0d9;border-radius:8px;background:#fff;margin:8px 0}
+.bp-sj-knapper{display:flex;gap:8px;justify-content:flex-end}
+.bp-sj-rad{display:flex;align-items:center;gap:8px;border-top:1px solid #e3e7ec;padding:10px 0}.bp-sj-apne{flex:1;text-align:left;border:0;background:none;color:inherit;font:inherit;display:flex;flex-direction:column}.bp-sj-apne span{font-size:12px;color:#5b6573}.bp-sj-vis{border:0;background:none;font-size:20px}
+.bp-sj-knapp{margin-left:6px}.bp-sj-tall{background:#e0a400;color:#fff;border-radius:9px;padding:0 6px;font-size:12px}
+`;
+  document.head.appendChild(s);
+}

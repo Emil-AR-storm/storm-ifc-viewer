@@ -121,6 +121,9 @@ canvas.addEventListener("pointerup", (e) => {
   // 🟡 Trykk på en markering åpner teksten. Går foran valg av element, men ikke
   // foran verktøyene – i 📌/📏/▲-modus skal trykket gjøre det modusen sier.
   if (!S.mode) {
+    // ☑ Sjekkliste-markeringer (bare ansattkoden, js/bp-sjekkliste.js) går foran de vanlige
+    const sj = S.sjekklisteVed ? S.sjekklisteVed(e.clientX, e.clientY) : null;
+    if (sj) { closeMarkerPopup(); S.sjekklisteApne(sj); return; }
     const mc = pickMarker(e.clientX, e.clientY);
     if (mc) { openMarkerPopup(mc); return; }
     closeMarkerPopup();
@@ -229,6 +232,10 @@ async function åpneFraUrl(url) {
     await loadGlb(buf);
     diagSteg("tegner");
     afterLoad();
+    // ☑ Sjekkliste-markeringene (02.12): bare med ansattkoden, ett lite kall
+    if (S.lettProsjekt) import("./bp-oppmote.js").then(O => {
+      if (O.rolleFor(S.lettProsjekt) === "ansatt") return import("./bp-sjekkliste.js").then(B => B.start(S.lettProsjekt));
+    }).catch(() => {});
     // Ferdig først når 3D-en faktisk har tegnet et par bilder
     requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(diagFerdig, 1500)));
   } catch (err) {

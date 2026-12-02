@@ -83,7 +83,7 @@ export function apneRom(nok, opt, avh) {
     let tok = null;
     try { tok = await A.token(); } catch (_) {}
     if (!tok || lukket) { av(); return; }        // ikke innlogget: ingen nye forsøk (skjemaet åpnes på nytt etter innlogging)
-    T.meg = oidFraToken(tok);
+    T.meg = o.meg || oidFraToken(tok);   // byggeplassen (02.12): «bp:<enhet>», ikke et MS-token
     let billett = "";
     try {
       const r = await A.fetch(worker + "/rom/billett", { method: "POST", headers: { "content-type": "application/json", "x-ms-token": tok }, body: JSON.stringify({ nokkel: nok }) });
