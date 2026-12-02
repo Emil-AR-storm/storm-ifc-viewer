@@ -4295,4 +4295,6 @@ export default {  // ---------- Toppbar og verktøylinje ----------
   "{0} sjekklister er slettet i Storm Prosjekter – markeringene er fjernet.": "{0} kontroliniai sąrašai ištrinti Storm Prosjekter – žymos pašalintos.",
   "Sjekklista er slettet i Storm Prosjekter.": "Kontrolinis sąrašas ištrintas Storm Prosjekter.",
   "Dra grunnflaten fra hjørne til hjørne, slipp — dra så opp/ned for høyden, og trykk for å velge sjekkliste": "Vilkite pagrindą nuo kampo iki kampo, atleiskite — tada vilkite aukštyn/žemyn aukščiui ir spustelėkite, kad pasirinktumėte kontrolinį sąrašą",
+  "Skriv navnet ditt": "Įrašykite savo vardą",
+  "Skriv minst to bokstaver.": "Įrašykite bent dvi raides.",
 };

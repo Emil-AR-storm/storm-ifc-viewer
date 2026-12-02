@@ -4295,4 +4295,6 @@ export default {  // ---------- Toppbar og verktøylinje ----------
   "{0} sjekklister er slettet i Storm Prosjekter – markeringene er fjernet.": "{0} checklists were deleted in Storm Prosjekter – the markers have been removed.",
   "Sjekklista er slettet i Storm Prosjekter.": "The checklist was deleted in Storm Prosjekter.",
   "Dra grunnflaten fra hjørne til hjørne, slipp — dra så opp/ned for høyden, og trykk for å velge sjekkliste": "Drag the base from corner to corner, release — then drag up/down for the height, and click to choose a checklist",
+  "Skriv navnet ditt": "Type your name",
+  "Skriv minst to bokstaver.": "Type at least two letters.",
 };

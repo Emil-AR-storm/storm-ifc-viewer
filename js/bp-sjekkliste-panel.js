@@ -102,13 +102,20 @@ async function sikreNavn(prosjekt, tving) {
     bak.innerHTML = '<div class="bp-sj-ark" role="dialog" aria-modal="true"><div class="bp-sj-hode"><h3>' + ikon("person") + ' ' + esc(t("Hvem fyller ut?")) + '</h3><button type="button" class="bp-sj-x">✕</button></div>' +
       '<p class="bp-sj-hjelp">' + esc(t("Velg navnet ditt. Det står som «utført av» på svarene dine.")) + "</p>" +
       '<div class="bp-sj-navnliste">' + navn.map(n => '<button type="button" class="bp-sj-navn">' + esc(n) + "</button>").join("") + "</div>" +
-      '<div class="bp-sj-annet"><input type="text" maxlength="80" placeholder="' + esc(t("Annet navn")) + '"><button type="button" class="primary">' + esc(t("Bruk")) + "</button></div></div>";
+      // et skjema: «Gå»/Enter på telefonens tastatur bruker navnet (rettet 02.12 – før skjedde ingenting)
+      '<form class="bp-sj-annet"><input type="text" maxlength="80" autocomplete="name" enterkeyhint="done" placeholder="' + esc(t("Skriv navnet ditt")) + '"><button type="submit" class="primary">' + esc(t("Bruk")) + "</button></form>" +
+      '<p class="bp-sj-feil bp-sj-navnfeil" hidden>' + esc(t("Skriv minst to bokstaver.")) + "</p></div>";
     document.body.appendChild(bak);
     const ferdig = (n) => { bak.remove(); if (n) huskNavn(prosjekt, n); svar(n || ""); };
     bak.querySelector(".bp-sj-x").onclick = () => ferdig("");
     bak.querySelectorAll(".bp-sj-navn").forEach(b => b.onclick = () => ferdig(b.textContent));
     const inp = bak.querySelector("input");
-    bak.querySelector(".bp-sj-annet button").onclick = () => { const n = inp.value.trim().replace(/\s+/g, " "); if (n.length >= 2) ferdig(n); };
+    bak.querySelector(".bp-sj-annet").onsubmit = (e) => {
+      e.preventDefault();
+      const n = inp.value.trim().replace(/\s+/g, " ");
+      if (n.length >= 2) ferdig(n); else { bak.querySelector(".bp-sj-navnfeil").hidden = false; inp.focus(); }
+    };
+    if (!navn.length) setTimeout(() => { try { inp.focus(); } catch (_) {} }, 50);
   });
 }
 
@@ -126,6 +133,9 @@ async function velgKonflikter(konflikter) {
 // ---------- åpne / lukke ----------
 export async function apne(o) {
   lukk();
+  // Utseendet FØR navnevelgeren: første gang (trykk rett på en nål) var stilen ikke
+  // lastet, og velgeren havnet usynlig nederst på siden (rettet 02.12)
+  stil();
   const kilde = o.kilde || BYGGEPLASS;
   const navn = kilde.navn ? await kilde.navn() : await sikreNavn(o.prosjekt);
   if (!navn) return;
