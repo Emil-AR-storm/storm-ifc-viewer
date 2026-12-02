@@ -39,6 +39,9 @@ export function statusTekst(m) {
 
 const gruppe = new THREE.Group();
 gruppe.name = "bp-sjekklister";
+// Enkel skjuler alt i scenen som ikke står på lista si (bp-modus.js). Uten dette merket
+// ble nålene skjult hvert bilde i Enkel – og blinket når bryteren slo dem på igjen.
+gruppe.userData.enkelBehold = true;
 let feil = "";   // v28.1: hvorfor lista ikke kom (vises i lista i stedet for å tie)
 let liste = [], prosjekt = "", aktiv = false, kontor = null;   // kontor: { apne(m) } (js/sjekkliste-kontor.js)
 const teksturer = new Map();

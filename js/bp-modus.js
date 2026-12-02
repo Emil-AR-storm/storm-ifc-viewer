@@ -86,7 +86,8 @@ const stoyHoldt = new Map();
 const beholdes = (ch) => ch.isLight || ch.isCamera || ch === S.modelGroup || ch === grid ||
   ch === markerGroup || ch === omradeGroup || ch === measureGroup || ch === koteGroup ||
   ch === selGroup || ch === axesGroup || ch === maalGroup ||
-  !!(ch.userData && ch.userData.sammenlign);   // målepekeren o.l. (merket for sammenligningen)
+  !!(ch.userData && ch.userData.sammenlign) ||   // målepekeren o.l. (merket for sammenligningen)
+  !!(ch.userData && ch.userData.enkelBehold);   // ☑ sjekkliste-nålene: følger Markeringer-bryteren selv (rettet 02.12)
 export function oppdaterStoy() {
   if (modus === "enkel" && S.modelGroup) {
     skjulStoy(scene, beholdes, stoyHoldt);
