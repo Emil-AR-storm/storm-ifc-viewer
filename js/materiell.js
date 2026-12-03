@@ -26,7 +26,7 @@ import { eierPunktet, iPunktModus, registrerPeker } from "./pek-eier.js";
 import { pick } from "./elements.js";
 import { GRAPH, SP, authHeaders, graphGet, spTokenSilent } from "./sharepoint.js";
 import {
-  ARM_DIM, ARM_TYPER, BESLAG_TYPER, MALTYPER, byggMateriellObjekt, finnObjekt,
+  ARM_DIM, ARM_TYPER, BESLAG_TYPER, HD_KG_M2, HD_TYKKELSER, MALTYPER, hulldekkeKg, byggMateriellObjekt, finnObjekt,
   lagreMateriellLokalt, materiellForEksport, materiellGroup,
   materiellTypeLabel, oppdaterMateriellValgEffekt, tegnMateriell, vaskMateriell
 } from "./materiell-vis.js";
@@ -546,6 +546,12 @@ function tegnSkjema(mal, redigerId) {
     if (!M.fast) {
       ut += '<label>' + t("Lengde (mm)") + '<input type="number" id="matL" min="100" max="30000" step="50" value="' + (std.lengde || M.standard.lengde) + '"></label>' +
         '<label>' + t("Bredde (mm)") + '<input type="number" id="matB" min="100" max="30000" step="50" value="' + (std.bredde || M.standard.bredde) + '"></label>';
+      // 🧱 Hulldekke: tykkelsen er et av HD-målene, og vekten per element vises
+      if (typ === "hulldekke") {
+        const tv = HD_TYKKELSER.includes(Number(std.tykkelse)) ? Number(std.tykkelse) : M.tykkelse;
+        ut += '<label>' + t("Tykkelse") + '<select id="matT">' + HD_TYKKELSER.map(x => '<option value="' + x + '"' + (x === tv ? " selected" : "") + ">HD" + x + " (" + x + " mm)</option>").join("") + "</select></label>" +
+          '<p id="matHdVekt" style="color:var(--muted);font-size:11px;margin:2px 0"></p>';
+      }
       if (typ === "sandwich")
         ut += '<label>' + t("Tykkelse (mm)") + '<input type="number" id="matT" min="30" max="500" step="10" value="' + (std.tykkelse || M.tykkelse) + '"></label>';
       if (typ === "beslag") {
@@ -583,6 +589,16 @@ function tegnSkjema(mal, redigerId) {
     if (bytteFarge) $("matFarge").value = MALTYPER[typ].standard.farge;
     // Hattens flensfelt finnes bare for hatten — feltene må derfor bygges på
     // nytt når formen byttes, ikke bare når maltypen gjør det.
+    // 🧱 vekten av ett hulldekke regnes ut mens målene skrives
+    if (typ === "hulldekke") {
+      const vis = () => {
+        const p = vaskMateriell({ id: "x", maltype: "hulldekke", lengde: $("matL").value, bredde: $("matB").value, tykkelse: $("matT").value });
+        if (p && $("matHdVekt")) $("matHdVekt").textContent = t("Ca. {0} kg per element ({1} kg/m², uten fugemørtel)", hulldekkeKg(p).toLocaleString("nb-NO"), HD_KG_M2[p.tykkelse]);
+      };
+      ["matL", "matB", "matT"].forEach(id => { const f = $(id); if (f) f.addEventListener("input", vis); });
+      if ($("matB")) $("matB").max = "1200";
+      vis();
+    }
     if ($("matBeslagType")) $("matBeslagType").onchange = () => {
       m.beslagType = $("matBeslagType").value;
       m.maltype = typ;

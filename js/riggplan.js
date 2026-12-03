@@ -738,9 +738,9 @@ export async function lastNedRiggplan(valg) {
       } else {
         const b = boksUtenLapper(g, true);
         if (b.isEmpty()) continue;
-        // 🏗 Kranens nål står på masta (gruppas origo), ikke midt i boksen —
+        // 🏗 Kranens nål står på masta / kransøyla (gruppas origo), ikke midt i boksen —
         // bommen gjør boksen skjev mot den ene siden
-        p = tilArk(o.type === "taarnkran" ? g.position.clone() : b.getCenter(new THREE.Vector3()));
+        p = tilArk(o.type === "taarnkran" || o.type === "kranbil" ? g.position.clone() : b.getCenter(new THREE.Vector3()));
         // Fotavtrykket på arket: hjørnene av boksen, projisert
         const hj = [];
         for (const x of [b.min.x, b.max.x]) for (const y of [b.min.y, b.max.y]) for (const z of [b.min.z, b.max.z]) {

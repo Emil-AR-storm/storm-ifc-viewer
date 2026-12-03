@@ -45,7 +45,7 @@ import {
   riggTelling, trengerOpplasting, vaskRiggListe, vaskRiggObjekt, erGjerde, erStillas, MALESTOKKER, riggplanDekning, vaskMalestokkValg, erPil, minPunkter, parkeringsPlasser, pilFraPunkter, pilLengde,
   RIGGPLAN_NAVN_MAKS, riggFraLagret, riggOyeblikk, riggplanSammendrag, AVFALLSTYPER, avfallstype,
   VANN_TILKOBLINGER, VANN_MERKNAD_MAKS, vannTekst,
-  KRAN_MAKS_H, KRAN_MAKS_R, KRAN_MIN_R, draSektor, kranSektor, vinkelTil
+  KRAN_MAKS_H, KRAN_MAKS_R, KRAN_MIN_R, KRANBIL_MIN_STOTTE, KRANBIL_MAKS_STOTTE, draSektor, kranSektor, vinkelTil
 } from "./rigg-regn.js";
 import {
   aktivRef, byggRiggObjekt, finnRiggObjekt, gjerdeDelLabel, lappStorrelse, oppdaterRiggValgEffekt, riggBase, riggGroup,
@@ -1780,6 +1780,17 @@ function skjemaHtml(o) {
       : M.gjerde
       ? felt("riggL", "Panellengde (m)", o.L, 0.5, 10, 0.01) + felt("riggH", "Panelhøyde (m)", o.H, 0.1, 15, 0.01) +
         '<input type="hidden" id="riggB" value="' + o.B + '">'
+      : M.kranbil
+      // 🚚 Kranbilen (Emil 03.12, prøve C): rekkevidde fra kransøyla, støttebeina og stillingen
+      ? felt("riggRadius", "Rekkevidde fra kransøyla (m)", o.radius, KRAN_MIN_R, KRAN_MAKS_R, 0.5) +
+        felt("riggMaksLast", "Maks last ytterst på armen (kg)", o.maksLast || "", 0, 200000, 10) +
+        felt("riggStotte", "Støttebein, bredde fot til fot (m)", o.stotteB, KRANBIL_MIN_STOTTE, KRANBIL_MAKS_STOTTE, 0.1) +
+        "<label>" + t("Stilling") + '<select id="riggStilling">' +
+          '<option value="arbeid"' + (o.stilling !== "kjor" ? " selected" : "") + ">" + t("Arbeid – armen ute") + "</option>" +
+          '<option value="kjor"' + (o.stilling === "kjor" ? " selected" : "") + ">" + t("Kjør – armen lagt sammen") + "</option></select></label>" +
+        felt("riggL", "Lengde på bilen (m)", o.L, 0.1, 30, 0.01) + felt("riggB", "Bredde på bilen (m)", o.B, 0.1, 30, 0.01) +
+        felt("riggH", "Høyde i kjørestilling (m)", o.H, 0.1, 15, 0.01) +
+        "<p " + LITEN + ">" + t("Trykk «Radius» i raden over for å stille inn hvor kranen får svinge. Sjekk rekkevidde, maks last og støttebein i databladet til kranbilen.") + "</p>"
       : M.kran
       ? felt("riggRadius", "Svingradius = bomlengde (m)", o.radius, KRAN_MIN_R, KRAN_MAKS_R, 0.5) +
         felt("riggMaksLast", "Maks last ytterst på bommen (kg)", o.maksLast || "", 0, 200000, 10) +
@@ -1840,6 +1851,8 @@ function koblSkjema(o) {
     if (M.moduler) { felter.moduler = $("riggMod").value; felter.etasjer = $("riggEt").value; }
     if (M.kran && $("riggRadius")) felter.radius = $("riggRadius").value;
     if (M.kran && $("riggMaksLast")) felter.maksLast = $("riggMaksLast").value;
+    if (M.kranbil && $("riggStotte")) felter.stotteB = $("riggStotte").value;
+    if (M.kranbil && $("riggStilling")) felter.stilling = $("riggStilling").value;
     if (M.stillas) Object.assign(felter, stillasFelter(hentO(o.id) || o));
     return felter;
   };
@@ -1860,6 +1873,7 @@ function koblSkjema(o) {
     sett("riggL", etter.L); sett("riggB", etter.B); sett("riggH", etter.H); sett("riggRot", etter.rot);
     if (M.moduler) { sett("riggMod", etter.moduler); sett("riggEt", etter.etasjer); }
     if (M.kran) sett("riggRadius", etter.radius);
+    if (M.kranbil) sett("riggStotte", etter.stotteB);
     // 🏗 Ny bomlengde eller maks last: kransjekken regnes på nytt (panelet tegnes ikke om)
     if (M.kran) { sett("riggMaksLast", etter.maksLast || ""); oppdaterLofteplan(etter, (felter, tekst) => oppdater(etter.id, felter, tekst)); }
     // 🧱 stillaset: form, etasjer og mengdelista endrer hvilke felt som finnes
@@ -1970,7 +1984,7 @@ export const __rigg = { startPlassering, avbrytPlassering, leggTil, fjern, oppda
 S.riggTegnPanel = () => { if (erApen()) tegnPanel(); };
 S.riggApneLofteplan = () => {
   const kran = riggObjekter(S.rigg || []).find(o => erKran(o));
-  if (!kran) { varsel(t("Plasser en tårnkran i Rigg først — løfteplanen ligger inni kranen.")); return "ingen-kran"; }
+  if (!kran) { varsel(t("Plasser en tårnkran eller kranbil i Rigg først — løfteplanen ligger inni kranen.")); return "ingen-kran"; }
   velg(kran.id);
   tegnPanel();
   const d = document.querySelector('#riggBody details[data-sek="rigg-lofteplan"]');

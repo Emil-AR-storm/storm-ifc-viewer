@@ -92,6 +92,17 @@ export const MALTYPER = {
     stabling: FV_STRO_MM,
     standard: { lengde: 9000, bredde: 1800, tykkelse: 220, farge: "#6f7b85" }
   },
+  // 🧱 HULLDEKKE (Emil 03.12): forspente hulldekker i stabler med strøer. Bredden
+  // er 1200 mm (kan kappes smalere), lengden fritt, tykkelsen et av HD-målene.
+  // Hullene i endene tegnes, så de ikke forveksles med massive elementer.
+  // `stabling` = strøhøyden mellom lagene (og under det nederste).
+  hulldekke: {
+    label: "Hulldekke",
+    fast: false,
+    tykkelse: 265,
+    stabling: 75,
+    standard: { lengde: 8000, bredde: 1200, tykkelse: 265, farge: "#bdb9b0" }
+  },
   kassett: {
     label: "Kassett forskaling",
     fast: true,                  // fast mål: 600 mm × 3000 mm
@@ -104,6 +115,18 @@ export const MALTYPER = {
 };
 
 export const MATERIELL_MAKS_ANTALL = 500;
+// 🧱 Hulldekkene: tykkelsene og egenvekten (kg/m², uten fugemørtel) fra NOBI sitt
+// tverrsnittark «Tverrsnitt Hulldekke» (nobi.no). Antall hull per element er et
+// typisk tall for tegningen, ikke fra et datablad {Source not found}.
+export const HD_TYKKELSER = [200, 265, 320, 400, 500];
+export const HD_KG_M2 = { 200: 255, 265: 370, 320: 400, 400: 504, 500: 614 };
+export const HD_HULL = { 200: 7, 265: 6, 320: 5, 400: 4, 500: 4 };
+export const HD_STRO_MM = 75;
+// Vekten av ETT element (kg): kg/m² × lengde × bredde
+export function hulldekkeKg(p) {
+  const kgm2 = HD_KG_M2[Number(p && p.tykkelse)] || 0;
+  return Math.round(kgm2 * (Number(p.lengde) || 0) / 1000 * (Number(p.bredde) || 0) / 1000);
+}
 export const STAL_FORMER = ["I", "RHS", "CHS", "U", "L", "T", "rekt"];
 export const FV_MAKS_STAVER = 200;
 
@@ -140,6 +163,7 @@ export function materiellTypeLabel(p) {
     return t((BESLAG_TYPER[p.beslagType] || BESLAG_TYPER.l).label);
   if (p.maltype === "stal") return t(p.del === "soyle" ? "Søyle" : "Bjelke") + " " + (p.profil || "");
   if (p.maltype === "fagverk") return t("Fagverk halvdel");
+  if (p.maltype === "hulldekke") return "HD" + p.tykkelse;
   return t(MALTYPER[p.maltype].label);
 }
 
@@ -216,6 +240,12 @@ export function vaskMateriell(p) {
     // Bunkens nøkkel (stalbunker-regn.js): en flyttet bunke finner plassen sin igjen
     ut.nokkel = String(p.nokkel || "").slice(0, 200);
     if (!ut.staver.length) return null;
+  }
+  if (p.maltype === "hulldekke") {
+    const tt = Number(p.tykkelse);
+    ut.tykkelse = HD_TYKKELSER.includes(tt) ? tt : MALTYPER.hulldekke.tykkelse;
+    ut.bredde = tall(p.bredde, 300, 1200, 1200);         // kappet smalere, aldri bredere enn 1200
+    ut.lengde = tall(p.lengde, 1000, 20000, 8000);
   }
   if (p.maltype === "armering") {
     ut.armType = ARM_TYPER[p.armType] ? p.armType : "nett";
@@ -411,8 +441,9 @@ export function materiellMengdeRader() {
         type: "Materiell", material: label,
         L, B, H, len: Math.max(L, B, H),
         vol: 0, area: L * B, forskaling: 0,
-        kg: 0, kgGeo: 0, kjentVekt: false, umuligVolum: false,
-        vektKilde: "", profil: "", nomKgPerM: 0, avvik: null
+        // 🧱 Hulldekker: vekten fra tabellen (kg/m² × areal), per element
+        kg: p.maltype === "hulldekke" ? hulldekkeKg(p) : 0, kgGeo: 0, kjentVekt: p.maltype === "hulldekke", umuligVolum: false,
+        vektKilde: p.maltype === "hulldekke" ? "tabell" : "", profil: "", nomKgPerM: 0, avvik: null
       });
     }
   }
@@ -432,7 +463,8 @@ export function leggMateriellIMengder(groups, rows) {
     // «Største flate» er da den samme flata som arealet allerede er regnet av,
     // så de to kolonnene får samme tall – og ingen av dem blir tomme.
     if (r.flate === undefined) r.flate = r.area;
-    g.count++; g.length += r.len; g.area += r.area; g.flate += r.flate; g.utenVekt++;
+    g.count++; g.length += r.len; g.area += r.area; g.flate += r.flate;
+    if (r.kg > 0) { g.kg += r.kg; g.nominelle = (g.nominelle || 0) + 1; } else g.utenVekt++;
     rows.push(r);
   }
 }
@@ -686,6 +718,43 @@ function fagverkStroer(gruppe, p) {
   }
 }
 
+// 🧱 Hulldekkets tverrsnitt: fasede kanter nede, fugekant (smalere topp) på
+// langsidene, og hullene – runde på de tynne, avlange på de tykke. Ekstrudert
+// langs lengden, så hullene går tvers gjennom og synes i endene.
+export function hulldekkeHull(bredde, tykkelse) {
+  const n = HD_HULL[tykkelse] || Math.max(3, Math.round(bredde / 180));
+  const antall = Math.max(1, Math.round(n * Math.min(1, bredde / 1200)));
+  const steg = bredde / antall;
+  const h = tykkelse * (tykkelse <= 265 ? 0.68 : 0.72);
+  const b = Math.min(steg * 0.8, tykkelse <= 265 ? h : steg * 0.78);
+  return Array.from({ length: antall }, (_, i) => ({ x: -bredde / 2 + steg * (i + 0.5), y: tykkelse / 2, b, h }));
+}
+function hulldekkeMesh(p) {
+  const b = p.bredde, h = p.tykkelse, f = 10, kant = 15;
+  const sh = new THREE.Shape();
+  sh.moveTo(-b / 2 + f, 0); sh.lineTo(b / 2 - f, 0); sh.lineTo(b / 2, f);
+  sh.lineTo(b / 2, h * 0.75); sh.lineTo(b / 2 - kant, h * 0.85); sh.lineTo(b / 2 - kant, h);
+  sh.lineTo(-b / 2 + kant, h); sh.lineTo(-b / 2 + kant, h * 0.85); sh.lineTo(-b / 2, h * 0.75);
+  sh.lineTo(-b / 2, f); sh.lineTo(-b / 2 + f, 0);
+  for (const q of hulldekkeHull(b, h)) {
+    const hull = new THREE.Path(), r = Math.min(q.b, q.h) / 2;
+    if (Math.abs(q.b - q.h) < 1) hull.absarc(q.x, q.y, r, 0, Math.PI * 2, true);
+    else {
+      // avlangt: to halvsirkler oppe og nede med rette sider
+      const rr = q.b / 2, y0 = q.y - q.h / 2 + rr, y1 = q.y + q.h / 2 - rr;
+      hull.absarc(q.x, y1, rr, 0, Math.PI, false);
+      hull.absarc(q.x, y0, rr, Math.PI, Math.PI * 2, false);
+    }
+    sh.holes.push(hull);
+  }
+  const geo = new THREE.ExtrudeGeometry(sh, { depth: p.lengde, bevelEnabled: false, curveSegments: 8 });
+  geo.translate(0, 0, -p.lengde / 2);
+  geo.rotateY(Math.PI / 2);
+  const s = mmTilScene(1);
+  geo.scale(s, s, s);
+  return new THREE.Mesh(geo, lambert(p.farge));
+}
+
 function byggEnhet(p) {
   const g = new THREE.Group();
   const mal = MALTYPER[p.maltype];
@@ -728,6 +797,16 @@ function byggEnhet(p) {
       m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), v.normalize());
       g.add(m);
     }
+  } else if (p.maltype === "hulldekke") {
+    // to strøer under (ca. 1/5 inn fra endene), elementet oppå med hullene i endene
+    for (const f of [-0.3, 0.3]) {
+      const st = boks(100, HD_STRO_MM, p.bredde + 150, "#a0784a");
+      st.position.set(mmTilScene(f * p.lengde), mmTilScene(HD_STRO_MM / 2), 0);
+      g.add(st);
+    }
+    const el = hulldekkeMesh(p);
+    el.position.y = mmTilScene(HD_STRO_MM);
+    g.add(el);
   } else if (p.maltype === "kassett") {
     // ligger med plankesiden ned: planker 98 mm + plate 21 mm øverst
     const plankeH = 98, plateH = 21;
@@ -762,7 +841,7 @@ export const MAKS_DETALJLAG = 50;
 export function lagTykkelseMm(maltype, tykkelseMm) {
   const mal = MALTYPER[maltype];
   if (!mal) return 0;
-  return (maltype === "sandwich" || maltype === "armering" || maltype === "stal" || maltype === "fagverk")
+  return (maltype === "sandwich" || maltype === "armering" || maltype === "stal" || maltype === "fagverk" || maltype === "hulldekke")
     ? (Number(tykkelseMm) || mal.tykkelse) + mal.stabling
     : mal.stabling;
 }
@@ -773,7 +852,7 @@ export function lagTykkelseMm(maltype, tykkelseMm) {
 //   rad oppå (16 stenger = 10 nederst + 6 oppå) → en bunt, ikke et tårn.
 // · Kassett og sandwichpanel: 10 i høyden, så NY BUNKE ved siden av.
 // · Øvrig armering (nett, bøyler, vinkler): 20 i høyden, så ny bunke ved siden.
-export const STABEL_PER_BUNKE = { kassett: 10, sandwich: 10, armering: 20, beslag: 20 };
+export const STABEL_PER_BUNKE = { kassett: 10, sandwich: 10, armering: 20, beslag: 20, hulldekke: 8 };
 export const STANG_PER_RAD = 10;
 export const BUNKE_KLARING = 50;   // mm luft mellom to bunker
 

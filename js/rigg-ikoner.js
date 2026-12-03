@@ -39,7 +39,7 @@ export function riggIkon(type, farge, px) {
 
 // Til testene: typene som har en egen tegning (resten får et fargemerke).
 export const IKON_TYPER = ["brakke", "hjulbrakke", "toalett", "forstehjelp", "mote", "strom", "vann", "lys", "container", "hms",
-  "soppel", "parkering", "lagring", "vaskeplass", "gjerde", "gjerdePort", "pilKjoretoy", "pilGaende", "taarnkran", "royk", "hmstavle", "stillas"];
+  "soppel", "parkering", "lagring", "vaskeplass", "gjerde", "gjerdePort", "pilKjoretoy", "pilGaende", "taarnkran", "kranbil", "royk", "hmstavle", "stillas"];
 
 function tone(hex, f) {
   const n = parseInt(String(hex).slice(1), 16);
@@ -190,6 +190,18 @@ function tegn(x, s, type, farge) {
       st("#3a3f46", 1.5); x.beginPath(); x.moveTo(46, 12); x.lineTo(14, 26); x.moveTo(46, 12); x.lineTo(80, 26); x.moveTo(46, 12); x.lineTo(46, 26); x.stroke();
       st("#3a3f46", 1.5); x.beginPath(); x.moveTo(22, 26); x.lineTo(22, 52); x.stroke(); R(19, 52, 6, 6, "#f2b705");
       R(34, 84, 24, 6, "#9a9a96");
+      break;
+    }
+    case "kranbil": {
+      // 🚚 rekkevidden (grønn sektor) bak, støttebeina (oransje), bilen og armen
+      x.beginPath(); x.moveTo(40, 62); x.arc(40, 62, 34, Math.PI * 1.05, Math.PI * 1.85); x.closePath(); f("rgba(46,157,74,0.3)"); x.fill();
+      st("#2e9d4a", 2); x.beginPath(); x.arc(40, 62, 34, Math.PI * 1.05, Math.PI * 1.85); x.stroke();
+      st("#f57c00", 2); x.strokeRect(22, 56, 34, 30);
+      R(14, 64, 52, 10, "#5d636b");                                  // lasteplanet
+      R(62, 56, 20, 20, farge); R(72, 59, 8, 7, "#1f2a33");          // førerhuset
+      for (const hx of [24, 36, 72]) { x.beginPath(); x.arc(hx, 78, 5, 0, Math.PI * 2); f("#1c1f22"); x.fill(); }
+      st(farge, 5); x.beginPath(); x.moveTo(56, 62); x.lineTo(46, 30); x.lineTo(16, 24); x.stroke();
+      st("#3a3f46", 1.5); x.beginPath(); x.moveTo(16, 24); x.lineTo(16, 44); x.stroke(); R(13, 44, 6, 6, "#f2b705");
       break;
     }
     case "royk":

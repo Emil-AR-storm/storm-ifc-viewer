@@ -38,7 +38,8 @@ async function materiellElementer() {
     if (!g) continue;
     const b = new THREE.Box3().setFromObject(g);
     if (b.isEmpty()) continue;
-    const kg = p.vektKg > 0 ? p.vektKg : (p.kgHalv > 0 ? p.kgHalv : 0);
+    // 🧱 Hulldekker: kranen løfter ett element om gangen – vekten fra tabellen
+    const kg = p.vektKg > 0 ? p.vektKg : (p.kgHalv > 0 ? p.kgHalv : (p.maltype === "hulldekke" ? MV.hulldekkeKg(p) : 0));
     ut.push({ id: "mat:" + p.id, mat: true, navn: p.navn || MV.materiellTypeLabel(p), type: MV.materiellTypeLabel(p), material: "Materiell", gruppe: "Materiell",
       kg, box: { min: [b.min.x, b.min.y, b.min.z], max: [b.max.x, b.max.y, b.max.z] } });
   }

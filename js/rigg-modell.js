@@ -20,7 +20,7 @@
 // `enkel` (byggeplass-siden, Emil 28.09): samme form og farger, men uten
 // småbitene (fuger, karmer, håndtak) — raskere på svake telefoner.
 import * as THREE from "three";
-import { P_PLASS_B, P_PLASS_D, RIGG_TYPER, gjerdeStykker, kranSektor, parkeringsPlasser } from "./rigg-regn.js";
+import { P_PLASS_B, P_PLASS_D, RIGG_TYPER, gjerdeStykker, kranSektor, parkeringsPlasser, KRANBIL_FRAM } from "./rigg-regn.js";
 import { byggStillas } from "./stillas-modell.js";
 
 const matCache = new Map();
@@ -678,7 +678,7 @@ function byggKranSone(g, o, opts) {
     }
   }
   // Bomhøyden (C): den samme tillatte buen oppe i lufta, der bommen går.
-  if (!opts.enkel) {
+  if (!opts.enkel && !opts.utenBue) {
     const yB = kranBomY(o), pkt = [];
     const n = seg(s.bredde);
     for (let i = 0; i <= n; i++) { const d = retning(s.fra + s.bredde * i / n); pkt.push(V(d.x * R, yB, d.z * R)); }
@@ -720,8 +720,101 @@ function byggKranSone(g, o, opts) {
   }
 }
 
-// Høyden på bommen (meter over bakken): toppen av masta pluss svingkransen
-export function kranBomY(o) { return (o.H || 32) + 1.2; }
+// Høyden på bommen (meter over bakken): toppen av masta pluss svingkransen.
+// 🚚 Kranbilen: høyden på armens tupp i arbeidsstilling (kranbilMal).
+export function kranBomY(o) { return o && o.type === "kranbil" ? kranbilMal(o).tuppY : (o.H || 32) + 1.2; }
+
+// ═══════════════════════ 🚚 KRANBILEN (Emil 03.12) ═══════════════════════
+// Lastebil med knekkarmkran bak førerhuset. KRANSØYLA står i origo (der
+// rekkevidden og løfteplanen måles fra); fronten av bilen er +x, KRANBIL_FRAM
+// foran søyla. Armen peker mot midten av den tillatte sektoren og når helt ut
+// til rekkevidden, med kroken hengende 1,5 m over bakken. «Kjør»: armen er lagt
+// sammen over søyla og støttebeina er inne – avtrykket på bakken står likevel,
+// så plassen de trenger alltid synes.
+export const KRANBIL_ORANSJE = "#f57c00";
+export function kranbilMal(o) {
+  const L = o.L || 10, B = o.B || 2.55, R = o.radius || 18;
+  const fram = Math.min(KRANBIL_FRAM, L * 0.4), bak = fram - L;       // x for front og bakende
+  const sokkelY = 1.25, soyleTopp = 2.7;                              // ramma og toppen av søyla
+  const indre = Math.max(2.5, Math.min(6, R * 0.3)), vinkel = 62 * Math.PI / 180;
+  const knekk = { r: indre * Math.cos(vinkel), y: soyleTopp + indre * Math.sin(vinkel) };
+  const tuppY = knekk.y + 0.6;
+  const S = Math.max(B, o.stotteB || 6.5);
+  const stotteX = [Math.min(fram - 2.4, 0.2), bak + 0.7];              // fremre par ved søyla, bakre ved enden
+  return { L, B, R, fram, bak, sokkelY, soyleTopp, indre, vinkel, knekk, tuppY, S, stotteX };
+}
+function byggKranbil(g, o, opts) {
+  const m = kranbilMal(o), enkel = !!opts.enkel, rod = o.farge;
+  const GRA = "#5d636b", MORK2 = "#2b3036", GUL = "#f2c200", STAL2 = "#9aa3ab";
+  const { L, B, fram, bak, sokkelY, soyleTopp, S } = m;
+  const midtX = (fram + bak) / 2;
+  // hjul: framaksel og boggi bak
+  const hr = 0.52, hz = B / 2 - 0.32;
+  const aksler = [fram - 1.4, bak + 1.35, ...(L > 7.5 ? [bak + 2.75] : [])];
+  for (const ax of aksler) for (const sz of [-1, 1]) {
+    sylinder(g, hr, 0.42, "#1c1f22", ax, hr, sz * hz, "z", enkel ? 12 : 20);
+    if (!enkel) sylinder(g, hr * 0.5, 0.44, "#b0b7bd", ax, hr, sz * hz, "z", 12);
+  }
+  // ramma
+  boks(g, L - 0.4, 0.32, B * 0.42, MORK2, midtX - 0.1, 0.95, 0);
+  // førerhuset (bilens farge), med frontrute og sidevinduer
+  const hL = 2.2, hY0 = 1.05, hH = Math.min(o.H || 4, 3.3) - hY0;
+  boks(g, hL, hH, B, rod, fram - hL / 2, hY0 + hH / 2, 0, { r: enkel ? 0.04 : 0.12, seg: enkel ? 1 : 2 });
+  flat(g, B * 0.86, hH * 0.38, "#1f2a33", fram + 0.001, hY0 + hH * 0.68, 0, "x");
+  if (!enkel) for (const sz of [-1, 1]) flat(g, hL * 0.42, hH * 0.32, "#1f2a33", fram - hL * 0.3, hY0 + hH * 0.66, sz * (B / 2 + 0.001), sz > 0 ? "z" : "-z");
+  boks(g, 0.12, 0.35, B * 0.9, "#26292d", fram + 0.06, 0.75, 0);   // støtfanger
+  // lasteplanet bak kranen, med lave sidelemmer
+  const planFra = -0.75, planTil = bak + 0.1, planL = planFra - planTil;
+  if (planL > 0.5) {
+    boks(g, planL, 0.14, B, GRA, (planFra + planTil) / 2, sokkelY + 0.07, 0);
+    if (!enkel) for (const sz of [-1, 1]) boks(g, planL, 0.45, 0.06, STAL2, (planFra + planTil) / 2, sokkelY + 0.36, sz * (B / 2 - 0.03));
+  }
+  // kranfoten og søyla
+  boks(g, 0.9, 0.5, B * 0.92, rod, 0, sokkelY + 0.25, 0);
+  sylinder(g, 0.32, soyleTopp - sokkelY - 0.5, rod, 0, (soyleTopp + sokkelY + 0.5) / 2, 0, null, enkel ? 10 : 18);
+  // støttebeina: ute i arbeid, inne i kjør
+  const ute = o.stilling !== "kjor", halv = ute ? S / 2 : B / 2 + 0.05;
+  for (const sx of m.stotteX) {
+    boks(g, 0.3, 0.26, halv * 2, GUL, sx, 0.95, 0);
+    if (!enkel && ute) for (let z = -halv + 0.3; z < halv - 0.2; z += 0.6) boks(g, 0.302, 0.262, 0.3, "#1c1f22", sx, 0.95, z + 0.15, { detalj: 1 });
+    if (ute) for (const sz of [-1, 1]) {
+      boks(g, 0.2, 0.85, 0.2, GUL, sx, 0.52, sz * (halv - 0.1));
+      boks(g, 0.55, 0.08, 0.55, MORK2, sx, 0.04, sz * (halv - 0.1));     // føttene
+    }
+  }
+  // avtrykket på bakken: der støttebeina står når de er ute (alltid vist)
+  const ax0 = Math.min(...m.stotteX) - 0.5, ax1 = Math.max(...m.stotteX) + 0.5, az = S / 2 + 0.35;
+  const w = 0.14, y = 0.05;
+  const plan = (l, b, x, z, farge, op, lag) => { const geo = new THREE.PlaneGeometry(l, b); geo.rotateX(-Math.PI / 2); geo.translate(x, 0, z); return soneMesh(g, geo, farge, op, y, lag); };
+  plan(ax1 - ax0, az * 2, (ax0 + ax1) / 2, 0, KRANBIL_ORANSJE, 0.22, 0).userData.stotteAvtrykk = true;
+  for (const sz of [-1, 1]) plan(ax1 - ax0, w, (ax0 + ax1) / 2, sz * az, KRANBIL_ORANSJE, 1, 1);
+  for (const x of [ax0, ax1]) plan(w, az * 2, x, 0, KRANBIL_ORANSJE, 1, 1);
+  // armen
+  const arm = new THREE.Group();
+  if (ute) {
+    // knekkarmen ut mot midten av sektoren (bygget langs −z, dreid til slutt)
+    const p0 = V(0, soyleTopp, 0), p1 = V(0, m.knekk.y, -m.knekk.r), tupp = V(0, m.tuppY, -m.R);
+    stag(arm, p0, p1, 0.42, rod);
+    stag(arm, p1, tupp, 0.3, rod);
+    if (!enkel) {
+      stag(arm, V(0, soyleTopp - 0.6, -0.25), V(0, (soyleTopp + m.knekk.y) / 2, -m.knekk.r / 2 - 0.15), 0.14, STAL2);   // løftesylinderen
+      stag(arm, p1.clone().add(V(0, 0.3, 0.3)), p1.clone().lerp(tupp, 0.3).add(V(0, 0.28, 0)), 0.12, STAL2);           // knekksylinderen
+      // teleskopskjøtene: litt smalere bit ytterst
+      stag(arm, p1.clone().lerp(tupp, 0.55), tupp, 0.24, toneFarge(rod, 0.8));
+    }
+    const krokY = 1.5;
+    stag(arm, V(0, m.tuppY - 0.15, -m.R), V(0, krokY + 0.35, -m.R), 0.04, MORK2);
+    boks(arm, 0.35, 0.5, 0.35, "#f2b705", 0, krokY, -m.R);
+    arm.rotation.y = -kranSektor(o).midt * Math.PI / 180;
+  } else {
+    // kjørestilling: armen brettet sammen over søyla og lasteplanet
+    const p0 = V(0, soyleTopp, 0), p1 = V(-0.4, soyleTopp + 1.15, 0), p2 = V(-Math.min(3.2, -bak * 0.5), soyleTopp + 0.65, 0);
+    stag(arm, p0, p1, 0.42, rod);
+    stag(arm, p1, p2, 0.32, rod);
+  }
+  g.add(arm);
+  byggKranSone(g, o, Object.assign({}, opts, { utenBue: opts.utenBue || !ute }));
+}
 
 function byggTaarnkran(g, o, opts) {
   const { L, B, H } = o, enkel = !!opts.enkel, R = o.radius || 40, gul = o.farge;
@@ -1241,6 +1334,7 @@ const BYGG = {
   // vaskes og en tekstplate «VASKEPLASS» under. Skiltet står innenfor sonen,
   // i hjørnet av +x-enden, og vender langs sonen (mot bilene som kjører inn).
   taarnkran(g, o, _h, opts) { byggTaarnkran(g, o, opts); },
+  kranbil(g, o, _h, opts) { byggKranbil(g, o, opts); },
 
   // 🚬 Røykeområde (Emil 01.10): sone på bakken med skilt, et askebeger på
   // fot og en benk langs den ene langsiden.

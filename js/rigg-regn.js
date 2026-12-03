@@ -89,6 +89,14 @@ export const RIGG_TYPER = {
   // verdier = hel sirkel. Målene er forslag {Source not found: typiske mål
   // for en mellomstor tårnkran, ikke sjekket mot Storms leverandør}.
   taarnkran:  { label: "Tårnkran", L: 4.5, B: 4.5, H: 32, farge: "#f2c200", kran: true },
+  // 🚚 Kranbil (Emil 03.12): lastebil med knekkarmkran bak førerhuset (HIAB-typen).
+  // Samme kran-felt som tårnkranen (rekkevidde, tillatt sektor, maks last og
+  // løfteplanen) – rekkevidden og løfteplanen måles fra KRANSØYLA, som står i
+  // objektets origo. L × B × H er lastebilen (H = høyden i kjørestilling).
+  // Støttebeina (stotteB = bredden fra fot til fot) tegnes som et avtrykk på
+  // bakken, så man ser plassen kranbilen trenger ved vei og gjerde.
+  // Mål: typisk treakslet lastebil {Source not found: ikke sjekket mot leverandør}.
+  kranbil:    { label: "Kranbil", L: 10.0, B: 2.55, H: 4.0, farge: "#c62828", kran: true, kranbil: true, kranR: 18 },
   // 🚬 Røykeområde (Emil 01.10): en sone på bakken som lagringsområdet, med
   // skilt, askebeger og benk. H er skiltets høyde.
   royk:       { label: "Røykeområde", L: 4, B: 3, H: 2.2, farge: "#cdbf9f", flate: true, kant: true },
@@ -152,7 +160,7 @@ export function erPil(o) { return !!(o && RIGG_TYPER[o.type] && RIGG_TYPER[o.typ
 export function minPunkter(o) { return erPil(o) ? 2 : 3; }
 
 // Rekkefølgen knappene står i panelet — det man rigger først, først.
-export const RIGG_REKKEFOLGE = ["gjerde", "pilKjoretoy", "pilGaende", "taarnkran", "brakke", "hjulbrakke", "toalett", "forstehjelp", "mote",
+export const RIGG_REKKEFOLGE = ["gjerde", "pilKjoretoy", "pilGaende", "taarnkran", "kranbil", "brakke", "hjulbrakke", "toalett", "forstehjelp", "mote",
   "strom", "vann", "lys", "container", "hms", "hmstavle", "soppel", "parkering", "lagring", "vaskeplass", "royk", "stillas"];
 
 // Kort forklaring per type. Står i panelet nå, og blir teksten i
@@ -176,6 +184,7 @@ export const RIGG_FORKLARING = {
   pilKjoretoy: "Kjørevei for biler, lastebiler og maskiner",
   pilGaende: "Gangvei for de som går på byggeplassen",
   taarnkran: "Tårnkran — sirkelen er svingradiusen, grønt er der bommen får svinge",
+  kranbil: "Kranbil — sirkelen er rekkevidden, oransje er plassen støttebeina trenger",
   royk: "Eget område for røyking, med askebeger",
   hmstavle: "Oppslag: SHA-plan, riggplan, nødnummer og beskjeder",
   stillas: "Fasadestillas — rammer eller Haki, med plater, rekkverk og trapp"
@@ -188,6 +197,11 @@ export const KRAN_MAKS_H = 80, KRAN_MIN_R = 5, KRAN_MAKS_R = 90, KRAN_STD_R = 40
 // Den minste sektoren som kan stilles inn: et smalere felt er ikke en
 // arbeidssone, og håndtakene ville lagt seg oppå hverandre.
 export const KRAN_MIN_SEKTOR = 5;
+// 🚚 Kranbilen: kransøyla står KRANBIL_FRAM m bak fronten av bilen, støttebeina
+// fra 2,6 m (bare bilens bredde) til 12 m mellom føttene. Standard 6,5 m
+// {Source not found: typisk for en 20–30 tm lastebilkran, sjekk databladet}.
+export const KRANBIL_FRAM = 2.9, KRANBIL_MIN_STOTTE = 2.6, KRANBIL_MAKS_STOTTE = 12, KRANBIL_STD_STOTTE = 6.5;
+export const KRANBIL_STILLINGER = ["arbeid", "kjor"];
 
 export const MAKS_ETASJER = 3;
 export const MAKS_MODULER = 12;
@@ -333,7 +347,12 @@ export function vaskRiggObjekt(p) {
   }
   // 🏗 Radius og tillatt sektor. Gamle filer har ingen sektor → hel sirkel.
   if (M.kran) {
-    ut.radius = mal(p.radius, KRAN_MIN_R, KRAN_MAKS_R, KRAN_STD_R);
+    ut.radius = mal(p.radius, KRAN_MIN_R, KRAN_MAKS_R, M.kranR || KRAN_STD_R);
+    // 🚚 Kranbilen: støttebeina og om armen er ute (arbeid) eller lagt sammen (kjør)
+    if (M.kranbil) {
+      ut.stotteB = mal(p.stotteB, KRANBIL_MIN_STOTTE, KRANBIL_MAKS_STOTTE, KRANBIL_STD_STOTTE);
+      ut.stilling = KRANBIL_STILLINGER.includes(p.stilling) ? p.stilling : "arbeid";
+    }
     const fra = tall(p.sektorFra), til = tall(p.sektorTil);
     ut.sektorFra = fra == null ? 0 : normVinkel(Math.round(fra));
     ut.sektorTil = til == null ? ut.sektorFra : normVinkel(Math.round(til));
