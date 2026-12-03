@@ -36,7 +36,7 @@
 
 // ---- GENERERT BLOKK START (verktoy/lag-sw-liste.mjs) ----
 // IKKE REDIGER FOR HÅND. Kjør: node "verktoy/lag-sw-liste.mjs"
-const SW_VERSJON = "0da49c3e0118";
+const SW_VERSJON = "0a764b0c71eb";
 const SKALL = [
   "/bygg.html",
   "/css/storm.css",
@@ -216,7 +216,7 @@ const SKALL_HASH = {
   "/js/markerbilde.js": "90b2d157ee4064cd",
   "/js/markering-flett.js": "2ad06491113d2bb1",
   "/js/markers.js": "0c720a068c18520b",
-  "/js/materiell-vis.js": "1f6d63df4a7afe42",
+  "/js/materiell-vis.js": "6e0f32ca382eac31",
   "/js/measure.js": "6c2156958b3aba96",
   "/js/minimap.js": "b3cba566f7fcb6b1",
   "/js/mobile.js": "35b9d29eb90fb203",
@@ -237,8 +237,8 @@ const SKALL_HASH = {
   "/js/prosjektinfo.js": "e039af34f44bca57",
   "/js/rapport.js": "bb3c546eec0e9a08",
   "/js/regneark.js": "0632e44df4666293",
-  "/js/rigg-modell.js": "8929295e8f0fd126",
-  "/js/rigg-regn.js": "b2460e31c92375f0",
+  "/js/rigg-modell.js": "ff5678bac4d4fc72",
+  "/js/rigg-regn.js": "70c5055f43fbd9fe",
   "/js/rigg-vis.js": "7838190534bfd122",
   "/js/rom-vis.js": "3017abfad86cb6fe",
   "/js/rom.js": "951a098a2030a8fe",
