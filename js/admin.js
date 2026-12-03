@@ -588,7 +588,8 @@ function tegnBrukere() {
         '<button type="button" data-id="' + esc(k.id) + '" data-sperr="1">' + esc(norsk("Sperr")) + '</button>';
     return '<tr class="' + (k.sperret ? "ap-rad-sperret" : "") + (åpen ? " ap-rad-apen" : "") + '" title="' +
         esc((k.epost || "") + (k.opplastinger ? " · " + k.opplastinger + " " + norsk("opplastinger") : "")) + '">' +
-      '<td><b>' + esc(k.navn) + '</b></td><td>' + esc(k.firma) + '</td><td>' + msKonto(k) + '</td><td>' + type + '</td>' +
+      '<td><b>' + esc(k.navn) + '</b>' + (k.sperret ? "" : '<div class="ap-dempet" style="font-size:11px">' +
+        esc(k.harKode ? norsk("egen kode") + (k.brukernavn ? " (" + k.brukernavn + ")" : "") : norsk("ingen egen kode")) + " · " + esc(norsk(k.enheter === 1 ? "{0} enhet" : "{0} enheter", k.enheter || 0)) + '</div>') + '</td><td>' + esc(k.firma) + '</td><td>' + msKonto(k) + '</td><td>' + type + '</td>' +
       '<td>' + vilkår + '</td><td>' + esc(når(k.sistBrukt)) + '</td><td>' + eierChips(k.id) + '</td>' +
       '<td class="ap-handling"><span class="ap-radknapper">' + knapper + '</span></td></tr>' +
       (åpen ? brukerDetalj(k) : "");
@@ -618,7 +619,8 @@ function brukerDetalj(k) {
       '<p class="ap-dempet">' + esc(norsk("Legg til eller fjern eier i Byggeplass-prosjekter.")) + '</p>' +
       '<div><button type="button" id="apTilProsjekter">' + esc(norsk("Til Byggeplass-prosjekter")) + ' →</button></div></section>' +
     '<section class="ap-kol"><h3>' + esc(norsk("Ny kode til samme person")) + '</h3>' +
-      '<p class="ap-dempet">' + esc(norsk("Gammelt kort sperres og en ny engangskode lages med samme navn, firma og e-post. Eierskap flyttes over når koden løses inn.")) + '</p>' +
+      '<p class="ap-dempet">' + esc(visKode && sammeKode.gjenapnet ? norsk("Kortet er gjenåpnet. Gi personen denne engangskoden – den virker i 48 timer.")
+        : norsk("Glemt egen kode eller mistet telefon: gammelt kort sperres (alle enheter logges ut) og en ny engangskode lages med samme navn, firma og e-post. Eierskap flyttes over når koden løses inn.")) + '</p>' +
       (visKode ? '<div id="apSammeUt" class="ap-kodeut"></div>'
         : (k.sperret ? '<p class="ap-dempet">' + esc(norsk("Kortet er sperret.")) + '</p>'
           : '<div><button type="button" id="apSammeKnapp">' + ikon("nokkel") + ' ' + esc(norsk("Lag ny kode til {0}", k.navn)) + '</button></div>')) +
@@ -631,11 +633,15 @@ function kobleBrukere(kropp) {
   kropp.querySelectorAll("button[data-id]").forEach(b => {
     b.onclick = async () => {
       const sperr = b.dataset.sperr === "1";
-      if (sperr && !await bekreft(norsk("Sperre kortet? Personen mister tilgangen med en gang."))) return;
+      if (sperr && !await bekreft(norsk("Sperre kortet? Personen logges ut på alle enheter med en gang, og den egne koden slettes."))) return;
+      if (!sperr && !await bekreft(norsk("Gjenåpne kortet? Det lages en ny engangskode som personen må løse inn (de gamle enhetene og den egne koden virker ikke lenger)."))) return;
       b.disabled = true;
       try {
-        await kall(sperr ? "/kort/sperr" : "/kort/gjenapne", { json: { id: b.dataset.id } });
+        const j = await (await kall(sperr ? "/kort/sperr" : "/kort/gjenapne", { json: { id: b.dataset.id } })).json().catch(() => ({}));
+        // v28.4: gjenåpning gir en ny engangskode – vis den i raden, som «Ny kode»
+        if (!sperr && j.kode) { const k = brukerListe.find(x => x.id === b.dataset.id) || {}; sammeKode = { id: b.dataset.id, kode: j.kode, navn: k.navn || "", gjenapnet: true }; åpenBruker = b.dataset.id; }
         await Promise.all([hentBrukere(), hentTall(), hentVilkar()]);
+        if (!sperr && j.kode) tegnBrukere();
       } catch (err) { b.disabled = false; if (err.message !== "403") varsel(norsk("Klarte ikke: ") + err.message); }
     };
   });
