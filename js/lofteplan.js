@@ -1,4 +1,4 @@
-// 🏗 LØFTEPLAN — seksjonen inni tårnkranen i Rigg (runde 8, Emils valg 3A 30.10.2026).
+// 🏗 LØFTEPLAN — seksjonen inni tårnkranen (og kranbilen, 03.12) i Rigg (runde 8, Emils valg 3A 30.10.2026).
 //
 // «Løfteplan kan ligge som en egen seksjon inni kran-rigg-objektet, med en
 // snarvei i Dokumentasjon» (Emil 30.10). Seksjonen tegnes av rigg.js under
@@ -100,7 +100,9 @@ export function lofteplanHtml(o) {
   const p = K.vaskLofteplan(o.lofteplan);
   let h = '<h4 data-sek="rigg-lofteplan" style="margin:12px 0 4px">' + ikon("kran") + ' ' + esc(t("Løfteplan")) + "</h4>" +
     '<div id="lpBody" class="lp">' +
-    '<p class="lp-liten">' + esc(t("Kapasiteten er «Maks last ytterst på bommen» i kranens felt over, helt ut til svingradius = bomlengde (på den sikre siden).")) + "</p>" +
+    // 🚚 Kranbilen (Emil 03.12): samme kransjekk, målt fra kransøyla – egne ord
+    '<p class="lp-liten">' + esc(erBil(o) ? t("Kapasiteten er «Maks last ytterst på armen» i kranbilens felt over, helt ut til rekkevidden fra kransøyla (på den sikre siden).")
+      : t("Kapasiteten er «Maks last ytterst på bommen» i kranens felt over, helt ut til svingradius = bomlengde (på den sikre siden).")) + "</p>" +
     '<label class="lp-felt">' + esc(t("Løfteutstyr (åk, stropper) kg")) + '<input type="text" inputmode="decimal" id="lpUtstyr" value="' + p.utstyrKg + '"></label>' +
     '<label class="lp-felt">' + esc(t("Radius måles til")) + '<select id="lpModus"><option value="midt"' + (p.modus === "midt" ? " selected" : "") + ">" + esc(t("midten av elementet")) + "</option>" +
     '<option value="hjorne"' + (p.modus === "hjorne" ? " selected" : "") + ">" + esc(t("hjørnet lengst unna (sikrest)")) + "</option></select></label>" +
@@ -117,12 +119,15 @@ const NAVN = { gronn: "innenfor (under 80 %)", gul: "80–99 % — sjekk", rod: 
   forLangt: "lenger ut enn lastkurven", ukjent: "ukjent vekt", ingenKurve: "venter på maks last" };
 const REKKE = ["gronn", "gul", "rod", "forLangt", "utenfor", "ukjent", "ingenKurve"];
 
-function resultatHtml(svar, harKurve) {
+const erBil = (o) => !!(o && o.type === "kranbil");
+const navnFor = (k, bil) => bil && k === "utenfor" ? "utenfor rekkevidden" : NAVN[k];
+function resultatHtml(svar, harKurve, bil) {
   const tl = svar.telling;
   let h = "";
-  if (!harKurve) h += '<div class="lag-ulagret" style="color:var(--warn)">' + ikon("advarsel") + ' ' + esc(t("Skriv inn «Maks last ytterst på bommen» i kranens felt over for å sjekke løftene.")) + "</div>";
+  if (!harKurve) h += '<div class="lag-ulagret" style="color:var(--warn)">' + ikon("advarsel") + ' ' + esc(bil ? t("Skriv inn «Maks last ytterst på armen» i kranbilens felt over for å sjekke løftene.")
+    : t("Skriv inn «Maks last ytterst på bommen» i kranens felt over for å sjekke løftene.")) + "</div>";
   if (!tl.totalt) return h + '<p class="lp-liten">' + esc(t("Ingen elementer i de valgte materialgruppene.")) + "</p>";
-  h += REKKE.filter(k => tl[k]).map(k => '<div class="lp-tell"><span class="fdv-pill" style="background:' + FARGE[k] + ';color:' + (k === "gul" ? "#111" : "#fff") + '">' + tl[k] + "</span> " + esc(t(NAVN[k])) + "</div>").join("");
+  h += REKKE.filter(k => tl[k]).map(k => '<div class="lp-tell"><span class="fdv-pill" style="background:' + FARGE[k] + ';color:' + (k === "gul" ? "#111" : "#fff") + '">' + tl[k] + "</span> " + esc(t(navnFor(k, bil))) + "</div>").join("");
   h += '<label class="fdv-farger"><input type="checkbox" id="lpFarger"' + (tilstand.farger ? " checked" : "") + "> " + esc(t("Fargelegg modellen")) + "</label>";
   // Uten lastkurve er det bare vekten som kan sjekkes: vis de som mangler vekt
   // 📦 Materiellet har sin egen liste (under), med vekten som kan rettes
@@ -177,7 +182,7 @@ async function oppdaterResultat(o, oppdater) {
     const ny = new Set(p.grupper); if (c.checked) ny.add(c.dataset.lpGruppe); else ny.delete(c.dataset.lpGruppe);
     oppdater({ lofteplan: Object.assign({}, p, { grupper: [...ny] }) }, "Løfteplan endret");
   });
-  rEl.innerHTML = resultatHtml(svar, K.kurveFraKran(o).length > 0);
+  rEl.innerHTML = resultatHtml(svar, K.kurveFraKran(o).length > 0, erBil(o));
   const fa = $("lpFarger"); if (fa) fa.onchange = () => { tilstand.farger = fa.checked; tegnFarger(); };
   rEl.querySelectorAll("[data-lp-gaa]").forEach(d => d.onclick = (e) => { if (e.target && e.target.closest && e.target.closest("input")) return; const v = d.dataset.lpGaa; gaaTil(/^mat:/.test(v) ? v : Number(v)); });
   rEl.querySelectorAll("[data-lp-vekt]").forEach(inp => {
@@ -261,12 +266,12 @@ export async function lastNedExcel(o) {
   const X = await import("./xlsx.js");
   const { excelToppfelt } = await import("./excel-logo.js");
   const p = K.vaskLofteplan(o.lofteplan);
-  const kurve = [[t("Svingradius = bomlengde (m)"), o.radius], [t("Maks last ytterst på bommen (kg)"), o.maksLast || ""], [t("Løfteutstyr (kg)"), p.utstyrKg], [t("Radius måles til"), t(p.modus === "hjorne" ? "hjørnet lengst unna (sikrest)" : "midten av elementet")],
+  const kurve = [[t(erBil(o) ? "Rekkevidde fra kransøyla (m)" : "Svingradius = bomlengde (m)"), o.radius], [t(erBil(o) ? "Maks last ytterst på armen (kg)" : "Maks last ytterst på bommen (kg)"), o.maksLast || ""], [t("Løfteutstyr (kg)"), p.utstyrKg], [t("Radius måles til"), t(p.modus === "hjorne" ? "hjørnet lengst unna (sikrest)" : "midten av elementet")],
     [t("Materialgrupper"), p.grupper.map(g => t(g)).join(", ")]];
   const data = X.lagXlsxFlere([{ navn: t("Kransjekk"), rader: K.excelRader(svar.rader, t), stil: K.excelStil(svar.rader), bredder: [22, 40, 30, 16, 11, 14, 11, 13, 13] }, { navn: t("Kran"), rader: kurve }], await excelToppfelt());
   const base = String(S.fileName || "modell").replace(/\.(ifc|glb)$/i, "").replace(/[\\/:*?"<>|]/g, "-");
   const { lever } = await import("./lever.js");   // 📁 Legg i prosjekt
-  lever(new Blob([data], { type: X.XLSX_MIME }), base + " kransjekk " + (o.navn || t("Tårnkran")).replace(/[\\/:*?"<>|]/g, "-") + ".xlsx");
+  lever(new Blob([data], { type: X.XLSX_MIME }), base + " kransjekk " + (o.navn || t(erBil(o) ? "Kranbil" : "Tårnkran")).replace(/[\\/:*?"<>|]/g, "-") + ".xlsx");
   varsel(t("Kransjekken er lastet ned ({0} elementer).", svar.rader.length));
 }
 

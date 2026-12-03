@@ -4345,4 +4345,7 @@ export default {  // ---------- Toppbar og verktøylinje ----------
   "Bredde på bilen (m)": "Szerokość samochodu (m)",
   "Høyde i kjørestilling (m)": "Wysokość w pozycji jazdy (m)",
   "Ca. {0} kg per element ({1} kg/m², uten fugemørtel)": "Ok. {0} kg na element ({1} kg/m², bez zaprawy do spoin)",
+  "Kapasiteten er «Maks last ytterst på armen» i kranbilens felt over, helt ut til rekkevidden fra kransøyla (på den sikre siden).": "Udźwig to „Maks. obciążenie na końcu ramienia” w polach samochodu powyżej, aż do zasięgu od kolumny żurawia (po bezpiecznej stronie).",
+  "Skriv inn «Maks last ytterst på armen» i kranbilens felt over for å sjekke løftene.": "Wpisz „Maks. obciążenie na końcu ramienia” w polach samochodu powyżej, aby sprawdzić podnoszenia.",
+  "utenfor rekkevidden": "poza zasięgiem",
 };

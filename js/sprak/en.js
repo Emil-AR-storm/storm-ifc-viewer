@@ -4345,4 +4345,7 @@ export default {  // ---------- Toppbar og verktøylinje ----------
   "Bredde på bilen (m)": "Truck width (m)",
   "Høyde i kjørestilling (m)": "Height when driving (m)",
   "Ca. {0} kg per element ({1} kg/m², uten fugemørtel)": "Approx. {0} kg per element ({1} kg/m², without joint grout)",
+  "Kapasiteten er «Maks last ytterst på armen» i kranbilens felt over, helt ut til rekkevidden fra kransøyla (på den sikre siden).": "Capacity is the “Max load at the end of the boom” in the crane truck fields above, all the way out to the reach from the crane column (on the safe side).",
+  "Skriv inn «Maks last ytterst på armen» i kranbilens felt over for å sjekke løftene.": "Enter “Max load at the end of the boom” in the crane truck fields above to check the lifts.",
+  "utenfor rekkevidden": "outside the reach",
 };

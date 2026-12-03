@@ -4345,4 +4345,7 @@ export default {  // ---------- Toppbar og verktøylinje ----------
   "Bredde på bilen (m)": "Sunkvežimio plotis (m)",
   "Høyde i kjørestilling (m)": "Aukštis važiavimo padėtyje (m)",
   "Ca. {0} kg per element ({1} kg/m², uten fugemørtel)": "Apie {0} kg vienam elementui ({1} kg/m², be siūlių skiedinio)",
+  "Kapasiteten er «Maks last ytterst på armen» i kranbilens felt over, helt ut til rekkevidden fra kransøyla (på den sikre siden).": "Galia yra „Didžiausias krovinys strėlės gale“ kranas-sunkvežimio laukuose viršuje, iki pat siekio nuo krano kolonos (saugiau).",
+  "Skriv inn «Maks last ytterst på armen» i kranbilens felt over for å sjekke løftene.": "Įveskite „Didžiausias krovinys strėlės gale“ kranas-sunkvežimio laukuose viršuje, kad patikrintumėte kėlimus.",
+  "utenfor rekkevidden": "už siekio ribų",
 };
