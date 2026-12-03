@@ -102,7 +102,7 @@ export async function apne(ctx) {
       '<button type="button" class="fm-utloser" id="fmUtloser" aria-label="' + esc(t("Ta bilde")) + '"></button>' +
       '<button type="button" class="fm-pil" id="fmNeste" aria-label="' + esc(t("Neste punkt")) + '">' + ikon("neste") + "</button>" +
     '</div><div class="fm-auto-rad"><label class="fm-auto"><input type="checkbox" id="fmAuto"' + (F.autoNeste ? " checked" : "") + "> " + esc(t("Gå til neste punkt når punktet har nok bilder")) + "</label>" +
-      '<div class="fm-antall" role="group" aria-label="' + esc(t("Bilder på dette punktet")) + '"><button type="button" id="fmAntNed" aria-label="' + esc(t("Færre bilder")) + '">−</button><span id="fmAntTekst"></span><button type="button" id="fmAntOpp" aria-label="' + esc(t("Flere bilder")) + '">+</button></div></div></div>' +
+      '<div class="fm-antall" role="group" aria-label="' + esc(t("Bilder på dette punktet")) + '"><button type="button" id="fmAntNed" aria-label="' + esc(t("Færre bilder")) + '">' + ikon("minus") + '</button><span id="fmAntTekst"></span><button type="button" id="fmAntOpp" aria-label="' + esc(t("Flere bilder")) + '">' + ikon("pluss") + '</button></div></div></div>' +
     '<input type="file" accept="image/*" capture="' + F.retning + '" id="fmFil" hidden>';
   document.body.appendChild(el);
   document.body.classList.add("fm-aapen");
@@ -436,7 +436,8 @@ body.fm-aapen{overflow:hidden}
 .fm-auto-rad{display:flex;align-items:center;justify-content:center;gap:10px 16px;flex-wrap:wrap;padding:2px 12px 10px}
 .fm-auto{display:flex;gap:8px;align-items:center;justify-content:center;font-size:14px;color:rgba(255,255,255,.85)}
 .fm-antall{display:flex;align-items:center;gap:6px;color:#fff;font-size:14px}
-.fotomodus .fm-antall button{width:34px;height:34px;border-radius:99px;border:1px solid rgba(255,255,255,.45);background:rgba(255,255,255,.12);color:#fff;font:inherit;font-size:20px;line-height:1;cursor:pointer;padding:0;box-shadow:none}
+.fotomodus .fm-antall button{width:34px;height:34px;border-radius:99px;border:1px solid rgba(255,255,255,.45);background:rgba(255,255,255,.12);color:#fff;display:grid;place-items:center;flex:none;cursor:pointer;padding:0;margin:0;box-shadow:none;box-sizing:border-box}
+.fotomodus .fm-antall button .ikon{width:18px;height:18px;display:block;margin:0}
 .fm-antall span{min-width:64px;text-align:center;font-weight:600}
 .fotomodus .fm-snu{margin-left:auto}
 .fotomodus .fm-mic.lytter,.fotomodus .fm-sp-mic.lytter{background:#c8102e;color:#fff}

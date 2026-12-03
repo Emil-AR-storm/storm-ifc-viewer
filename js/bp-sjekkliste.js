@@ -61,11 +61,19 @@ function tekstur(farge, ferdig) {
   teksturer.set(k, tx);
   return tx;
 }
-// Konstant størrelse på skjermen (~30 px), uansett avstand
-const PX = 30;
+// Størrelsen (Emil 03.12): ~30 px på skjermen når du er nær, men aldri større enn
+// MAKS_M meter i modellen – som navnelappene på materiell (LAPP_MAKS_M i scene.js).
+// Zoomer du langt ut, krymper nålene sammen med bygget i stedet for å dekke det,
+// men aldri under MIN_PX, så de alltid kan sees og trykkes på.
+const PX = 30, MIN_PX = 10, MAKS_M = 1.2;
+const hoydePx = () => { const el = document.getElementById("viewer"); return Math.max(1, (el && el.clientHeight) || innerHeight); };
+export function nalStorrelse(avstand, fovGrader, hoyde, enhetSkala) {
+  const perPx = 2 * Math.max(1e-9, avstand) * Math.tan((fovGrader * Math.PI / 180) / 2) / Math.max(1, hoyde);   // modellenheter per piksel
+  const maks = MAKS_M / (enhetSkala || 1);
+  return Math.max(MIN_PX * perPx, Math.min(PX * perPx, maks));
+}
 function skaler(sprite, cam) {
-  const d = cam.position.distanceTo(sprite.position);
-  const s = 2 * d * Math.tan((cam.fov * Math.PI / 180) / 2) * PX / Math.max(1, innerHeight);
+  const s = nalStorrelse(cam.position.distanceTo(sprite.position), cam.fov, hoydePx(), S.enhetSkala);
   sprite.scale.set(s, s, 1);
   // Blinking (Emil 02.12): størrelsen må gjelde i SAMME bilde – ellers tegnes nåla
   // med forrige bildes størrelse og hopper når man zoomer fort
