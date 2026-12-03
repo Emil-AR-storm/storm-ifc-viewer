@@ -98,5 +98,9 @@ export const SELSKAPSDELING = {
   // Prosjektmappene på eget dokumentnettsted (flyttingen 03.12). Tom = som før.
   // Fylles ut på flyttedagen, samme form som i Storm Prosjekter:
   // SE: { site: "/sites/StormEntreprenorAS", bibliotek: "Prosjekter", navn: "Storm Entreprenør AS" }
-  dokumenter: {}
+  dokumenter: {   // flyttet 03.12.2026 (Storm Prosjekter-chatten)
+    SE: { site: "/sites/StormEntreprenorAS", bibliotek: "Prosjekter", navn: "Storm Entreprenør AS" },
+    SB: { site: "/sites/StormBetongAS", bibliotek: "Prosjekter", navn: "Storm Betong AS" },
+    SS: { site: "/sites/StormStaalAS", bibliotek: "Prosjekter", navn: "Storm Stål AS" }
+  }
 };
