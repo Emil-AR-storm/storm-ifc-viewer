@@ -299,9 +299,24 @@ async function lagreBilde(blob) {
   const ok = await f.ctx.bilde(p.id, blob);
   if (F !== f) return;
   if (ok) f.endret = true;
-  // videre først når punktet har så mange bilder som det skal ha
-  if (ok && f.autoNeste && f.i < f.punkter.length - 1 && f.ctx.antall(p.id) >= antallFor(p) && f.punkter[f.i] === p) f.i++;
+  // videre først når punktet har så mange bilder som det skal ha – og da rett til
+  // neste punkt som MANGLER bilder (ferdige hoppes over, fra toppen igjen ved slutten)
+  if (ok && f.autoNeste && f.punkter[f.i] === p && f.ctx.antall(p.id) >= antallFor(p)) {
+    const j = nesteMangler(f, f.i);
+    if (j >= 0) f.i = j;
+    else varsel(t("Alle punktene i fotomodus har nok bilder."));
+  }
   tegn();
+}
+// Neste punkt etter i (så fra toppen) som mangler bilder og ikke er skjult. -1 = ingen.
+// Samme regel som SP 4.90 (fmNesteMangler). Skjult = et svar i fotomodus har skjult underpunktet.
+export function nesteMangler(f, i) {
+  const n = f.punkter.length, sj = f.ctx.sj();
+  for (let k = 1; k < n; k++) {
+    const j = (i + k) % n, q = f.punkter[j];
+    if (status(sj, q) !== "skjult" && f.ctx.antall(q.id) < antallFor(q)) return j;
+  }
+  return -1;
 }
 
 // ---------- avvik ----------

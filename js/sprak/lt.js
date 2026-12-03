@@ -4316,6 +4316,7 @@ export default {  // ---------- Toppbar og verktøylinje ----------
   "Svar først": "Pirmiausia atsakykite",
   "«{0}» gir punkt {1}. Andre svar hopper over det.": "„{0}“ atveria punktą {1}. Kiti atsakymai jį praleidžia.",
   "Hopp over nå": "Praleisti dabar",
+  "Alle punktene i fotomodus har nok bilder.": "Visi fotografavimo režimo punktai turi pakankamai nuotraukų.",
   "{0} hoppes over i fotomodus.": "{0} praleidžiamas fotografavimo režime.",
   "{0} hoppes over.": "{0} praleidžiamas.",
   "Punktet settes til «Avvik».": "Punktas bus pažymėtas „Nukrypimas“.",

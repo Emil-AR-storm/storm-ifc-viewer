@@ -4316,6 +4316,7 @@ export default {  // ---------- Toppbar og verktøylinje ----------
   "Svar først": "Answer first",
   "«{0}» gir punkt {1}. Andre svar hopper over det.": "“{0}” gives item {1}. Other answers skip it.",
   "Hopp over nå": "Skip for now",
+  "Alle punktene i fotomodus har nok bilder.": "All points in photo mode have enough photos.",
   "{0} hoppes over i fotomodus.": "{0} is skipped in photo mode.",
   "{0} hoppes over.": "{0} is skipped.",
   "Punktet settes til «Avvik».": "The item is set to “Deviation”.",

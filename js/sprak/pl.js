@@ -4316,6 +4316,7 @@ export default {  // ---------- Toppbar og verktøylinje ----------
   "Svar først": "Najpierw odpowiedz",
   "«{0}» gir punkt {1}. Andre svar hopper over det.": "„{0}” daje punkt {1}. Inne odpowiedzi go pomijają.",
   "Hopp over nå": "Pomiń teraz",
+  "Alle punktene i fotomodus har nok bilder.": "Wszystkie punkty w trybie zdjęć mają wystarczająco zdjęć.",
   "{0} hoppes over i fotomodus.": "{0} jest pomijany w trybie zdjęć.",
   "{0} hoppes over.": "{0} jest pomijany.",
   "Punktet settes til «Avvik».": "Punkt zostanie ustawiony na „Odchylenie”.",
