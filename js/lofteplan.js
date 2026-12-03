@@ -144,7 +144,7 @@ function resultatHtml(svar, harKurve, bil) {
   const mat = svar.rader.filter(r => r.mat);
   if (mat.length) {
     h += '<div class="koll-lbl">' + esc(t("MATERIELL · VEKT PER BUNKE · {0}", mat.length)) + "</div>";
-    h += mat.slice(0, 60).map(r => '<div class="lp-rad" data-lp-gaa="' + esc(r.id) + '"><span class="fdv-prikk" style="background:' + FARGE[r.farge] + '"></span><span class="lp-n">📦 ' + esc(r.navn || r.type) + "</span>" +
+    h += mat.slice(0, 60).map(r => '<div class="lp-rad" data-lp-gaa="' + esc(r.id) + '"><span class="fdv-prikk" style="background:' + FARGE[r.farge] + '"></span><span class="lp-n">' + ikon("materiell") + " " + esc(r.navn || r.type) + "</span>" +
       '<span class="lp-t"><input type="text" inputmode="decimal" class="lp-vekt" data-lp-vekt="' + esc(String(r.id).slice(4)) + '" value="' + (r.kg ? r.kg : "") + '" placeholder="' + esc(t("vekt kg")) + '"> kg' +
       " · R " + String(r.r).replace(".", ",") + " m" + (r.utn != null ? " · <b>" + String(r.utn).replace(".", ",") + " %</b>" : "") + "</span></div>").join("");
   }
