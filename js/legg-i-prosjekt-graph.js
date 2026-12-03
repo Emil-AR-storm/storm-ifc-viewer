@@ -322,9 +322,35 @@ export async function prosjektListe(token, omr) {
 // Prosjektdokumenter i selskapet. Flate prosjektmapper (25.11): biblioteket
 // får visningsnavnet «Storm Betong prosjekter», men adressen er fortsatt
 // …/Prosjektdokumenter – derfor finnes det på adressen (webUrl), ikke navnet.
+//
+// Flyttingen 03.12 (BYGGEPLAN-Worker-og-Storm-IFC-flytting-dokumentnettsteder):
+// står selskapet i SELSKAPSDELING.dokumenter, ligger prosjektmappene på et eget
+// dokumentnettsted (f.eks. /sites/StormEntreprenorAS, biblioteket «Prosjekter»).
+// Da brukes BARE det – ingen vei tilbake til det gamle biblioteket (der er
+// mappene flyttet bort, og fila ville havnet i et låst arkiv).
 export async function dokDisk(token, omr) {
   if (diskBuffer[omr]) return diskBuffer[omr];
   const g = lag(token);
+  const dok = R.dokInnstilling(SELSKAPSDELING.dokumenter, omr);
+  if (dok) {
+    const navn = dok.navn || SELSKAPSDELING.mapper[omr] || omr;
+    const ingenTilgang = () => new Error("Du har ikke tilgang til dokumentnettstedet til " + navn + ". Ingenting er lastet opp.");
+    let l;
+    try {
+      const r = await g.hent("/sites/" + HOST + ":" + dok.site + "?$select=id");
+      if (r.status === 401 || r.status === 404) throw ingenTilgang();
+      if (!r.ok) throw new Error("Graph " + r.status);
+      const site = await r.json();
+      l = await hentAlle(g, "/sites/" + site.id + "/drives?$select=id,name,webUrl", 5);
+    } catch (err) {
+      if (err instanceof IngenTilgang || /Graph 40[14]\b/.test(String(err && err.message))) throw ingenTilgang();
+      throw err;
+    }
+    const disk = l.find(x => R.slutterPaaBibliotek(x.webUrl, dok.bibliotek));
+    if (!disk) throw new Error("Fant ikke biblioteket «" + dok.bibliotek + "» på dokumentnettstedet til " + navn + ". Ingenting er lastet opp.");
+    diskBuffer[omr] = disk.id;
+    return diskBuffer[omr];
+  }
   const s = await selskapSite(token, omr);
   const l = await hentAlle(g, "/sites/" + s + "/drives?$select=id,name,webUrl", 5);
   const disk = l.find(x => R.erProsjektdokumenter(x.webUrl));
@@ -434,7 +460,7 @@ async function nyProsjektmappe(token, rad) {
   const egen = R.innItem(await mappePåId(g, d, f.ProsjektmappeId), sm, k.flat);
   if (egen) {
     const sti = R.stiFraItem(egen);
-    if (!R.iArkiv(sti) && R.selskapForSti(sti) === omr) return { sti, navn: egen.name, id: egen.id, felles: false, omr };
+    if (!R.iArkiv(sti) && !R.iSelskapsArkiv(sti) && R.selskapForSti(sti) === omr) return { sti, navn: egen.name, id: egen.id, felles: false, omr };
   }
   // Flatt oppsett: barna av rota (utSti gir "")
   const navn = R.finnSelskapsmappeProsjekt(await barnAv(g, d, R.utSti(sm, sm, k.flat)), rad);

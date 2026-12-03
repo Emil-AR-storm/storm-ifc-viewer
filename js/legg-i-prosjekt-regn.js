@@ -319,3 +319,27 @@ export function erProsjektdokumenter(webUrl) {
   try { u = decodeURIComponent(u); } catch (_) {}
   return /\/prosjektdokumenter$/i.test(u.replace(/\/+$/, ""));
 }
+
+// ---------- Egne dokumentnettsteder (flyttingen 03.12) ----------
+// SELSKAPSDELING.dokumenter[omr] = { site: "/sites/…", bibliotek: "Prosjekter", navn }.
+// Ugyldig eller tom → null (som før: gruppa og …/Prosjektdokumenter).
+export function dokInnstilling(dokumenter, omr) {
+  const d = dokumenter && dokumenter[omr];
+  if (!d || typeof d !== "object") return null;
+  const site = String(d.site || "").trim(), bibliotek = String(d.bibliotek || "").trim();
+  if (!/^\/sites\/[A-Za-z0-9_-]{2,80}$/.test(site) || !bibliotek || /[\/\\?#%]/.test(bibliotek)) return null;
+  return { site, bibliotek, navn: String(d.navn || "").trim() };
+}
+// Biblioteket finnes på adressen: webUrl slutter på «/<bibliotek>» (store/små bokstaver likt)
+export function slutterPaaBibliotek(webUrl, bibliotek) {
+  let u = String(webUrl || "");
+  try { u = decodeURIComponent(u); } catch (_) {}
+  return u.replace(/\/+$/, "").toLowerCase().endsWith("/" + String(bibliotek || "").toLowerCase());
+}
+// En mappe i «_Arkiv» eller en annen «_»-mappe rett i selskapets bibliotek
+// («Storm Betong/_Arkiv/317 …»): aldri prosjektmappa.
+export function iSelskapsArkiv(sti) {
+  const d = String(sti || "").replace(/^\/+/, "").split("/");
+  if (d.length < 2 || !selskapForSti(sti)) return false;
+  return /^_/.test(d[1]) || d[1].toLowerCase() === ARKIV_MAPPE.toLowerCase();
+}

@@ -9,6 +9,8 @@
 // gir det en «kilde» med samme svar som Workerens /bp/-ruter.
 import { S } from "./state.js";
 import { flett3 } from "./samtidig.js";
+import { SELSKAPSDELING } from "./config.js";
+import { dokInnstilling, slutterPaaBibliotek } from "./legg-i-prosjekt-regn.js";
 
 const GRAPH = "https://graph.microsoft.com/v1.0";
 const HOST = "stormentrepreno.sharepoint.com";
@@ -43,8 +45,25 @@ const steder = {};
 // Prosjektbiblioteket i selskapet. Visningsnavnet er «Storm Betong prosjekter» o.l.,
 // så det finnes på ADRESSEN (…/Prosjektdokumenter), ikke på navnet (rettet 02.12).
 const disker = {};
+// Flyttingen 03.12: står selskapet i SELSKAPSDELING.dokumenter, ligger mappene på
+// dokumentnettstedet (samme regel som dokDisk i legg-i-prosjekt-graph.js). Aldri tilbake
+// til det gamle biblioteket.
 async function disk(omr) {
   if (disker[omr]) return disker[omr];
+  const dok = dokInnstilling(SELSKAPSDELING.dokumenter, omr);
+  if (dok) {
+    const navn = dok.navn || (SELSKAPSDELING.mapper && SELSKAPSDELING.mapper[omr]) || omr;
+    const ingen = () => Object.assign(new Error("Du har ikke tilgang til dokumentnettstedet til " + navn), { status: 403 });
+    const s = await kall("GET", "/sites/" + HOST + ":" + dok.site + "?$select=id");
+    if (s.status === 401 || s.status === 403 || s.status === 404) throw ingen();
+    if (!s.ok) throw new Error("Graph " + s.status);
+    const r2 = await kall("GET", "/sites/" + (await s.json()).id + "/drives?$select=id,webUrl");
+    if (r2.status === 401 || r2.status === 403) throw ingen();
+    if (!r2.ok) throw new Error("Graph " + r2.status);
+    const d2 = ((await r2.json()).value || []).find(x => slutterPaaBibliotek(x.webUrl, dok.bibliotek));
+    if (!d2) throw new Error("Fant ikke biblioteket «" + dok.bibliotek + "» på dokumentnettstedet til " + navn);
+    return (disker[omr] = d2.id);
+  }
   const r = await kall("GET", "/sites/" + await sted(omr) + "/drives?$select=id,webUrl");
   if (!r.ok) throw new Error("Graph " + r.status);
   const d = ((await r.json()).value || []).find(x => { let u = String(x.webUrl || ""); try { u = decodeURIComponent(u); } catch (_) {} return /\/prosjektdokumenter$/i.test(u.replace(/\/+$/, "")); });

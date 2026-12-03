@@ -94,5 +94,9 @@ export const EGNE_PROFILER = {};
 export const SELSKAPSDELING = {
   aktiv: true,   // omlagt 25.11.2026 (Emil, via Storm Prosjekter-chatten)
   omrader: { SE: "/sites/StormEntreprenor", SB: "/sites/StormBetong", SS: "/sites/StormStal" },
-  mapper: { SE: "Storm Entreprenør", SB: "Storm Betong", SS: "Storm Stål" }
+  mapper: { SE: "Storm Entreprenør", SB: "Storm Betong", SS: "Storm Stål" },
+  // Prosjektmappene på eget dokumentnettsted (flyttingen 03.12). Tom = som før.
+  // Fylles ut på flyttedagen, samme form som i Storm Prosjekter:
+  // SE: { site: "/sites/StormEntreprenorAS", bibliotek: "Prosjekter", navn: "Storm Entreprenør AS" }
+  dokumenter: {}
 };
