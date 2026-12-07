@@ -17,7 +17,7 @@ import { closeMarkerPopup, forberedNyMarkering, openMarkerPopup, pickMarker } fr
 // 📌 Markeringene ligger oppå alt: en truffet markering eier klikket (som på kontoret, Emil 30.10)
 registrerPeker("markering", (x, y) => (pickMarker(x, y) ? 0 : null));
 import { snapshotModel } from "./compare.js";
-import { addMeasure, koteValue, rettPunkt, snapPoint } from "./measure.js";
+import { addMeasure, addRettMeasure, koteValue, snapPoint } from "./measure.js";
 import { canvas, koteGroup, makeLabel, measureGroup } from "./scene.js";
 import { naermesteMaaleflate, registrerPeker } from "./pek-eier.js";
 import { MODELL_FRIST_MS, hentMedFrist } from "./nett.js";
@@ -169,7 +169,8 @@ canvas.addEventListener("pointerup", (e) => {
   } else if (S.mode === "measure") {
     const mp0 = hit.utenSnap ? hit.point.clone() : snapPoint(hit).point; // fester seg til nærmeste kant/hjørne
     // «Rett strek» på: andrepunktet låses til nærmeste akse fra førstepunktet
-    const mp = (S.measureFirst && S.rettOn) ? rettPunkt(S.measureFirst, mp0) : mp0;
+    // (rettPunkt i addRettMeasure; det siste målet kan snus med «Snu retning»)
+    const mp = mp0;
     if (!S.measureFirst) {
       S.measureFirst = mp.clone();
       const dot = new THREE.Mesh(new THREE.SphereGeometry(1), new THREE.MeshBasicMaterial({ color: 0xf59e0b, depthTest: false }));
@@ -180,7 +181,8 @@ canvas.addEventListener("pointerup", (e) => {
       measureGroup.add(dot);
     } else {
       measureGroup.children.filter(o => o.userData.temp).forEach(o => measureGroup.remove(o));
-      addMeasure(S.measureFirst, mp.clone());
+      if (S.rettOn) addRettMeasure(S.measureFirst, mp.clone());
+      else addMeasure(S.measureFirst, mp.clone());
       S.measureFirst = null;
     }
   } else if (S.mode === "kote") {

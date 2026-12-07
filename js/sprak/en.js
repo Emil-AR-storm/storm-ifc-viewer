@@ -391,6 +391,8 @@ export default {  // ---------- Toppbar og verktøylinje ----------
   "Tegningen er ikke lastet opp til byggeplass-lenka ennå": "The drawing has not been uploaded to the site link yet",
   // Rett strek i måleverktøyet + rød teller på Byggeplass-knappen
   "Rett strek": "Straight line",
+  "Snu retning": "Flip direction",
+  "Vis det siste målet i en annen retning (lengst, nest lengst, kortest)": "Show the last measurement in another direction (longest, second longest, shortest)",
   "Historikk": "History",
   "Nyeste versjon": "Latest version",
   "Revisjon": "Revision",

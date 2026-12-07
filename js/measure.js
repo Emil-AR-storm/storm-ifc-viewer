@@ -302,19 +302,54 @@ export function snapPoint(hit) {
   } catch (_) { return utenSnap(hit); }
 }
 
-// «Rett strek»: låser andrepunktet så målet går langs nærmeste akse
-// (X, Y = høyde, eller Z). Slås av og på i målelinja, som Snap.
-export function rettPunkt(fra, til) {
+// «Rett strek»: låser andrepunktet så målet går langs én akse (X, Y = høyde,
+// eller Z). Slås av og på i målelinja, som Snap.
+// Aksene i rekkefølge etter hvor langt det er mellom punktene langs dem (lengst
+// først). Akser uten avstand er ikke med (et mål på 0 mm gir ingen mening).
+export function rettAkser(fra, til) {
   const d = [Math.abs(til.x - fra.x), Math.abs(til.y - fra.y), Math.abs(til.z - fra.z)];
-  const størst = d.indexOf(Math.max(d[0], d[1], d[2]));
+  const maks = Math.max(d[0], d[1], d[2]);
+  const ut = [0, 1, 2].filter(i => d[i] > maks * 1e-6).sort((a, b) => d[b] - d[a]);
+  return ut.length ? ut : [0];
+}
+// valg: 0 = den lengste aksen (som før), 1 = den nest lengste, 2 = den korteste.
+// «Snu retning» (Emil 07.12) blar gjennom dem på det siste målet.
+export function rettPunkt(fra, til, valg) {
+  const akser = rettAkser(fra, til);
+  const akse = akser[(valg || 0) % akser.length];
   const p = til.clone();
-  if (størst === 0) { p.y = fra.y; p.z = fra.z; }
-  else if (størst === 1) { p.x = fra.x; p.z = fra.z; }
+  if (akse === 0) { p.y = fra.y; p.z = fra.z; }
+  else if (akse === 1) { p.x = fra.x; p.z = fra.z; }
   else { p.x = fra.x; p.y = fra.y; }
   return p;
 }
+// Et mål med «Rett strek». Det siste kan snus (S.sisteRett). raa = punktet du trykket på.
+export function addRettMeasure(fra, raa) {
+  const nye = addMeasure(fra, rettPunkt(fra, raa, 0));
+  S.sisteRett = { fra: fra.clone(), raa: raa.clone(), valg: 0, nye, n: rettAkser(fra, raa).length };
+  if (S.oppdaterSnu) S.oppdaterSnu();
+  return nye;
+}
+// Kan det siste målet snus? (finnes fortsatt – ikke angret eller tømt – og har flere akser)
+export function kanSnuRett() {
+  const s = S.sisteRett;
+  return !!(s && s.n > 1 && s.nye.length && s.nye.every(o => o.parent === measureGroup));
+}
+// «Snu retning»: det siste målet byttes til neste akse (lengst → nest lengst → kortest → lengst).
+// Ett angre-steg for målet uansett hvor mange ganger det er snudd.
+export function snuRett() {
+  if (!kanSnuRett()) return false;
+  const s = S.sisteRett;
+  s.nye.forEach(o => measureGroup.remove(o));
+  s.valg = (s.valg + 1) % s.n;
+  const nye = addMeasure(s.fra, rettPunkt(s.fra, s.raa, s.valg), { utenAngre: true });
+  if (s.nye.ref) { s.nye.ref.nye = nye; nye.ref = s.nye.ref; }
+  s.nye = nye;
+  if (S.oppdaterSnu) S.oppdaterSnu();
+  return true;
+}
 
-export function addMeasure(p1, p2) {
+export function addMeasure(p1, p2, valg) {
   const d = p1.distanceTo(p2);
   const nye = [];   // de fire objektene dette målet består av – til ↩ Angre
   const geo = new THREE.BufferGeometry().setFromPoints([p1, p2]);
@@ -338,10 +373,13 @@ export function addMeasure(p1, p2) {
   label.position.copy(p1).add(p2).multiplyScalar(0.5);
   measureGroup.add(label); nye.push(label);
   // Group.remove() disposer ikke, så objektene kan legges rett inn igjen.
-  if (S.pushAngre) S.pushAngre({
+  // ref.nye byttes når målet snus («Snu retning»), så angre treffer det som vises nå.
+  const ref = { nye };
+  nye.ref = ref;
+  if (S.pushAngre && !(valg && valg.utenAngre)) S.pushAngre({
     tekst: "Mål",
-    angre: () => nye.forEach(o => measureGroup.remove(o)),
-    gjenopprett: () => nye.forEach(o => measureGroup.add(o))
+    angre: () => ref.nye.forEach(o => measureGroup.remove(o)),
+    gjenopprett: () => ref.nye.forEach(o => measureGroup.add(o))
   });
   return nye;
 }

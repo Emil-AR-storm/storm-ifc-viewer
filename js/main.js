@@ -9,7 +9,7 @@ import { clearSelection, hitID, pick, pickEkstra, pickFlate, selectElement, show
 import { afterLoad, ifcReady, loadModel } from "./ifc.js";
 import { closeMarkerPopup, forberedNyMarkering, openMarkerPopup, pickMarker } from "./markers.js";
 import "./sjekkliste-kontor.js";   // ☑ sjekkliste-markeringer fra Storm Prosjekter (02.12.2026)
-import { addMeasure, koteValue, rettPunkt, snapPoint } from "./measure.js";
+import { addMeasure, addRettMeasure, koteValue, snapPoint } from "./measure.js";
 import { canvas, koteGroup, makeLabel, measureGroup } from "./scene.js";
 import { naermesteMaaleflate, registrerPeker } from "./pek-eier.js";
 
@@ -281,7 +281,8 @@ canvas.addEventListener("pointerup", (e) => {
     // fester seg til nærmeste kant/hjørne — men ikke på terrenget (utenSnap)
     const mp0 = hit.utenSnap ? hit.point.clone() : snapPoint(hit).point;
     // «Rett strek» på: andrepunktet låses til nærmeste akse fra førstepunktet
-    const mp = (S.measureFirst && S.rettOn) ? rettPunkt(S.measureFirst, mp0) : mp0;
+    // (rettPunkt i addRettMeasure; det siste målet kan snus med «Snu retning»)
+    const mp = mp0;
     if (!S.measureFirst) {
       S.measureFirst = mp.clone();
       const dot = new THREE.Mesh(new THREE.SphereGeometry(1), new THREE.MeshBasicMaterial({ color: 0xf59e0b, depthTest: false }));
@@ -292,7 +293,8 @@ canvas.addEventListener("pointerup", (e) => {
       measureGroup.add(dot);
     } else {
       measureGroup.children.filter(o => o.userData.temp).forEach(o => measureGroup.remove(o));
-      addMeasure(S.measureFirst, mp.clone());
+      if (S.rettOn) addRettMeasure(S.measureFirst, mp.clone());
+      else addMeasure(S.measureFirst, mp.clone());
       S.measureFirst = null;
     }
   } else if (S.mode === "kote") {

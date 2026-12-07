@@ -1,7 +1,7 @@
 // Modus-håndtering (markering / mål / kote) og den nedre kontrollinja.
-import { $, på, S, writePrefs } from "./state.js";
+import { $, ikon, på, S, writePrefs } from "./state.js";
 import { t } from "./i18n.js";
-import { hideSnapPreview } from "./measure.js";
+import { hideSnapPreview, kanSnuRett, snuRett } from "./measure.js";
 import { koteGroup, measureGroup } from "./scene.js";
 
 // ---------- Modus-håndtering ----------
@@ -128,6 +128,7 @@ export function updateModeBar() {
     modeBar.innerHTML = '<span class="lbl">' + t("Trykk på to punkter") + '</span>' +
       '<button id="mbSnap" title="' + t("Fest til nærmeste hjørne/kant") + '">' + t("Snap") + '</button>' +
       '<button id="mbRett" title="' + t("Lås målet til rett linje langs nærmeste akse (vannrett eller loddrett)") + '">' + t("Rett strek") + '</button>' +
+      '<button id="mbSnu" title="' + t("Vis det siste målet i en annen retning (lengst, nest lengst, kortest)") + '">' + ikon("snu") + " " + t("Snu retning") + '</button>' +
       '<input type="range" id="mbSnapPx" min="5" max="50" step="1" value="' + S.snapPx + '" title="' + t("Snap-følsomhet (piksler)") + '" style="width:90px">' +
       '<button id="mbClear">' + t("Tøm mål") + '</button>';
     $("mbSnap").classList.toggle("active", S.snapOn);
@@ -135,7 +136,16 @@ export function updateModeBar() {
     $("mbRett").onclick = () => {
       S.rettOn = !S.rettOn;
       $("mbRett").classList.toggle("active", S.rettOn);
+      S.oppdaterSnu();
     };
+    // «Snu retning» (Emil 07.12): vises når «Rett strek» er på, og virker på det siste målet
+    S.oppdaterSnu = () => {
+      const b = $("mbSnu"); if (!b) return;
+      b.hidden = !S.rettOn;
+      b.disabled = !kanSnuRett();
+    };
+    $("mbSnu").onclick = () => { if (!snuRett()) S.oppdaterSnu(); };   // angret eller tømt i mellomtiden
+    S.oppdaterSnu();
     $("mbSnap").onclick = () => {
       S.snapOn = !S.snapOn;
       $("mbSnap").classList.toggle("active", S.snapOn);
@@ -151,6 +161,7 @@ export function updateModeBar() {
       const barn = measureGroup.children.slice();
       measureGroup.clear();
       S.measureFirst = null;
+      S.oppdaterSnu();
       if (barn.length && S.pushAngre) S.pushAngre({
         tekst: "Tøm mål",
         angre: () => barn.forEach(o => measureGroup.add(o)),

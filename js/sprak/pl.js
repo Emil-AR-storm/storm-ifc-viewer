@@ -391,6 +391,8 @@ export default {  // ---------- Toppbar og verktøylinje ----------
   "Tegningen er ikke lastet opp til byggeplass-lenka ennå": "Rysunek nie został jeszcze przesłany do linku budowy",
   // Rett strek i måleverktøyet + rød teller på Byggeplass-knappen
   "Rett strek": "Prosta linia",
+  "Snu retning": "Zmień kierunek",
+  "Vis det siste målet i en annen retning (lengst, nest lengst, kortest)": "Pokaż ostatni pomiar w innym kierunku (najdłuższy, drugi najdłuższy, najkrótszy)",
   "Historikk": "Historia",
   "Nyeste versjon": "Najnowsza wersja",
   "Revisjon": "Rewizja",

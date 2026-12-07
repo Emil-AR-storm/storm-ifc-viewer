@@ -391,6 +391,8 @@ export default {  // ---------- Toppbar og verktøylinje ----------
   "Tegningen er ikke lastet opp til byggeplass-lenka ennå": "Brėžinys dar neįkeltas į statybvietės nuorodą",
   // Rett strek i måleverktøyet + rød teller på Byggeplass-knappen
   "Rett strek": "Tiesi linija",
+  "Snu retning": "Keisti kryptį",
+  "Vis det siste målet i en annen retning (lengst, nest lengst, kortest)": "Rodyti paskutinį matavimą kita kryptimi (ilgiausia, antra ilgiausia, trumpiausia)",
   "Historikk": "Istorija",
   "Nyeste versjon": "Naujausia versija",
   "Revisjon": "Revizija",
