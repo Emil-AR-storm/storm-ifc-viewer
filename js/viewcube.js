@@ -94,13 +94,32 @@ export function rebuildCubeLabels() {
 S.rebuildCube = rebuildCubeLabels;
 
 // ---------- plassering og størrelse ----------
-function storrelse() { return innerWidth <= 640 ? 78 : 104; }
+// 📱↔ Liggende telefon (07.12): høyden er det som mangler, ikke bredden — samme
+// grense som @media (orientation: landscape) and (max-height: 500px) i storm.css.
+export const liggendeTlf = () => innerHeight <= 500 && innerWidth > innerHeight;
+function storrelse() { return liggendeTlf() ? 58 : innerWidth <= 640 ? 78 : 104; }
+
+// Nede til høyre: står minikartet der (liggende telefon), legges kuben over det.
+function hoyreBunn() {
+  const mm = document.getElementById("miniMap");
+  if (!mm || mm.style.display === "none") return 12;
+  const r = mm.getBoundingClientRect();
+  if (!r.width || r.left < innerWidth / 2) return 12;
+  return Math.round(innerHeight - r.top) + 8;
+}
+// Rett under toppbaren — i liggende er det ingen verktøylinje over modellen lenger
+function toppKant() {
+  if (!liggendeTlf()) return innerWidth <= 640 ? 88 : 96;   // rett under verktøylinja
+  const tb = document.getElementById("topbar");
+  return Math.round((tb ? tb.getBoundingClientRect().bottom : 40) + 6);
+}
 
 // Nede til venstre ligger minikartet fra før – da settes kuben til HØYRE for det.
 // På telefon flytter CSS-en minikartet over til høyre side, og da skal kuben
 // ligge helt ute i venstrekanten som normalt. Derfor leses den faktiske
 // plasseringen av kartet, ikke innstillingen.
 function venstreKant() {
+  if (liggendeTlf()) return 56;   // verktøystripa står langs venstre kant
   const mm = document.getElementById("miniMap");
   if (!mm || mm.style.display === "none") return 12;
   const r = mm.getBoundingClientRect();
@@ -115,12 +134,12 @@ export function applyCubePos() {
   el.style.height = px + "px";
   rend.setSize(px, px, false);
   el.style.top = el.style.bottom = el.style.left = el.style.right = "";
-  const oppe = innerWidth <= 640 ? 88 : 96;   // rett under verktøylinja
+  const oppe = toppKant();
   switch (S.settings.cubePos) {
-    case "tv": el.style.top = oppe + "px"; el.style.left = "12px"; break;
+    case "tv": el.style.top = oppe + "px"; el.style.left = (liggendeTlf() ? 56 : 12) + "px"; break;
     case "th": el.style.top = oppe + "px"; el.style.right = "12px"; break;
     case "nv": el.style.bottom = "12px"; el.style.left = venstreKant() + "px"; break;
-    default:   el.style.bottom = "12px"; el.style.right = "12px";
+    default:   el.style.bottom = hoyreBunn() + "px"; el.style.right = "12px";
   }
   el.style.display = S.settings.cubeOn === false ? "none" : "block";
 }

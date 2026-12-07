@@ -313,6 +313,11 @@ function tegnPanel() {
       '<p style="color:var(--muted);font-size:11px;margin-top:6px">' +
       t("Trykk på en gruppe: alt annet skjules og kameraet flyr dit. «Vis alle» henter tilbake resten.") + "</p>";
   }
+  // 🎯 Byggeplassen i Enkel (07.12): verktøylinja med «Vis alle» er skjult der,
+  // så knappen står i panelet — ellers fantes ingen vei tilbake fra en gruppe.
+  if (LETT && hiddenIDs.size) {
+    html += '<div class="prop-actions"><button id="grVisAlle">' + ikon("vis") + " " + t("Vis alle") + "</button></div>";
+  }
   body.innerHTML = html;
   const inp = $("grNavn"), knapp = $("grLagre");
   // ✍️ 9C (runde 5, 23.11): grått navneforslag ut fra det som er valgt – Tab
@@ -340,7 +345,10 @@ function tegnPanel() {
     d.onclick = () => {
       const g = synligeGrupper().find(x => x.id === d.dataset.grVis);
       if (g) aktiverGruppe(g);
+      if (LETT && erApen()) tegnPanel();   // «Vis alle» dukker opp
     });
+  const visAlle = $("grVisAlle");
+  if (visAlle) visAlle.onclick = () => { const k = $("btnShowAll"); if (k) k.click(); tegnPanel(); };
   body.querySelectorAll("button[data-gr-slett]").forEach(b =>
     b.onclick = () => fjern(b.dataset.grSlett, true));
 }

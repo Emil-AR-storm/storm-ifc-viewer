@@ -225,6 +225,8 @@ export default {  // ---------- Toppbar og verktøylinje ----------
   "Snitt: dra i glideren for å flytte snittet": "Section: drag the slider to move the section",
   "Gjennomsiktig: trykk på et element for å se det tydelig": "Transparent: tap an element to see it clearly",
   "Bare modellen: mål, kjedemål, snitt og gjennomsiktig. Markeringene slås på nederst.": "Just the model: measure, chain dimension, section and transparent. Turn markups on at the bottom.",
+  "Bare modellen: mål, kjedemål, snitt, gjennomsiktig og grupper. Markeringene slås på med bryteren i linja.": "Just the model: measure, chain dimension, section, transparent and groups. Turn markups on with the switch in the bar.",
+  "Grupper: trykk på en gruppe for å vise bare den": "Groups: tap a group to show only that group",
   "Alt fra kontoret: markeringer, framdriftsplan, støpeplan, ferdigmelding, vær og resten av verktøyene.": "Everything from the office: markups, progress plan, pour plan, completion reports, weather and the rest of the tools.",
   "Navnet ditt (vises på det du lagrer):": "Your name (shown on what you save):",
   "Ferdigmeldinger ({0}) fra {1}": "Completion reports ({0}) from {1}",

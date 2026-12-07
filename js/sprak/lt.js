@@ -225,6 +225,8 @@ export default {  // ---------- Toppbar og verktøylinje ----------
   "Snitt: dra i glideren for å flytte snittet": "Pjūvis: vilkite slankiklį pjūviui perkelti",
   "Gjennomsiktig: trykk på et element for å se det tydelig": "Permatomas: bakstelėkite elementą, kad jį aiškiai matytumėte",
   "Bare modellen: mål, kjedemål, snitt og gjennomsiktig. Markeringene slås på nederst.": "Tik modelis: matavimas, grandininis matmuo, pjūvis ir permatomumas. Žymas įjunkite apačioje.",
+  "Bare modellen: mål, kjedemål, snitt, gjennomsiktig og grupper. Markeringene slås på med bryteren i linja.": "Tik modelis: matavimas, grandininis matmuo, pjūvis, permatomumas ir grupės. Žymas įjunkite jungikliu juostoje.",
+  "Grupper: trykk på en gruppe for å vise bare den": "Grupės: palieskite grupę, kad būtų rodoma tik ji",
   "Alt fra kontoret: markeringer, framdriftsplan, støpeplan, ferdigmelding, vær og resten av verktøyene.": "Viskas iš biuro: žymos, darbų grafikas, betonavimo planas, užbaigimo pranešimai, orai ir kiti įrankiai.",
   "Navnet ditt (vises på det du lagrer):": "Jūsų vardas (rodomas prie to, ką išsaugote):",
   "Ferdigmeldinger ({0}) fra {1}": "Atlikimo pranešimai ({0}) iš {1}",

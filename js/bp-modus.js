@@ -1,7 +1,7 @@
 // ◐ ENKEL | FULL PÅ BYGGEPLASSEN (Emil 04.11, valg E + av/på for Markeringer).
 //
 // «70 % vil bare se på modellen.» Modellen åpnes derfor i ENKEL: bare modellen,
-// og fire verktøy i en linje nederst — Mål, Kjedemål, Snitt og Gjennomsiktig —
+// og fem verktøy i en linje — Mål, Kjedemål, Snitt, Gjennomsiktig og Grupper —
 // pluss Markeringer med egen av/på-bryter (står av) og et rødt tall for hvor
 // mange som finnes. Bryteren «Enkel | Full» oppe til høyre gir siden slik den
 // var før. Grå tekst «mer info her →» peker på bryteren og forklarer begge.
@@ -23,8 +23,18 @@ const VERKTOY = [
   ["bpeMaal", "btnMeasure", "maal", "Mål", "Mål: trykk to punkter i modellen"],
   ["bpeKjede", "btnKjede", "kjede", "Kjedemål", "Kjedemål: trykk punkt etter punkt langs det du vil måle"],
   ["bpeSnitt", "btnClip", "snitt", "Snitt", "Snitt: dra i glideren for å flytte snittet"],
-  ["bpeGjenn", "btnGhost", "transparent", "Gjennomsiktig", "Gjennomsiktig: trykk på et element for å se det tydelig"]
+  ["bpeGjenn", "btnGhost", "transparent", "Gjennomsiktig", "Gjennomsiktig: trykk på et element for å se det tydelig"],
+  // 🎯 Grupper (Emil 07.12): gruppene fra kontoret var bare å nå via Full.
+  // Det er en visning, ikke en modus — knappen lyser mens panelet er åpent.
+  ["bpeGrupper", "btnGrupper", "fokus", "Grupper", "Grupper: trykk på en gruppe for å vise bare den"]
 ];
+// Knapper som åpner et panel: «på» betyr at panelet er åpent (knappen selv får aldri .active)
+const PANEL = { btnGrupper: "grupperPanel" };
+const erPa = (ekte) => {
+  if (PANEL[ekte]) { const p = $(PANEL[ekte]); return !!(p && p.classList.contains("open")); }
+  const k = $(ekte);
+  return !!(k && k.classList.contains("active"));
+};
 // Mål og kjedemål er moduser (Esc avbryter); snitt og gjennomsiktig er visninger
 const ESC = new Set(["btnMeasure", "btnKjede"]);
 
@@ -165,8 +175,8 @@ export function oppdater() {
   });
   let hjelp = "";
   for (const [id, ekte, , , linje] of VERKTOY) {
-    const k = $(ekte), b = $(id);
-    const pa = !!(k && k.classList.contains("active"));
+    const b = $(id);
+    const pa = erPa(ekte);
     if (b) { b.classList.toggle("akt", pa); b.setAttribute("aria-pressed", pa ? "true" : "false"); }
     // Mål/kjedemål går foran snitt og gjennomsiktig: det er der du holder på
     if (pa && (!hjelp || ESC.has(ekte))) hjelp = t(linje) + (ESC.has(ekte) && !erTelefon() ? " · " + t("Esc avbryter") : "");
@@ -248,7 +258,7 @@ export function settModus(ny) {
   modus = ny === "full" ? "full" : "enkel";
   if (modus === "enkel") {
     document.querySelectorAll(".panel.open").forEach(p => {
-      if (["propPanel", "clipPanel"].includes(p.id)) return;
+      if (["propPanel", "clipPanel", "grupperPanel"].includes(p.id)) return;   // Grupper har knapp i Enkel (07.12)
       const x = p.querySelector("[data-lukk]");
       if (x) x.click(); else p.classList.remove("open");
     });
@@ -272,7 +282,7 @@ function visInfo() {
   b.className = "bpm-boble";
   b.setAttribute("role", "dialog");
   b.innerHTML =
-    '<div class="bpm-kort' + (modus === "enkel" ? " akt" : "") + '" data-bpm="enkel"><b>' + t("Enkel") + '</b><small>' + t("Bare modellen: mål, kjedemål, snitt og gjennomsiktig. Markeringene slås på nederst.") + '</small></div>' +
+    '<div class="bpm-kort' + (modus === "enkel" ? " akt" : "") + '" data-bpm="enkel"><b>' + t("Enkel") + '</b><small>' + t("Bare modellen: mål, kjedemål, snitt, gjennomsiktig og grupper. Markeringene slås på med bryteren i linja.") + '</small></div>' +
     '<div class="bpm-kort' + (modus === "full" ? " akt" : "") + '" data-bpm="full"><b>' + t("Full") + '</b><small>' + t("Alt fra kontoret: markeringer, framdriftsplan, støpeplan, ferdigmelding, vær og resten av verktøyene.") + '</small></div>';
   b.querySelectorAll("[data-bpm]").forEach(k => k.onclick = () => settModus(k.dataset.bpm));
   document.body.appendChild(b);
@@ -300,7 +310,10 @@ function folg() {
   const MO = (typeof window !== "undefined" && window.MutationObserver) || null;
   if (!MO) return;
   const mo = new MO(() => oppdater());
-  for (const [, ekte] of VERKTOY) { const k = $(ekte); if (k) mo.observe(k, { attributes: true, attributeFilter: ["class"] }); }
+  for (const [, ekte] of VERKTOY) {
+    const k = $(PANEL[ekte] || ekte);   // panel-knappene følger panelet, ikke knappen
+    if (k) mo.observe(k, { attributes: true, attributeFilter: ["class"] });
+  }
   // Etasjer-knappen i Full (og snittet, som slår etasjen av) — brikkene følger med
   const st = $("btnStorey");
   if (st) mo.observe(st, { attributes: true, attributeFilter: ["class"] });

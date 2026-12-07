@@ -225,6 +225,8 @@ export default {  // ---------- Toppbar og verktøylinje ----------
   "Snitt: dra i glideren for å flytte snittet": "Przekrój: przeciągnij suwak, aby przesunąć przekrój",
   "Gjennomsiktig: trykk på et element for å se det tydelig": "Przezroczysty: dotknij elementu, aby wyraźnie go zobaczyć",
   "Bare modellen: mål, kjedemål, snitt og gjennomsiktig. Markeringene slås på nederst.": "Tylko model: pomiar, wymiar łańcuchowy, przekrój i przezroczystość. Oznaczenia włączasz na dole.",
+  "Bare modellen: mål, kjedemål, snitt, gjennomsiktig og grupper. Markeringene slås på med bryteren i linja.": "Tylko model: pomiar, wymiar łańcuchowy, przekrój, przezroczystość i grupy. Oznaczenia włączasz przełącznikiem na pasku.",
+  "Grupper: trykk på en gruppe for å vise bare den": "Grupy: dotknij grupy, aby pokazać tylko ją",
   "Alt fra kontoret: markeringer, framdriftsplan, støpeplan, ferdigmelding, vær og resten av verktøyene.": "Wszystko z biura: oznaczenia, harmonogram, plan betonowania, zgłoszenia zakończenia, pogoda i pozostałe narzędzia.",
   "Navnet ditt (vises på det du lagrer):": "Twoje imię (widoczne przy tym, co zapisujesz):",
   "Ferdigmeldinger ({0}) fra {1}": "Zgłoszenia ukończenia ({0}) od {1}",
