@@ -36,7 +36,7 @@
 
 // ---- GENERERT BLOKK START (verktoy/lag-sw-liste.mjs) ----
 // IKKE REDIGER FOR HÅND. Kjør: node "verktoy/lag-sw-liste.mjs"
-const SW_VERSJON = "6db1ccb9fc44";
+const SW_VERSJON = "0bbc4dfcf2d0";
 const SKALL = [
   "/bygg.html",
   "/css/storm.css",
@@ -206,7 +206,7 @@ const SKALL_HASH = {
   "/js/kran-regn.js": "b46bf91549869956",
   "/js/lagring-status.js": "509d3fe666c90210",
   "/js/lapp-kollisjon.js": "f088c2f7f0f53b1a",
-  "/js/lett-main.js": "adcf8cf93a02494d",
+  "/js/lett-main.js": "62642c9d96593678",
   "/js/lett.js": "dfb09ffe063b7af5",
   "/js/lever.js": "665b40c0dbb73d01",
   "/js/lite.js": "c7bc92cb94e87c17",
@@ -217,10 +217,10 @@ const SKALL_HASH = {
   "/js/markering-flett.js": "2ad06491113d2bb1",
   "/js/markers.js": "0c720a068c18520b",
   "/js/materiell-vis.js": "6e0f32ca382eac31",
-  "/js/measure.js": "6c2156958b3aba96",
+  "/js/measure.js": "e01adc80f27aba10",
   "/js/minimap.js": "b3cba566f7fcb6b1",
   "/js/mobile.js": "35b9d29eb90fb203",
-  "/js/modes.js": "3f1284281fe0a34c",
+  "/js/modes.js": "3db5baa106f3eb58",
   "/js/nett.js": "7bb3e05eaeefd470",
   "/js/nevning.js": "e00cd45997ba8abe",
   "/js/nytt.js": "a8a6065b96209eef",
