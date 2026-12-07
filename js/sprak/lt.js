@@ -392,6 +392,8 @@ export default {  // ---------- Toppbar og verktøylinje ----------
   // Rett strek i måleverktøyet + rød teller på Byggeplass-knappen
   "Rett strek": "Tiesi linija",
   "Snu retning": "Keisti kryptį",
+  "Finner ikke navnet i Bemanning – er det riktig skrevet?": "Vardo nėra darbuotojų sąraše – ar jis parašytas teisingai?",
+  "Ja, bruk «{0}»": "Taip, naudoti „{0}“",
   "{0} t {1} min": "{0} val. {1} min.",
   "{0} t": "{0} val.",
   "Før timer for i dag": "Įrašykite šios dienos valandas",

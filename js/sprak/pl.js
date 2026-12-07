@@ -392,6 +392,8 @@ export default {  // ---------- Toppbar og verktøylinje ----------
   // Rett strek i måleverktøyet + rød teller på Byggeplass-knappen
   "Rett strek": "Prosta linia",
   "Snu retning": "Zmień kierunek",
+  "Finner ikke navnet i Bemanning – er det riktig skrevet?": "Nie znaleziono nazwiska na liście pracowników – czy jest poprawnie napisane?",
+  "Ja, bruk «{0}»": "Tak, użyj „{0}”",
   "{0} t {1} min": "{0} godz. {1} min",
   "{0} t": "{0} godz.",
   "Før timer for i dag": "Wpisz godziny za dziś",

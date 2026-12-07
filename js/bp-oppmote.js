@@ -16,6 +16,8 @@
 //     sendes når nettet er tilbake (Workeren merker det fraKo).
 //   • v28.11 (07.12): etter «Sjekk ut» åpnes «Før timer for i dag» (js/bp-timer.js,
 //     lastes ved behov). «Før timer»/«Endre timer» står på startskjermen etterpå.
+//   • v28.13 (07.12): «Jeg står ikke på lista» foreslår navn fra ansattlista i Bemanning
+//     (GET /oppmote/navn) mens man skriver. Fritt navn er lov, men siden spør én gang.
 import { $, esc, S } from "./state.js";
 import { t } from "./i18n.js";
 import { hentMedFrist, tegnNettBanner } from "./nett.js";
@@ -98,8 +100,28 @@ function timerUtsatt(nr, navn) {
   return null;
 }
 
+// ---------- Navneforslag (v28.13) ----------
+// Store/små bokstaver og aksenter spiller ingen rolle (Kiaušas = Kiausas); treffer også etternavn
+export const navnNorm = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+export function navneforslag(liste, q, maks) {
+  const n = navnNorm(q); if (n.length < 2) return [];
+  return liste.filter(x => navnNorm(x).includes(n)).slice(0, maks || 8);
+}
+async function lastNavneliste() {
+  const nr = tilstand.nr, nøkkel = "bp_navneliste_" + nr;
+  if (tilstand.navnelisteNr === nr) return;
+  tilstand.navnelisteNr = nr;
+  const lagret = les(nøkkel, null);
+  if (lagret && Array.isArray(lagret.navn)) tilstand.navneliste = lagret.navn;
+  try {
+    const r = await hentMedFrist("/oppmote/navn?prosjekt=" + encodeURIComponent(nr), { cache: "no-store" }, 8000);
+    if (r.ok) { const j = await r.json(); tilstand.navneliste = Array.isArray(j.navn) ? j.navn : []; skriv(nøkkel, { navn: tilstand.navneliste }); }
+  } catch (_) { /* uten nett: det som er lagret */ }
+}
+const alleNavn = () => { const sett = new Set(), ut = []; for (const n of tilstand.liste.map(p => p.navn).concat(tilstand.navneliste || [])) { const k = nk(n); if (k && !sett.has(k)) { sett.add(k); ut.push(n); } } return ut; };
+
 // ---------- Skjermene ----------
-const tilstand = { skjerm: "valg", lastet: false, nr: "", liste: [], dato: "", kvittering: "", feil: "", åpneModell: null, opptatt: false, nyttNavn: false };
+const tilstand = { skjerm: "valg", lastet: false, nr: "", liste: [], dato: "", kvittering: "", feil: "", åpneModell: null, opptatt: false, nyttNavn: false, navneliste: [], navnelisteNr: "", sjekkNavn: "" };
 export const _tilstand = tilstand;
 
 function rot() {
@@ -223,7 +245,9 @@ function tegnListe() {
     (tilstand.feil ? '<div class="op-feil">' + esc(tilstand.feil) + '</div>' : "") +
     (!meg ? '<p class="op-hint">' + esc(t("Trykk på navnet ditt. Telefonen husker det til neste gang.")) + '</p>' : "") +
     '<div class="op-rader">' + (liste.length ? liste.map(rad).join("") : '<p class="op-liten">' + esc(t("Ingen er satt opp på jobben ennå.")) + '</p>') + '</div>' +
-    (tilstand.nyttNavn ? '<div class="op-nytt"><input id="opNyttNavn" maxlength="80" autocomplete="name" placeholder="' + esc(t("Fullt navn")) + '"><button class="op-knapp primary" id="opNyttOk">' + esc(t("Bruk")) + '</button></div>'
+    (tilstand.nyttNavn ? '<div class="op-nytt"><input id="opNyttNavn" maxlength="80" autocomplete="off" placeholder="' + esc(t("Fullt navn")) + '"><button class="op-knapp primary" id="opNyttOk">' + esc(t("Bruk")) + '</button></div>' +
+      '<div class="op-forslag" id="opForslag"></div>' +
+      (tilstand.sjekkNavn ? '<div class="op-feil op-sjekknavn"><b>' + esc(t("Finner ikke navnet i Bemanning – er det riktig skrevet?")) + '</b><div class="op-kn"><button class="op-knapp" id="opNavnEndre">' + esc(t("Endre")) + '</button><button class="op-knapp primary" id="opNavnJa">' + esc(t("Ja, bruk «{0}»", tilstand.sjekkNavn)) + '</button></div></div>' : "")
       : (!meg ? '<button class="op-lenke" id="opIkkeLista">+ ' + esc(t("Jeg står ikke på lista")) + '</button>' : '<button class="op-lenke" id="opIkkeMeg">' + esc(t("Ikke meg")) + '</button>')) +
     '<p class="op-info">' + esc(t("Når du trykker, lagres navn, tid og hvor telefonen er akkurat da. Ingen sporing ellers. Posisjonen slettes etter 90 dager.")) + '</p>' +
     '<button class="op-stor" id="opModell2">' + esc(t("Åpne modellen")) + '</button></div>';
@@ -235,9 +259,29 @@ function tegnListe() {
   const ikkeL = $("opIkkeLista"); if (ikkeL) ikkeL.onclick = () => { tilstand.nyttNavn = true; tegn(); const i = $("opNyttNavn"); if (i) i.focus(); };
   const ok = $("opNyttOk");
   if (ok) {
-    const bruk = () => { const v = String($("opNyttNavn").value || "").replace(/\s+/g, " ").trim().slice(0, 80); if (v.length < 3) return; huskNavn(nr, v); tilstand.nyttNavn = false; tegn(); };
+    const velg = (v) => { huskNavn(nr, v); tilstand.nyttNavn = false; tilstand.sjekkNavn = ""; tegn(); };
+    const bruk = () => {
+      const v = String($("opNyttNavn").value || "").replace(/\s+/g, " ").trim().slice(0, 80); if (v.length < 3) return;
+      const kjent = alleNavn().find(x => nk(x) === nk(v));
+      // Fritt navn (innleide o.l.) er lov – men spør én gang når ansattlista finnes
+      if (!kjent && (tilstand.navneliste || []).length && tilstand.sjekkNavn !== v) { tilstand.sjekkNavn = v; tegn(); const i = $("opNyttNavn"); if (i) i.value = v; return; }
+      velg(kjent || v);
+    };
     ok.onclick = bruk;
-    $("opNyttNavn").onkeydown = (e) => { if (e.key === "Enter") bruk(); };
+    const inp = $("opNyttNavn");
+    if (tilstand.sjekkNavn && !inp.value) inp.value = tilstand.sjekkNavn;
+    const visForslag = () => {
+      const f = $("opForslag"); if (!f) return;
+      const l = navneforslag(alleNavn(), inp.value, 8);
+      f.innerHTML = l.map(n => '<button type="button" class="op-forslag-navn" data-forslag="' + esc(n) + '">' + esc(n) + '</button>').join("");
+      f.querySelectorAll("[data-forslag]").forEach(b => b.onclick = () => velg(b.dataset.forslag));
+    };
+    inp.oninput = () => { if (tilstand.sjekkNavn) { tilstand.sjekkNavn = ""; const x = el.querySelector(".op-sjekknavn"); if (x) x.remove(); } visForslag(); };
+    inp.onkeydown = (e) => { if (e.key === "Enter") bruk(); };
+    const ja = $("opNavnJa"); if (ja) ja.onclick = () => velg(tilstand.sjekkNavn);
+    const endre = $("opNavnEndre"); if (endre) endre.onclick = () => { tilstand.sjekkNavn = ""; tegn(); const i = $("opNyttNavn"); if (i) { i.focus(); visForslag(); } };
+    if (!tilstand.navneliste.length || tilstand.navnelisteNr !== nr) lastNavneliste().then(visForslag);
+    visForslag();
   }
 }
 

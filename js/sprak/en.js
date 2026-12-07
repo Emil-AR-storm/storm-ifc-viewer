@@ -392,6 +392,8 @@ export default {  // ---------- Toppbar og verktøylinje ----------
   // Rett strek i måleverktøyet + rød teller på Byggeplass-knappen
   "Rett strek": "Straight line",
   "Snu retning": "Flip direction",
+  "Finner ikke navnet i Bemanning – er det riktig skrevet?": "Can't find the name in the staff list – is it spelled correctly?",
+  "Ja, bruk «{0}»": "Yes, use “{0}”",
   "{0} t {1} min": "{0} h {1} min",
   "{0} t": "{0} h",
   "Før timer for i dag": "Log hours for today",
