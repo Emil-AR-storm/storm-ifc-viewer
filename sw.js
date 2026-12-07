@@ -36,7 +36,7 @@
 
 // ---- GENERERT BLOKK START (verktoy/lag-sw-liste.mjs) ----
 // IKKE REDIGER FOR HÅND. Kjør: node "verktoy/lag-sw-liste.mjs"
-const SW_VERSJON = "485cdcc02b38";
+const SW_VERSJON = "8b5b21ffa55f";
 const SKALL = [
   "/bygg.html",
   "/css/storm.css",
@@ -164,7 +164,7 @@ const SKALL = [
 // Innholdet i hver fil (SHA-256, 16 tegn) – uendrede filer hentes fra forrige cache.
 const SKALL_HASH = {
   "/bygg.html": "332aec76b862ca47",
-  "/css/storm.css": "67e713767b901adc",
+  "/css/storm.css": "78d841dd82bb48f0",
   "/img/favicon.svg": "48ffba3e7d9c7b40",
   "/img/favicon-32.png": "2f521c7514d1898c",
   "/img/apple-touch-icon.png": "76237b63b2fbe371",
@@ -211,7 +211,7 @@ const SKALL_HASH = {
   "/js/lever.js": "665b40c0dbb73d01",
   "/js/lite.js": "c7bc92cb94e87c17",
   "/js/lyd.js": "b242f7076382a923",
-  "/js/maal-verktoy.js": "4340193eac660297",
+  "/js/maal-verktoy.js": "3faa62c1858a7795",
   "/js/maal.js": "2acd113b25e20987",
   "/js/markerbilde.js": "90b2d157ee4064cd",
   "/js/markering-flett.js": "2ad06491113d2bb1",
