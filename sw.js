@@ -36,7 +36,7 @@
 
 // ---- GENERERT BLOKK START (verktoy/lag-sw-liste.mjs) ----
 // IKKE REDIGER FOR HÅND. Kjør: node "verktoy/lag-sw-liste.mjs"
-const SW_VERSJON = "0bbc4dfcf2d0";
+const SW_VERSJON = "485cdcc02b38";
 const SKALL = [
   "/bygg.html",
   "/css/storm.css",
@@ -171,7 +171,7 @@ const SKALL_HASH = {
   "/js/rammevakt.js": "dc7752d7103a06fa",
   "/js/tema-tidlig.js": "6cd284abaadf6496",
   "/js/feilfanger.js": "2a787a955ce87f19",
-  "/js/angre.js": "7799172c1fbae979",
+  "/js/angre.js": "732abd48892e489f",
   "/js/apning.js": "cbde55af8b61bd69",
   "/js/axes.js": "a6fe5e2e2d60000b",
   "/js/bilder.js": "b26971466e34053a",
@@ -220,7 +220,7 @@ const SKALL_HASH = {
   "/js/measure.js": "e01adc80f27aba10",
   "/js/minimap.js": "b3cba566f7fcb6b1",
   "/js/mobile.js": "35b9d29eb90fb203",
-  "/js/modes.js": "3db5baa106f3eb58",
+  "/js/modes.js": "a5ee7d764c79dfec",
   "/js/nett.js": "7bb3e05eaeefd470",
   "/js/nevning.js": "e00cd45997ba8abe",
   "/js/nytt.js": "a8a6065b96209eef",
