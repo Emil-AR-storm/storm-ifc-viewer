@@ -36,7 +36,7 @@
 
 // ---- GENERERT BLOKK START (verktoy/lag-sw-liste.mjs) ----
 // IKKE REDIGER FOR HÅND. Kjør: node "verktoy/lag-sw-liste.mjs"
-const SW_VERSJON = "416ee0117806";
+const SW_VERSJON = "b7bc29fbc094";
 const SKALL = [
   "/bygg.html",
   "/css/storm.css",
@@ -164,7 +164,7 @@ const SKALL = [
 // Innholdet i hver fil (SHA-256, 16 tegn) – uendrede filer hentes fra forrige cache.
 const SKALL_HASH = {
   "/bygg.html": "332aec76b862ca47",
-  "/css/storm.css": "ca0a430e940d2d98",
+  "/css/storm.css": "4df76305275bcd6d",
   "/img/favicon.svg": "48ffba3e7d9c7b40",
   "/img/favicon-32.png": "2f521c7514d1898c",
   "/img/apple-touch-icon.png": "76237b63b2fbe371",
@@ -175,7 +175,7 @@ const SKALL_HASH = {
   "/js/apning.js": "cbde55af8b61bd69",
   "/js/axes.js": "a6fe5e2e2d60000b",
   "/js/bilder.js": "b26971466e34053a",
-  "/js/bp-modus.js": "947e2c70c81cc9ce",
+  "/js/bp-modus.js": "b98afdc6c769228f",
   "/js/clip.js": "e4b6d94b5b9eaaf7",
   "/js/cmp-skjul.js": "1256663341f92da9",
   "/js/compare.js": "aa0aad23eef47388",
@@ -195,7 +195,7 @@ const SKALL_HASH = {
   "/js/framdrift-vis.js": "fd6c20a2dead47d1",
   "/js/frist.js": "a8b9725bed7f4019",
   "/js/graf-vent.js": "6dae2bc0233ca6d7",
-  "/js/grupper.js": "c7f5315961ff73fc",
+  "/js/grupper.js": "86092aeb1589ac2f",
   "/js/hjelp.js": "a6fa3fca2634fc14",
   "/js/hjul.js": "51c95daa3f6c4763",
   "/js/html-lyttere.js": "4c71f3300ce69666",
@@ -279,7 +279,7 @@ const SKALL_HASH = {
   "/js/varsel.js": "408a9db4db0ffaee",
   "/js/vedleggko.js": "3a56df240b659784",
   "/js/verktoygrupper.js": "45681e7ae9122ff4",
-  "/js/viewcube.js": "45baaca855ac99be",
+  "/js/viewcube.js": "e5e29729b46fb9f8",
   "/vendor/three-0.160.0/three.module.min.js": "3e690ac7d180b0aa",
   "/vendor/three-0.160.0/addons/loaders/GLTFLoader.js": "d073b438e6a07e13",
   "/vendor/three-0.160.0/addons/lines/LineSegmentsGeometry.js": "59419cee5eccbaac",
