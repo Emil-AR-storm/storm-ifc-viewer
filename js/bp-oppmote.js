@@ -14,11 +14,21 @@
 //     må krysses av før «Sjekk inn» blir aktiv. «Avbryt» lagrer ingenting.
 //   • Uten nett: trykket legges i kø (localStorage) med telefonens tid og
 //     sendes når nettet er tilbake (Workeren merker det fraKo).
+//   • v28.11 (07.12): etter «Sjekk ut» åpnes «Før timer for i dag» (js/bp-timer.js,
+//     lastes ved behov). «Før timer»/«Endre timer» står på startskjermen etterpå.
 import { $, esc, S } from "./state.js";
 import { t } from "./i18n.js";
 import { hentMedFrist, tegnNettBanner } from "./nett.js";
 
 const KO = "bp_oppmote_ko";
+// Timeføringen (lastes ved behov)
+const Timer = () => import("./bp-timer.js");
+const timerKoLengde = () => { try { return (JSON.parse(localStorage.getItem("bp_timer_ko") || "[]") || []).length; } catch (_) { return 0; } };
+function åpneTimer(navn, dato) {
+  Timer().then(m => m.visTimer({ nr: tilstand.nr, navn, dato, påLukk: () => { if (tilstand.nr && $("bpOppmote")) last(); } }))
+    .catch(() => { tilstand.feil = t("Fikk ikke åpnet timeføringen. Prøv «Før timer» igjen."); tegn(); });
+}
+const sendTimerKo = () => timerKoLengde() ? Timer().then(m => m.sendTimerKo()).catch(() => ({ sendt: 0 })) : Promise.resolve({ sendt: 0 });
 const les = (k, std) => { try { const v = localStorage.getItem(k); return v == null ? std : JSON.parse(v); } catch (_) { return std; } };
 const skriv = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) { /* privat modus: ingen husk */ } };
 const nk = (n) => String(n || "").toLowerCase().replace(/\s+/g, " ").trim();
@@ -72,9 +82,21 @@ export async function sendKo() {
   return { sendt, igjen: igjen.length };
 }
 // Krokene venter-stripa i nett.js bruker (forslag 5B, 16.11)
-S.tellOppmoteKo = () => kø().length;
-S.sendOppmoteKo = () => sendKo().then(r => { if (r.sendt && tilstand.nr && $("bpOppmote")) last(); return r; });
-if (typeof window !== "undefined") window.addEventListener("online", () => { sendKo().then(r => { if (r.sendt && tilstand.nr) last(); }); });
+S.tellOppmoteKo = () => kø().length + timerKoLengde();
+// Inn/ut først (timene trenger utsjekken), så timene
+S.sendOppmoteKo = () => sendKo().then(r => sendTimerKo().then(t2 => { if ((r.sendt || t2.sendt) && tilstand.nr && $("bpOppmote")) last(); return { sendt: r.sendt + (t2.sendt || 0), igjen: r.igjen + (t2.igjen || 0) }; }));
+if (typeof window !== "undefined") window.addEventListener("online", () => { sendKo().then(r => sendTimerKo().then(t2 => { if ((r.sendt || t2.sendt) && tilstand.nr) last(); })); });
+
+// «Senere» i timevinduet: dato som skal føres (i dag, eller i går før kl. 12), ellers null
+function timerUtsatt(nr, navn) {
+  const u = les("bp_timer_utsatt_" + nr, null);
+  if (!u || nk(u.navn) !== nk(navn)) return null;
+  const d = (ms) => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Oslo" }).format(new Date(ms));
+  const time = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Oslo", hour: "2-digit", hourCycle: "h23" }).format(new Date()));
+  if (u.dato === d(Date.now())) return u.dato;
+  if (u.dato === d(Date.now() - 864e5) && time < 12) return u.dato;
+  return null;
+}
 
 // ---------- Skjermene ----------
 const tilstand = { skjerm: "valg", lastet: false, nr: "", liste: [], dato: "", kvittering: "", feil: "", åpneModell: null, opptatt: false, nyttNavn: false };
@@ -96,7 +118,7 @@ export function visValg(nr, åpneModell) {
   tilstand.skjerm = "valg"; tilstand.lastet = false; tilstand.kvittering = ""; tilstand.feil = "";
   const meg = mittNavn(nr);
   // Sender køen først, så statusen som hentes etterpå er riktig
-  sendKo().catch(() => {}).finally(() => { if (meg && tilstand.skjerm === "valg" && tilstand.nr === nr) last(); });
+  sendKo().then(() => sendTimerKo()).catch(() => {}).finally(() => { if (meg && tilstand.skjerm === "valg" && tilstand.nr === nr) last(); });
   tegn();
 }
 
@@ -124,14 +146,21 @@ function tegnValg() {
       : p.inne
         ? '<button class="op-stor op-ut" id="opDirekte"' + (klar ? "" : " disabled") + '>' + esc(t("Sjekk ut")) + '<small>' + esc(t("Registrer at du går for dagen")) + '</small></button>'
         : '<button class="op-stor primary" id="opDirekte"' + (klar ? "" : " disabled") + '>' + esc(t("Sjekk inn som {0}", meg)) + '<small>' + esc(t("Registrer at du er på jobb")) + '</small></button>';
+    // v28.11: «Før timer» etter utsjekk (eller «Senere», til kl. 12 neste dag); «Endre timer» når de er lagret
+    const utsatt = tilstand.lastet && !p.inne ? timerUtsatt(nr, meg) : null;
+    const timerDato = !tilstand.lastet || p.inne ? null : (p.ut || p.timer) ? tilstand.dato : utsatt;
+    const timerKnapp = timerDato ? '<button class="op-stor ti-knapp" id="opTimer" data-dato="' + esc(timerDato) + '">' +
+      esc(p.timer && timerDato === tilstand.dato ? t("Endre timer") : t("Før timer")) +
+      '<small>' + esc(p.timer && timerDato === tilstand.dato ? t("{0} t ført i dag", String(p.timer.sum).replace(".", ",")) : t("Timer på prosjekt og endringsmeldinger")) + '</small></button>' : "";
     el.innerHTML = '<div class="op-kort op-valg">' + topp +
       '<div class="op-meg"><b>' + esc(meg) + '</b>' +
       (tilstand.lastet ? '<span class="op-meg-status' + (p.inne ? " inne" : "") + '">' + (p.inne ? "● " : "") + esc(valgStatus(p)) + '</span>' : "") + '</div>' +
       (tilstand.kvittering ? '<div class="op-kvittering">✓ ' + esc(tilstand.kvittering) + '</div>' : "") +
       (tilstand.feil ? '<div class="op-feil">' + esc(tilstand.feil) + '</div>' : "") +
-      knapp + modellKnapp +
+      knapp + timerKnapp + modellKnapp +
       '<button class="op-lenke" id="opHeleLista">' + esc(t("Se hele lista / ikke meg")) + '</button></div>';
     const d = $("opDirekte"); if (d) d.onclick = () => trykk(meg);
+    const tk = $("opTimer"); if (tk) tk.onclick = () => åpneTimer(meg, tk.dataset.dato);
     $("opHeleLista").onclick = () => visListe();
   }
   $("opModell").onclick = () => { lukk(); if (åpneModell) åpneModell(); };
@@ -234,6 +263,7 @@ async function send(post, p) {
     tilstand.kvittering = (j.hva === "inn" ? t("Sjekket inn {0}", j.tid) : t("Sjekket ut {0}", j.tid)) +
       (j.utenPosisjon ? " · " + t("uten posisjon") : "") + (j.langtUnna ? " · " + t("langt fra byggeplassen – prosjektleder får beskjed") : "");
     await last();
+    if (j.hva === "ut") åpneTimer(post.navn, tilstand.dato || undefined);   // v28.11: utsjekken er lagret – nå timene
   } catch (err) {
     if (err && err.http) { tilstand.feil = String(err.message); tilstand.kvittering = ""; }
     else {
@@ -242,6 +272,7 @@ async function send(post, p) {
       if (p) { p.inne = post.hva === "inn"; p.venter = true; }
       const kl = new Date().toTimeString().slice(0, 5);
       tilstand.kvittering = (post.hva === "inn" ? t("Sjekket inn {0}", kl) : t("Sjekket ut {0}", kl)) + " · " + t("sendes når nettet er tilbake");
+      if (post.hva === "ut") åpneTimer(post.navn, new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Oslo" }).format(new Date()));   // dato fra trykket
     }
   } finally { tilstand.opptatt = false; tegn(); }
 }
