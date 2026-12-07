@@ -3394,6 +3394,28 @@ html[data-tema="lys"] .op-knapp.ut { background: #1f2329; border-color: #1f2329;
 .op-avkryss input { width: 20px; height: 20px; accent-color: var(--accent); }
 .op-kn { display: flex; gap: 8px; justify-content: flex-end; }
 .op-kn .op-knapp:disabled { opacity: .45; }
+/* ⏱ v28.11 (07.12): «Før timer for i dag» etter utsjekk (js/bp-timer.js) */
+.ti-bak { z-index: 125; }
+.ti-tid { margin: 0; font-size: 14px; color: var(--muted); }
+.ti-rader { display: flex; flex-direction: column; gap: 10px; }
+.ti-rad { display: flex; flex-direction: column; gap: 6px; padding: 10px; border: 1px solid var(--border); border-radius: 10px; }
+.ti-navn { font-weight: 700; font-size: 15px; }
+.ti-styr { display: flex; align-items: center; gap: 8px; }
+.ti-pm { min-width: 52px; min-height: 44px; font-size: 22px; font-weight: 700; border-radius: 10px; }
+.ti-timer { width: 76px; min-height: 44px; font-size: 18px; text-align: center; border-radius: 10px; box-sizing: border-box; }
+.ti-linjetekst, .ti-felles textarea { width: 100%; box-sizing: border-box; font: inherit; font-size: 15px; border-radius: 10px; padding: 8px; }
+.ti-sumlinje { display: flex; flex-wrap: wrap; gap: 6px 12px; font-weight: 700; }
+.ti-avvik { color: #a16207; background: color-mix(in srgb, #facc15 22%, transparent); border-radius: 8px; padding: 1px 8px; font-weight: 700; }
+html[data-tema="mork"] .ti-avvik { color: #fde047; }
+.ti-felles { display: flex; flex-direction: column; gap: 6px; }
+.ti-felles-rad { display: flex; gap: 8px; align-items: flex-start; }
+.ti-mic { min-width: 44px; min-height: 44px; border-radius: 10px; }
+.ti-mic.aktiv { background: var(--accent); color: #fff; }
+.ti-oppsum { display: flex; flex-direction: column; gap: 6px; font-size: 15px; }
+.ti-oppsum small { display: block; color: var(--muted); }
+.ti-sum { font-weight: 700; }
+.ti-felles-vis { margin: 0; white-space: pre-wrap; font-size: 14px; }
+.ti-spm { margin: 0; }
 
 /* ---------- Forslag 1A runde 4 (16.11): navn + status på første skjerm ---------- */
 .op-meg { display: flex; flex-direction: column; gap: 3px; padding: 12px 14px; border: 2px solid var(--accent); border-radius: 12px; background: var(--panel2); overflow-wrap: anywhere; }
