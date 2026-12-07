@@ -9,6 +9,8 @@
 //   · Retningen er fra første til siste punkt. Med «Rett strek» på låses den
 //     til nærmeste akse (X, høyde eller Z) — da er det et vanlig horisontalt
 //     eller vertikalt kjedemål, som i en plantegning.
+//   · «Snu retning» (Emil 07.12): bytter aksen på kjedemålet du holder på med,
+//     ellers på det siste kjedemålet (lengst → nest lengst → kortest → lengst).
 //   · Tallene er avstanden LANGS målelinja (projisert), slik Revit gjør det:
 //     to punkter som ligger litt på skrå gir avstanden i målets retning.
 //
@@ -22,7 +24,7 @@
 // Lappene meldes inn til lapp-kollisjonen (scene.js), så de ikke legger seg
 // oppå hverandre — men de skjules aldri: et mål skal alltid kunne leses.
 import * as THREE from "three";
-import { $, S, fmtLen, tilM } from "./state.js";
+import { $, S, fmtLen, ikon, tilM } from "./state.js";
 import { t } from "./i18n.js";
 import { camera, canvas, frameHooks, makeLabel, measureGroup, meldLapp, renderer } from "./scene.js";
 
@@ -33,12 +35,24 @@ const LAPP_MIN_PX = 16;   // under dette kan ikke tallet leses — da får de he
 // ═══════════════════════ REN GEOMETRI (testes) ═══════════════════════
 // Retningen et kjedemål måler langs: første → siste punkt, eller nærmeste
 // akse når «Rett strek» er på. Vektorene er {x,y,z}, så testene slipper three.
-export function kjedeRetning(punkter, rett) {
+// Aksene et rett kjedemål kan gå langs, i rekkefølge: etter avstanden fra første
+// til siste punkt (lengst først), så akser der bare punktene imellom ligger spredt.
+// Akser der alle punktene ligger likt, er ikke med (et mål på 0 mm gir ingen mening).
+export function kjedeAkser(punkter) {
+  if (!punkter || punkter.length < 2) return [];
+  const a = punkter[0], b = punkter[punkter.length - 1];
+  const d = [Math.abs(b.x - a.x), Math.abs(b.y - a.y), Math.abs(b.z - a.z)];
+  const spenn = ["x", "y", "z"].map(n => Math.max(...punkter.map(p => p[n])) - Math.min(...punkter.map(p => p[n])));
+  const maks = Math.max(...spenn);
+  const ut = [0, 1, 2].filter(i => spenn[i] > maks * 1e-6).sort((i, j) => (d[j] - d[i]) || (spenn[j] - spenn[i]));
+  return ut.length ? ut : [0];
+}
+export function kjedeRetning(punkter, rett, valg) {
   if (!punkter || punkter.length < 2) return null;
   const a = punkter[0], b = punkter[punkter.length - 1];
   let d = [b.x - a.x, b.y - a.y, b.z - a.z];
   if (rett) {
-    const m = d.map(Math.abs), i = m.indexOf(Math.max(...m));
+    const akser = kjedeAkser(punkter), i = akser[(valg || 0) % akser.length];
     const fortegn = d[i] >= 0 ? 1 : -1;
     d = [0, 0, 0]; d[i] = fortegn;
   }
@@ -167,7 +181,7 @@ function byggKjede(k) {
   const g = new THREE.Group();
   g.userData.kjede = k;
   const pts = k.punkter.map(V);
-  const dd = kjedeRetning(k.punkter, k.rett);
+  const dd = kjedeRetning(k.punkter, k.rett, k.valg);
   if (!dd) { pts.forEach(p => g.add(prikk(p, FARGE))); return g; }
   const d = V(dd);
   const o = k.o ? V(k.o) : new THREE.Vector3();
@@ -210,7 +224,7 @@ function ortogonal(d) {
 // retningen — langs retningen flyttes ingenting.
 const _ndc = new THREE.Vector2(), _ray = new THREE.Raycaster(), _pl = new THREE.Plane(), _hit = new THREE.Vector3();
 function forskyvningFraPeker(k, cx, cy) {
-  const dd = kjedeRetning(k.punkter, k.rett);
+  const dd = kjedeRetning(k.punkter, k.rett, k.valg);
   if (!dd) return null;
   const d = V(dd), p0 = V(k.punkter[0]);
   const blikk = camera.getWorldDirection(new THREE.Vector3());
@@ -248,6 +262,41 @@ function tegnKjedeKladd() {
   kjede.gruppe.userData.kladd = true;
   measureGroup.add(kjede.gruppe);
   oppdaterLinje();
+  if (S.oppdaterSnu) S.oppdaterSnu();
+}
+
+// ── «Snu retning» (Emil 07.12) ──
+// Det siste ferdige kjedemålet: { k, ref } – ref.g er gruppa som står nå (angre bruker den)
+let sisteKjede = null;
+const kanSnuK = (k) => !!(k && k.rett && kjedeAkser(k.punkter).length > 1);
+export function kanSnuKjede() {
+  if (kjede) return kjede.punkter.length >= 2 && kanSnuK(kjede);
+  return !!(sisteKjede && sisteKjede.ref.g.parent === measureGroup && kanSnuK(sisteKjede.k));
+}
+// Forskyvningen sto på tvers av den gamle retningen – nå på tvers av den nye
+function tverrO(k) {
+  const dd = kjedeRetning(k.punkter, k.rett, k.valg);
+  if (!k.o || !dd) return k.o;
+  const s = k.o.x * dd.x + k.o.y * dd.y + k.o.z * dd.z;
+  const o = { x: k.o.x - s * dd.x, y: k.o.y - s * dd.y, z: k.o.z - s * dd.z };
+  return Math.hypot(o.x, o.y, o.z) > 1e-9 ? o : null;
+}
+export function snuKjede() {
+  if (!kanSnuKjede()) return false;
+  if (kjede) {
+    kjede.valg = ((kjede.valg || 0) + 1) % kjedeAkser(kjede.punkter).length;
+    if (kjede.o) kjede.o = tverrO(kjede);
+    tegnKjedeKladd();
+    return true;
+  }
+  const { k, ref } = sisteKjede;
+  k.valg = ((k.valg || 0) + 1) % kjedeAkser(k.punkter).length;
+  k.o = tverrO(k);
+  measureGroup.remove(ref.g);
+  ref.g = byggKjede(k);
+  measureGroup.add(ref.g);
+  if (S.oppdaterSnu) S.oppdaterSnu();
+  return true;
 }
 
 export function avbrytMaalVerktoy() {
@@ -257,6 +306,7 @@ export function avbrytMaalVerktoy() {
     if (kjede.flyttet) measureGroup.add(kjede.flyttet.gruppe);
     kjede = null;
   }
+  if (S.oppdaterSnu) S.oppdaterSnu();
   if (vinkel) { vinkel.prikker.forEach(p => measureGroup.remove(p)); vinkel = null; }
   oppdaterLinje();
 }
@@ -273,16 +323,20 @@ function plasserKjede() {
   const k = kjede;
   kjede = null;
   measureGroup.remove(k.gruppe);
-  const ny = byggKjede({ punkter: k.punkter, rett: k.rett, o: k.o });
-  measureGroup.add(ny);
+  const kk = { punkter: k.punkter, rett: k.rett, o: k.o, valg: k.valg || 0 };
+  // ref.g: gruppa som står nå – den byttes når målet snus, og angre skal treffe den
+  const ref = { g: byggKjede(kk) };
+  measureGroup.add(ref.g);
   if (k.flyttet) {
     const gml = k.flyttet.gruppe;
-    angrePost("Flytt kjedemål", () => { measureGroup.remove(ny); measureGroup.add(gml); },
-      () => { measureGroup.remove(gml); measureGroup.add(ny); });
+    angrePost("Flytt kjedemål", () => { measureGroup.remove(ref.g); measureGroup.add(gml); },
+      () => { measureGroup.remove(gml); measureGroup.add(ref.g); });
   } else {
-    angrePost("Kjedemål", () => measureGroup.remove(ny), () => measureGroup.add(ny));
+    angrePost("Kjedemål", () => measureGroup.remove(ref.g), () => measureGroup.add(ref.g));
   }
+  sisteKjede = { k: kk, ref };
   oppdaterLinje();
+  if (S.oppdaterSnu) S.oppdaterSnu();
 }
 
 // Et ferdig kjedemål under pekeren? Avstand på skjermen til målelinja.
@@ -317,13 +371,13 @@ S.maalVerktoyKlikk = (cx, cy, punkt) => {
         // plukk opp et ferdig kjedemål og flytt det
         measureGroup.remove(g);
         const k = g.userData.kjede;
-        kjede = { punkter: k.punkter.slice(), rett: k.rett, o: k.o, fase: "plasser", flyttet: { gruppe: g } };
+        kjede = { punkter: k.punkter.slice(), rett: k.rett, o: k.o, valg: k.valg || 0, fase: "plasser", flyttet: { gruppe: g } };
         tegnKjedeKladd();
         return true;
       }
     }
     if (!punkt) return true;
-    if (!kjede) kjede = { punkter: [], rett: !!S.rettOn, o: null, fase: "punkter" };
+    if (!kjede) kjede = { punkter: [], rett: !!S.rettOn, o: null, valg: 0, fase: "punkter" };
     kjede.rett = !!S.rettOn;
     const p = { x: punkt.x, y: punkt.y, z: punkt.z };
     const siste = kjede.punkter[kjede.punkter.length - 1];
@@ -439,7 +493,7 @@ function linjeTekst() {
   if (S.mode === "kjede") {
     if (!kjede) return t("Trykk på punktene i rekkefølge. Trykk på et ferdig kjedemål for å flytte det.");
     if (kjede.fase === "plasser") return t("Flytt musa for å legge målelinja ut, og trykk der den skal stå.");
-    const dd = kjedeRetning(kjede.punkter, kjede.rett);
+    const dd = kjedeRetning(kjede.punkter, kjede.rett, kjede.valg);
     const sum = dd ? kjedeStykker(kjede.punkter, dd).sum : 0;
     return t("{0} punkter · totalt {1} — Enter eller dobbeltklikk når du er ferdig", kjede.punkter.length, fmtLen(tilM(sum)));
   }
@@ -464,6 +518,7 @@ function felles(bar, ekstra) {
     measureGroup.clear();
     S.measureFirst = null;
     if (barn.length) angrePost("Tøm mål", () => barn.forEach(o => measureGroup.add(o)), () => barn.forEach(o => measureGroup.remove(o)));
+    if (S.oppdaterSnu) S.oppdaterSnu();
   };
   oppdaterLinje();
   bar.classList.add("open");
@@ -471,12 +526,21 @@ function felles(bar, ekstra) {
 
 S.kjedeModeBar = (bar) => {
   felles(bar, '<button id="mbKjedeFerdig">' + t("Ferdig") + '</button>' +
-    '<button id="mbRett" title="' + t("Lås målet til rett linje langs nærmeste akse (vannrett eller loddrett)") + '">' + t("Rett strek") + '</button>');
+    '<button id="mbRett" title="' + t("Lås målet til rett linje langs nærmeste akse (vannrett eller loddrett)") + '">' + t("Rett strek") + '</button>' +
+    '<button id="mbSnu" hidden title="' + t("Vis kjedemålet i en annen retning (lengst, nest lengst, kortest)") + '">' + ikon("snu") + " " + t("Snu retning") + '</button>');
   $("mbRett").classList.toggle("active", !!S.rettOn);
   $("mbRett").onclick = () => {
     S.rettOn = !S.rettOn; $("mbRett").classList.toggle("active", S.rettOn);
     if (kjede) { kjede.rett = S.rettOn; tegnKjedeKladd(); }
+    S.oppdaterSnu();
   };
+  // «Snu retning»: bare synlig når det finnes et rett kjedemål å snu (Emil 07.12)
+  S.oppdaterSnu = () => {
+    const b = $("mbSnu"); if (!b) return;
+    b.hidden = !(S.rettOn && kanSnuKjede());
+  };
+  $("mbSnu").onclick = () => { if (!snuKjede()) S.oppdaterSnu(); };
+  S.oppdaterSnu();
   $("mbKjedeFerdig").onclick = () => { if (kjede && kjede.fase === "punkter") kjedeFerdigPunkter(); };
 };
 

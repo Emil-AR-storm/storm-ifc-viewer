@@ -392,6 +392,7 @@ export default {  // ---------- Toppbar og verktøylinje ----------
   // Rett strek i måleverktøyet + rød teller på Byggeplass-knappen
   "Rett strek": "Prosta linia",
   "Snu retning": "Zmień kierunek",
+  "Vis kjedemålet i en annen retning (lengst, nest lengst, kortest)": "Pokaż wymiar łańcuchowy w innym kierunku (najdłuższy, drugi najdłuższy, najkrótszy)",
   "Vis det siste målet i en annen retning (lengst, nest lengst, kortest)": "Pokaż ostatni pomiar w innym kierunku (najdłuższy, drugi najdłuższy, najkrótszy)",
   "Historikk": "Historia",
   "Nyeste versjon": "Najnowsza wersja",
