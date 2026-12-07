@@ -3416,6 +3416,11 @@ html[data-tema="mork"] .ti-avvik { color: #fde047; }
 .ti-sum { font-weight: 700; }
 .ti-felles-vis { margin: 0; white-space: pre-wrap; font-size: 14px; }
 .ti-spm { margin: 0; }
+/* v28.13: navneforslag fra Bemanning ved «Jeg står ikke på lista» */
+.op-forslag { display: flex; flex-direction: column; gap: 6px; }
+.op-forslag:empty { display: none; }
+.op-forslag-navn { text-align: left; min-height: 44px; padding: 8px 12px; border-radius: 10px; font-size: 15px; }
+.op-sjekknavn b { display: block; margin-bottom: 8px; }
 
 /* ---------- Forslag 1A runde 4 (16.11): navn + status på første skjerm ---------- */
 .op-meg { display: flex; flex-direction: column; gap: 3px; padding: 12px 14px; border: 2px solid var(--accent); border-radius: 12px; background: var(--panel2); overflow-wrap: anywhere; }
