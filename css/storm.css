@@ -3580,3 +3580,59 @@ html[data-tema="lys"] #endringStripe { background: #fde8e8; color: #5a1010; }
 [data-tema="mork"] .rom-laas { color: #f0a640; }
 .rom-utkast { margin-top: 6px; padding: 6px 8px; border-radius: 6px; font-size: 13px; font-style: italic; white-space: pre-wrap;
   background: color-mix(in srgb, currentColor 6%, transparent); }
+
+/* ============================================================
+   📱↔ LIGGENDE TELEFON (Emil 07.12, valg B «ikonstripe til venstre»)
+   En liggende iPhone er 844 px bred, så telefonreglene (max-width: 640px)
+   slo aldri inn: verktøylinja, minikartet (180 px) og kuben fikk PC-størrelse,
+   og modellen ble en smal stripe på 390 px høyde. Her er det HØYDEN som er
+   knapp, så verktøyene står loddrett langs venstre kant med bare ikoner, og
+   minikart og kube krymper og legger seg i høyre kant.
+   Gjelder både kontoret og byggeplassen. Stående telefon og PC er urørt.
+   MÅ STÅ NEDERST: #miniMap og #modeBar får bunnverdier med !important lenger
+   opp, og Enkel-linja sin plassering kommer fra --enkel-start.
+   Kubens størrelse og plass settes i js/viewcube.js (samme grense: liggendeTlf).
+   ============================================================ */
+@media (orientation: landscape) and (max-height: 500px) {
+  #topbar { padding: 4px 8px; gap: 4px; }
+  #topbar button, #topbar label.btn { padding: 4px 7px; font-size: 11px; }
+  #topbar .storm-logo { height: 18px; }
+  .bpm-bryter button { padding: 4px 9px; font-size: 11px; }
+  .bpm-info { font-size: 10.5px; }
+  #hint { display: none !important; }   /* «Dra: roter …» tok en hel linje nederst */
+
+  /* Verktøylinja: loddrett stripe til venstre, bare ikoner. Teksten står i
+     title (verktøytips) og i hjelpelinja når verktøyet er i bruk. */
+  #toolbar {
+    top: calc(var(--toppbar-h, 40px) + 4px); bottom: 8px; left: 6px; right: auto;
+    width: 42px; padding: 4px 0; gap: 4px;
+    flex-direction: column; flex-wrap: nowrap; align-items: center;
+    overflow-y: auto; overflow-x: hidden; scrollbar-width: none;
+    background: var(--flate-72); border-radius: var(--radius-stor);
+  }
+  #toolbar::-webkit-scrollbar { display: none; }
+  /* Stripa krymper til knappene — tom bakgrunn helt ned var bare støy */
+  #toolbar.open { display: flex; height: max-content; max-height: calc(100vh - var(--toppbar-h, 40px) - 12px); bottom: auto; }
+  #toolbar button { flex: 0 0 auto; width: 34px; height: 34px; padding: 0; justify-content: center; }
+  #toolbar .btn-t { display: none; }
+  #toolbar .ikon { width: 16px; height: 16px; }
+
+  /* Minikartet: lite, nede til høyre (der venstre kant nå er verktøyene) */
+  #miniMap { width: 78px !important; height: 78px !important; left: auto !important; right: 8px !important; bottom: 8px !important; }
+
+  /* Kontrollboksen for mål/snitt o.l.: midt nede, klar av stripa og kartet */
+  #modeBar { max-width: calc(100vw - 190px); padding: 6px 10px; }
+
+  /* ◐ Byggeplass Enkel: linja blir en loddrett stripe på samme sted. Hjelpelinja
+     og etasjebrikkene legger seg til høyre for stripa i stedet for under. */
+  #bpEnkel { left: 6px; transform: none; width: 54px; flex-direction: column; align-items: flex-start; }
+  .bpe-rad { flex-direction: column; width: 54px; padding: 4px 2px; gap: 3px; }
+  .bpe-rad button { flex: 0 0 auto; font-size: 8px; padding: 4px 0; }
+  .bpe-rad button .ikon { width: 16px; height: 16px; }
+  .bpe-skille { width: auto; height: 1px; margin: 2px 4px; }
+  .bpe-merk-navn { display: none; }
+  .bpe-merk-t { flex-direction: column; gap: 3px; }
+  .bpe-hjelp { position: absolute; left: 62px; top: 0; width: max-content; max-width: calc(100vw - 200px); }
+  .bpe-etasjer { position: absolute; left: 62px; top: 36px; width: max-content; max-width: calc(100vw - 200px); }
+  html[data-bp-modus="enkel"] body.har-modell #viewCube[style*="top:"] { top: var(--enkel-start, 44px) !important; }
+}
