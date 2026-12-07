@@ -157,6 +157,7 @@ export function nullstillAngre() {
 // ---------- Knappene ----------
 // Samme mønster som «Vis alle»: display:none til det finnes noe å gjøre.
 export function oppdaterKnapper() {
+  if (S.oppdaterSnu) S.oppdaterSnu();   // «Snu retning» i målelinja: borte når målet er angret
   const a = $("btnAngre"), g = $("btnGjenopprett");
   if (a) {
     a.style.display = angreStabel.length ? "" : "none";

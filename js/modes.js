@@ -138,11 +138,11 @@ export function updateModeBar() {
       $("mbRett").classList.toggle("active", S.rettOn);
       S.oppdaterSnu();
     };
-    // «Snu retning» (Emil 07.12): vises når «Rett strek» er på, og virker på det siste målet
+    // «Snu retning» (Emil 07.12): virker på det siste rett strek-målet, og vises BARE når
+    // det finnes et slikt mål å snu (Emil: ellers er den bare støy i målelinja)
     S.oppdaterSnu = () => {
       const b = $("mbSnu"); if (!b) return;
-      b.hidden = !S.rettOn;
-      b.disabled = !kanSnuRett();
+      b.hidden = !(S.rettOn && kanSnuRett());
     };
     $("mbSnu").onclick = () => { if (!snuRett()) S.oppdaterSnu(); };   // angret eller tømt i mellomtiden
     S.oppdaterSnu();
