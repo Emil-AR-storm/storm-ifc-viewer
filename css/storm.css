@@ -251,6 +251,8 @@ button.active { background: var(--aktiv-bg); border-color: var(--aktiv-bg); colo
 #modeBar .lbl { font-size: 12px; color: var(--muted); }
 #modeBar input[type=range] { width: 180px; }
 #modeBar button { padding: 6px 10px; font-size: 12px; }
+/* «Snu retning» o.l. skjules med hidden – knappestilen ellers vant og viste den likevel (Emil 07.12) */
+#modeBar button[hidden] { display: none !important; }
 
 /* ---------- Panel (egenskaper / markeringer / mengder …) ---------- */
 .panel {
