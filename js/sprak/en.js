@@ -3534,6 +3534,7 @@ export default {  // ---------- Toppbar og verktøylinje ----------
   "Du var allerede sjekket inn.": "You were already checked in.",
   "Du var allerede sjekket ut.": "You were already checked out.",
   "Sjekket inn {0}": "Checked in {0}",
+  "Denne telefonen har også sjekket inn {0} i dag. Alle skal sjekke inn på sin egen telefon.": "This phone has also checked in {0} today. Everyone should check in on their own phone.",
   "Sjekket ut {0}": "Checked out {0}",
   "uten posisjon": "without position",
   "langt fra byggeplassen – prosjektleder får beskjed": "far from the site – the project manager is notified",

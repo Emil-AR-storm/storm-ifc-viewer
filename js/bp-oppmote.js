@@ -121,7 +121,7 @@ async function lastNavneliste() {
 const alleNavn = () => { const sett = new Set(), ut = []; for (const n of tilstand.liste.map(p => p.navn).concat(tilstand.navneliste || [])) { const k = nk(n); if (k && !sett.has(k)) { sett.add(k); ut.push(n); } } return ut; };
 
 // ---------- Skjermene ----------
-const tilstand = { skjerm: "valg", lastet: false, nr: "", liste: [], dato: "", kvittering: "", feil: "", åpneModell: null, opptatt: false, nyttNavn: false, navneliste: [], navnelisteNr: "", sjekkNavn: "" };
+const tilstand = { skjerm: "valg", lastet: false, nr: "", liste: [], dato: "", kvittering: "", varsel: "", feil: "", åpneModell: null, opptatt: false, nyttNavn: false, navneliste: [], navnelisteNr: "", sjekkNavn: "" };
 export const _tilstand = tilstand;
 
 function rot() {
@@ -137,7 +137,7 @@ export function lukk() { const el = $("bpOppmote"); if (el) el.remove(); const d
 // uten å gå via lista. «Se hele lista / ikke meg» åpner lista som før.
 export function visValg(nr, åpneModell) {
   tilstand.nr = nr; tilstand.åpneModell = åpneModell;
-  tilstand.skjerm = "valg"; tilstand.lastet = false; tilstand.kvittering = ""; tilstand.feil = "";
+  tilstand.skjerm = "valg"; tilstand.lastet = false; tilstand.kvittering = ""; tilstand.varsel = ""; tilstand.feil = "";
   const meg = mittNavn(nr);
   // Sender køen først, så statusen som hentes etterpå er riktig
   sendKo().then(() => sendTimerKo()).catch(() => {}).finally(() => { if (meg && tilstand.skjerm === "valg" && tilstand.nr === nr) last(); });
@@ -178,6 +178,7 @@ function tegnValg() {
       '<div class="op-meg"><b>' + esc(meg) + '</b>' +
       (tilstand.lastet ? '<span class="op-meg-status' + (p.inne ? " inne" : "") + '">' + (p.inne ? "● " : "") + esc(valgStatus(p)) + '</span>' : "") + '</div>' +
       (tilstand.kvittering ? '<div class="op-kvittering">✓ ' + esc(tilstand.kvittering) + '</div>' : "") +
+      (tilstand.varsel ? '<div class="op-varsel" role="alert"><svg class="ikon"><use href="#i-advarsel"/></svg><span>' + esc(tilstand.varsel) + '</span></div>' : "") +
       (tilstand.feil ? '<div class="op-feil">' + esc(tilstand.feil) + '</div>' : "") +
       knapp + timerKnapp + modellKnapp +
       '<button class="op-lenke" id="opHeleLista">' + esc(t("Se hele lista / ikke meg")) + '</button></div>';
@@ -213,7 +214,7 @@ async function last() {
 
 // Skjerm 2: lista
 export async function visListe() {
-  tilstand.skjerm = "liste"; tilstand.kvittering = ""; tilstand.nyttNavn = false;
+  tilstand.skjerm = "liste"; tilstand.kvittering = ""; tilstand.varsel = ""; tilstand.nyttNavn = false;
   tegn();
   await last();
 }
@@ -242,6 +243,7 @@ function tegnListe() {
   el.innerHTML = '<div class="op-kort op-liste">' +
     '<div class="op-topp"><button class="op-tilbake" id="opTilbake" aria-label="' + esc(t("Tilbake")) + '">‹</button><b>' + esc(t("Sjekk inn · {0}", nr)) + '</b><span>' + esc(tilstand.dato ? tilstand.dato.split("-").reverse().join(".") : "") + '</span></div>' +
     (tilstand.kvittering ? '<div class="op-kvittering">✓ ' + esc(tilstand.kvittering) + '</div>' : "") +
+      (tilstand.varsel ? '<div class="op-varsel" role="alert"><svg class="ikon"><use href="#i-advarsel"/></svg><span>' + esc(tilstand.varsel) + '</span></div>' : "") +
     (tilstand.feil ? '<div class="op-feil">' + esc(tilstand.feil) + '</div>' : "") +
     (!meg ? '<p class="op-hint">' + esc(t("Trykk på navnet ditt. Telefonen husker det til neste gang.")) + '</p>' : "") +
     '<div class="op-rader">' + (liste.length ? liste.map(rad).join("") : '<p class="op-liten">' + esc(t("Ingen er satt opp på jobben ennå.")) + '</p>') + '</div>' +
@@ -255,7 +257,7 @@ function tegnListe() {
   $("opModell2").onclick = () => { lukk(); if (tilstand.åpneModell) tilstand.åpneModell(); };
   el.querySelectorAll("[data-velg]").forEach(r => r.onclick = () => { huskNavn(nr, r.dataset.velg); tegn(); });
   el.querySelectorAll("[data-op]").forEach(b => b.onclick = () => trykk(b.dataset.op));
-  const ikke = $("opIkkeMeg"); if (ikke) ikke.onclick = () => { huskNavn(nr, ""); tilstand.kvittering = ""; tegn(); };
+  const ikke = $("opIkkeMeg"); if (ikke) ikke.onclick = () => { huskNavn(nr, ""); tilstand.kvittering = ""; tilstand.varsel = ""; tegn(); };
   const ikkeL = $("opIkkeLista"); if (ikkeL) ikkeL.onclick = () => { tilstand.nyttNavn = true; tegn(); const i = $("opNyttNavn"); if (i) i.focus(); };
   const ok = $("opNyttOk");
   if (ok) {
@@ -290,7 +292,7 @@ async function trykk(navn) {
   if (tilstand.opptatt) return;
   const p = tilstand.liste.find(x => nk(x.navn) === nk(navn)) || { navn, inne: false };
   const hva = p.inne ? "ut" : "inn";
-  tilstand.opptatt = true; tilstand.kvittering = t("Henter posisjon …"); tegn();
+  tilstand.opptatt = true; tilstand.kvittering = t("Henter posisjon …"); tilstand.varsel = ""; tegn();
   const pos = await posisjon(8000);
   const post = { prosjekt: tilstand.nr, navn, hva, enhet: enhetId(),
     lat: pos ? pos.lat : null, lon: pos ? pos.lon : null, noyaktighetM: pos ? pos.noyaktighetM : null };
@@ -304,6 +306,9 @@ async function send(post, p) {
     if (r.status === 409) { tilstand.kvittering = ""; const f = j.inne ? t("Du var allerede sjekket inn.") : t("Du var allerede sjekket ut."); await last(); tilstand.feil = f; return; }
     if (!r.ok) throw Object.assign(new Error(j.feil || ("HTTP " + r.status)), { http: true });
     tilstand.feil = "";
+    // Samme telefon har sjekket inn andre i dag (Worker v28.15): innsjekken står, men si fra
+    const andre = Array.isArray(j.andreSammeTelefon) ? j.andreSammeTelefon.filter(x => typeof x === "string") : [];
+    tilstand.varsel = andre.length ? t("Denne telefonen har også sjekket inn {0} i dag. Alle skal sjekke inn på sin egen telefon.", andre.join(", ")) : "";
     tilstand.kvittering = (j.hva === "inn" ? t("Sjekket inn {0}", j.tid) : t("Sjekket ut {0}", j.tid)) +
       (j.utenPosisjon ? " · " + t("uten posisjon") : "") + (j.langtUnna ? " · " + t("langt fra byggeplassen – prosjektleder får beskjed") : "");
     await last();

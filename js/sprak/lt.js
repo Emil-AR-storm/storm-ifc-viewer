@@ -3534,6 +3534,7 @@ export default {  // ---------- Toppbar og verktøylinje ----------
   "Du var allerede sjekket inn.": "Jau buvote užsiregistravęs.",
   "Du var allerede sjekket ut.": "Jau buvote išsiregistravęs.",
   "Sjekket inn {0}": "Užsiregistruota {0}",
+  "Denne telefonen har også sjekket inn {0} i dag. Alle skal sjekke inn på sin egen telefon.": "Šiuo telefonu šiandien taip pat buvo užregistruotas {0}. Kiekvienas turi registruotis savo telefonu.",
   "Sjekket ut {0}": "Išsiregistruota {0}",
   "uten posisjon": "be vietos",
   "langt fra byggeplassen – prosjektleder får beskjed": "toli nuo statybvietės – projekto vadovas bus informuotas",

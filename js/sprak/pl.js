@@ -3534,6 +3534,7 @@ export default {  // ---------- Toppbar og verktøylinje ----------
   "Du var allerede sjekket inn.": "Byłeś już zameldowany.",
   "Du var allerede sjekket ut.": "Byłeś już wymeldowany.",
   "Sjekket inn {0}": "Zameldowano {0}",
+  "Denne telefonen har også sjekket inn {0} i dag. Alle skal sjekke inn på sin egen telefon.": "Ten telefon zarejestrował dziś także {0}. Każdy powinien rejestrować się na własnym telefonie.",
   "Sjekket ut {0}": "Wymeldowano {0}",
   "uten posisjon": "bez pozycji",
   "langt fra byggeplassen – prosjektleder får beskjed": "daleko od budowy – kierownik projektu zostanie powiadomiony",
