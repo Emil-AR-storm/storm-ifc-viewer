@@ -3659,10 +3659,16 @@ html[data-tema="lys"] #endringStripe { background: #fde8e8; color: #5a1010; }
      ligger bak «?» som på stående telefon (js/modes.js legger på knappen). Står
      den ved et åpent panel, skal den IKKE løftes over panelet (regelen for lett-
      siden lenger opp) — skuffen står ved siden av, ikke under. */
+  /* ⬆ ØVERST, ikke nederst (Emil 08.12, valg A): et drag i glideren langs
+     bunnkanten ble tatt av iPhone som «sveip opp for å gå ut av appen».
+     Boksen står rett under toppbaren, mellom stripa og kuben. */
   #modeBar, [data-lett="1"] body:has(.panel.open) #modeBar {
-    bottom: 8px; left: 56px; right: 8px; transform: none; margin: 0 auto;
-    width: max-content; max-width: calc(100vw - 150px); padding: 5px 8px; gap: 5px; flex-wrap: wrap;
+    top: calc(var(--toppbar-h, 40px) + 6px); bottom: auto; left: 56px; right: 74px; transform: none; margin: 0 auto;
+    width: max-content; max-width: calc(100vw - 140px); padding: 5px 8px; gap: 5px; flex-wrap: wrap;
   }
+  /* Hjelpelinja i Enkel sto der boksen nå står — den flytter ned til venstre
+     mens et verktøy er i bruk (bare tekst, ingenting å dra i der nede) */
+  body:has(#modeBar.open) .bpe-hjelp { position: fixed; top: auto; bottom: 8px; left: 64px; }
   body:has(.panel.open) #modeBar, [data-lett="1"] body:has(.panel.open) #modeBar { right: 308px; max-width: calc(100vw - 370px); }
   #modeBar button { padding: 5px 9px; }
   #modeBar .lbl { display: none; }
