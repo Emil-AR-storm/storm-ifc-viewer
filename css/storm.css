@@ -3381,6 +3381,11 @@ html[data-innebygd] #hint, html[data-innebygd] #miniMap { display: none !importa
 html[data-tema="lys"] .op-knapp.ut { background: #1f2329; border-color: #1f2329; }
 .op-status { font-size: 13px; color: var(--muted); min-width: 60px; text-align: right; }
 .op-status.inne { color: var(--ok); font-weight: 700; }
+/* Samme telefon har sjekket inn en annen i dag (Worker v28.15) — innsjekken står, dette er bare en beskjed */
+.op-varsel { display: flex; gap: 8px; align-items: flex-start; margin-top: 8px; padding: 10px 12px; border-radius: 10px;
+  background: color-mix(in srgb, var(--warn) 14%, transparent); border: 1px solid color-mix(in srgb, var(--warn) 55%, transparent);
+  font-size: 13.5px; line-height: 1.4; }
+.op-varsel .ikon { flex: 0 0 auto; width: 18px; height: 18px; color: var(--warn); margin-top: 1px; }
 .op-kvittering { padding: 10px 12px; border-radius: 10px; background: color-mix(in srgb, var(--ok) 14%, transparent); border: 1px solid color-mix(in srgb, var(--ok) 45%, transparent); font-weight: 700; font-size: 14px; }
 .op-feil { padding: 9px 12px; border-radius: 10px; background: color-mix(in srgb, var(--warn) 14%, transparent); border: 1px solid color-mix(in srgb, var(--warn) 45%, transparent); font-size: 13px; }
 .op-lenke { background: none; border: 0; color: var(--accent); font-size: 14px; padding: 4px 0; align-self: flex-start; cursor: pointer; }
