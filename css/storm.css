@@ -3593,6 +3593,7 @@ html[data-tema="lys"] #endringStripe { background: #fde8e8; color: #5a1010; }
    opp, og Enkel-linja sin plassering kommer fra --enkel-start.
    Kubens størrelse og plass settes i js/viewcube.js (samme grense: liggendeTlf).
    ============================================================ */
+.bpe-rad .bpe-etasje-knapp { display: none; }   /* bare i liggende telefon (under) */
 @media (orientation: landscape) and (max-height: 500px) {
   #topbar { padding: 4px 8px; gap: 4px; }
   #topbar button, #topbar label.btn { padding: 4px 7px; font-size: 11px; }
@@ -3620,8 +3621,6 @@ html[data-tema="lys"] #endringStripe { background: #fde8e8; color: #5a1010; }
   /* Minikartet: lite, nede til høyre (der venstre kant nå er verktøyene) */
   #miniMap { width: 78px !important; height: 78px !important; left: auto !important; right: 8px !important; bottom: 8px !important; }
 
-  /* Kontrollboksen for mål/snitt o.l.: midt nede, klar av stripa og kartet */
-  #modeBar { max-width: calc(100vw - 190px); padding: 6px 10px; }
 
   /* ◐ Byggeplass Enkel: linja blir en loddrett stripe på samme sted. Hjelpelinja
      og etasjebrikkene legger seg til høyre for stripa i stedet for under. */
@@ -3633,6 +3632,42 @@ html[data-tema="lys"] #endringStripe { background: #fde8e8; color: #5a1010; }
   .bpe-merk-navn { display: none; }
   .bpe-merk-t { flex-direction: column; gap: 3px; }
   .bpe-hjelp { position: absolute; left: 62px; top: 0; width: max-content; max-width: calc(100vw - 200px); }
-  .bpe-etasjer { position: absolute; left: 62px; top: 36px; width: max-content; max-width: calc(100vw - 200px); }
+  /* 🏢 Etasjene (Emil 08.12, valg C): brikkene under hjelpelinja lå oppå modellen.
+     I liggende blir de én knapp i stripa («1.9 ▾», js/bp-modus.js) som åpner
+     lista ved siden av seg. Lista er det samme elementet — bare flyttet. */
+  .bpe-rad .bpe-etasje-knapp[data-har="1"] { display: flex; }
+  .bpe-etasjer { display: none !important; }
+  .bpe-etasjer.apen {
+    display: flex !important; position: fixed; left: 64px; top: var(--etasje-topp, 60px);
+    flex-direction: column; gap: 4px; width: auto; max-height: calc(100vh - var(--etasje-topp, 60px) - 8px);
+    overflow-y: auto; padding: 5px; background: var(--panel); border: 1px solid var(--border);
+    border-radius: var(--radius-stor); box-shadow: var(--skygge);
+  }
+  .bpe-etasjer.apen button { padding: 6px 16px; border-radius: 8px; box-shadow: none; font-size: 12px; }
+
+  /* 🗂 Popup-vinduene (Emil 08.12, valg C): skuff i full høyde til høyre, i
+     stedet for et kort nederst som dekket minikartet og dyttet kontrollboksen
+     opp midt i modellen. Minikart og kube viker mens skuffen er åpen. */
+  .panel.open {
+    top: calc(var(--toppbar-h, 40px) + 2px); bottom: 0; right: 0;
+    width: 300px; max-height: none; border-radius: var(--radius-stor) 0 0 0;
+  }
+  .panel.open .body { max-height: none !important; }
+  body:has(.panel.open) #miniMap, body:has(.panel.open) #viewCube { display: none !important; }
+
+  /* Kontrollboksen: én tynn linje nederst mellom stripa og skuffen. Hjelpeteksten
+     ligger bak «?» som på stående telefon (js/modes.js legger på knappen). Står
+     den ved et åpent panel, skal den IKKE løftes over panelet (regelen for lett-
+     siden lenger opp) — skuffen står ved siden av, ikke under. */
+  #modeBar, [data-lett="1"] body:has(.panel.open) #modeBar {
+    bottom: 8px; left: 56px; right: 8px; transform: none; margin: 0 auto;
+    width: max-content; max-width: calc(100vw - 150px); padding: 5px 8px; gap: 5px; flex-wrap: wrap;
+  }
+  body:has(.panel.open) #modeBar, [data-lett="1"] body:has(.panel.open) #modeBar { right: 308px; max-width: calc(100vw - 370px); }
+  #modeBar button { padding: 5px 9px; }
+  #modeBar .lbl { display: none; }
+  #modeBar.vis-hjelp .lbl { display: block; flex-basis: 100%; }
+  #modeBar #mbSnapPx { width: 80px !important; }
+  #mbHjelp { display: inline-flex; font-weight: 700; }
   html[data-bp-modus="enkel"] body.har-modell #viewCube[style*="top:"] { top: var(--enkel-start, 44px) !important; }
 }
