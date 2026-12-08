@@ -22,7 +22,7 @@ på("btnClip", "click", () => {
   $("btnClip").classList.toggle("active", S.clipOn);
   if (S.clipOn) {
     S.mode = null;
-    for (const k in modeButtons) modeButtons[k].classList.remove("active");
+    for (const k in modeButtons) modeButtons[k]?.classList.remove("active");   // ekstra vakt: en manglende knapp skal aldri stoppe snittet
     // 📦 Boks kan stå sammen med etasjefilteret; et enkelt plan kan ikke
     if (S.storeyOn && S.clipMode !== "box") {
       S.storeyOn = false; S.storeyIdx = -1; $("btnStorey").classList.remove("active");
@@ -520,6 +520,15 @@ S.velgEtasje = async (i) => {
   $("btnStorey").classList.add("active");
   applyStorey(i);
   meldSnittAngre(før, "Etasje valgt");
+};
+
+// Kontrollboksen tilbake til snitt/etasje når et verktøy slås av (modes.js updateModeBar).
+// I byggeplassens Enkel har etasjene egne brikker — da ingen etasjeboks i tillegg.
+S.visSnittBar = () => {
+  if (S.clipOn) { showClipBar(); return; }
+  if (S.storeyOn && document.documentElement.dataset.bpModus !== "enkel") { showStoreyBar(); return; }
+  modeBar.classList.remove("open");
+  modeBar.innerHTML = "";
 };
 
 function storeyPlanes(i) {

@@ -73,6 +73,10 @@ function lagLinje() {
     '<div id="bpeEtasjer" class="bpe-etasjer" style="display:none"></div>' +
     '<div class="bpe-rad">' +
     VERKTOY.map(([id, , ik, tekst]) => '<button type="button" id="' + id + '">' + ikon(ik) + '<span data-i18n>' + tekst + '</span></button>').join("") +
+    // 🏢 Etasjeknappen (Emil 08.12, valg C): synes bare på liggende telefon (CSS),
+    // der brikkene under linja lå oppå modellen. Den åpner den samme lista.
+    '<button type="button" id="bpeEtasjeKnapp" class="bpe-etasje-knapp">' + ikon("etasjer") +
+    '<span id="bpeEtasjeNavn">Alle</span></button>' +
     '<span class="bpe-skille"></span>' +
     '<button type="button" id="bpeMerk" class="bpe-merk" role="switch" aria-checked="false">' + ikon("markeringer") +
     // ☑ Sjekkliste-ikonet (Emil 02.12): vises når byggeplassen har sjekkliste-markeringer (ansattkoden)
@@ -83,6 +87,28 @@ function lagLinje() {
   document.body.appendChild(l);
   for (const [id, ekte] of VERKTOY) $(id).onclick = () => { const k = $(ekte); if (k) k.click(); oppdater(); };
   $("bpeMerk").onclick = () => { markeringerPa = !markeringerPa; brukMarkeringer(); oppdater(); };
+  $("bpeEtasjeKnapp").onclick = (e) => { e.stopPropagation(); visEtasjeliste(!$("bpeEtasjer").classList.contains("apen")); };
+  // Trykk utenfor lista lukker den
+  document.addEventListener("pointerdown", (e) => {
+    const boks = $("bpeEtasjer");
+    if (boks && boks.classList.contains("apen") && !boks.contains(e.target) && !$("bpeEtasjeKnapp").contains(e.target)) visEtasjeliste(false);
+  });
+}
+
+// Lista legges rett ved siden av knappen (høyden følger knappen i stripa)
+function visEtasjeliste(apen) {
+  const boks = $("bpeEtasjer"), k = $("bpeEtasjeKnapp");
+  if (!boks || !k) return;
+  boks.classList.toggle("apen", apen);
+  if (apen) {
+    // Ved siden av knappen — men løftes så hele lista får plass over bunnen
+    // (knappen står langt nede i stripa på en liggende telefon)
+    rot.style.setProperty("--etasje-topp", "8px");
+    const h = boks.scrollHeight;
+    const topp = Math.min(Math.round(k.getBoundingClientRect().top), window.innerHeight - h - 8);
+    rot.style.setProperty("--etasje-topp", Math.max(8, topp) + "px");
+  }
+  k.setAttribute("aria-expanded", apen ? "true" : "false");
 }
 
 // 🙈 BARE IFC-MODELLEN I ENKEL (Emil 04.11: «den skal kun vise IFC modellen +
@@ -129,11 +155,18 @@ async function lagEtasjer() {
   let liste = [];
   try { liste = await S.sikreEtasjeliste(); } catch (_) { liste = []; }
   etasjeHentes = false;
-  if (!liste || liste.length < 2) { boks.innerHTML = ""; boks.style.display = "none"; return; }
+  const knapp = $("bpeEtasjeKnapp");
+  if (!liste || liste.length < 2) {
+    boks.innerHTML = ""; boks.style.display = "none";
+    if (knapp) knapp.removeAttribute("data-har");
+    return;
+  }
+  if (knapp) knapp.dataset.har = "1";
   boks.innerHTML = '<button type="button" data-etasje="-1" data-i18n>Alle</button>' +
     liste.map((e, i) => '<button type="button" data-etasje="' + i + '">' + esc(e.name || "") + "</button>").join("");
   boks.querySelectorAll("[data-etasje]").forEach(b => b.onclick = async () => {
     if (S.velgEtasje) await S.velgEtasje(Number(b.dataset.etasje));
+    visEtasjeliste(false);
     oppdater();
   });
   boks.style.display = "";
@@ -145,11 +178,20 @@ function merkEtasjer() {
   // Ny modell: lista i clip.js er nullstilt — bygg brikkene på nytt
   if (S.modelGroup && S.modelGroup !== etasjeFor && !etasjeHentes) { lagEtasjer(); return; }
   const valgt = S.storeyOn ? S.storeyIdx : -1;
+  let navn = "";
   boks.querySelectorAll("[data-etasje]").forEach(b => {
     const p = Number(b.dataset.etasje) === valgt;
     b.classList.toggle("akt", p);
     b.setAttribute("aria-pressed", p ? "true" : "false");
+    if (p) navn = b.textContent;
   });
+  // Knappen i stripa viser etasjen som er valgt, og lyser når den filtrerer
+  const k = $("bpeEtasjeKnapp"), n = $("bpeEtasjeNavn");
+  if (k && n) {
+    n.textContent = (valgt >= 0 && navn ? navn : t("Alle")) + " ▾";
+    k.classList.toggle("akt", valgt >= 0);
+    k.title = t("Etasjer");
+  }
 }
 
 // Markeringene av/på i 3D (markers.js eier gruppene)

@@ -6,7 +6,14 @@ import { koteGroup, measureGroup } from "./scene.js";
 
 // ---------- Modus-håndtering ----------
 
-export const modeButtons = { marker: $("btnMarker"), sjekkliste: $("btnSjekkliste"), measure: $("btnMeasure"), kote: $("btnKote"), kjede: $("btnKjede"), vinkel: $("btnVinkel") };
+// Bare knappene som FINNES på siden kommer med. btnSjekkliste står bare på
+// kontoret; da den lå med som null på byggeplassen, krasjet Snitt i
+// «for (k in modeButtons) modeButtons[k].classList…» (clip.js) — snittet ble
+// stående halvveis på, og Mål/Kjedemål mistet kontrollboksen (Emil 08.12).
+export const modeButtons = Object.fromEntries(Object.entries({
+  marker: $("btnMarker"), sjekkliste: $("btnSjekkliste"), measure: $("btnMeasure"),
+  kote: $("btnKote"), kjede: $("btnKjede"), vinkel: $("btnVinkel")
+}).filter(([, b]) => b));
 
 export const modeBar = $("modeBar");
 
@@ -123,7 +130,11 @@ på("btnKjede", "click", () => setMode("kjede"));     // 📏 kjedemål (js/maal
 på("btnVinkel", "click", () => setMode("vinkel"));   // 📐 vinkel og fall (js/maal-verktoy.js)
 
 export function updateModeBar() {
-  if (S.clipOn || S.storeyOn) return; // snitt-/etasjekontroller styrer modeBar
+  // Et valgt verktøy (Mål, Kjedemål, Kote …) eier kontrollboksen — også når snitt
+  // eller etasjefilter står på. Før var det omvendt: med en etasje valgt fikk Mål
+  // aldri boksen sin, så «Tøm mål» o.l. var borte (Emil 08.12). Slås verktøyet av,
+  // tar snitt/etasje boksen tilbake (clip.js S.visSnittBar).
+  if (!S.mode && (S.clipOn || S.storeyOn)) { if (S.visSnittBar) S.visSnittBar(); return; }
   if (S.mode === "measure") {
     modeBar.innerHTML = '<span class="lbl">' + t("Trykk på to punkter") + '</span>' +
       '<button id="mbSnap" title="' + t("Fest til nærmeste hjørne/kant") + '">' + t("Snap") + '</button>' +
