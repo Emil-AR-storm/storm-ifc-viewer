@@ -36,7 +36,7 @@
 
 // ---- GENERERT BLOKK START (verktoy/lag-sw-liste.mjs) ----
 // IKKE REDIGER FOR HÅND. Kjør: node "verktoy/lag-sw-liste.mjs"
-const SW_VERSJON = "b7bc29fbc094";
+const SW_VERSJON = "12b1fdb8c255";
 const SKALL = [
   "/bygg.html",
   "/css/storm.css",
@@ -164,7 +164,7 @@ const SKALL = [
 // Innholdet i hver fil (SHA-256, 16 tegn) – uendrede filer hentes fra forrige cache.
 const SKALL_HASH = {
   "/bygg.html": "332aec76b862ca47",
-  "/css/storm.css": "4df76305275bcd6d",
+  "/css/storm.css": "d7f5746cf55b70dc",
   "/img/favicon.svg": "48ffba3e7d9c7b40",
   "/img/favicon-32.png": "2f521c7514d1898c",
   "/img/apple-touch-icon.png": "76237b63b2fbe371",
@@ -175,8 +175,8 @@ const SKALL_HASH = {
   "/js/apning.js": "cbde55af8b61bd69",
   "/js/axes.js": "a6fe5e2e2d60000b",
   "/js/bilder.js": "b26971466e34053a",
-  "/js/bp-modus.js": "b98afdc6c769228f",
-  "/js/clip.js": "e4b6d94b5b9eaaf7",
+  "/js/bp-modus.js": "3cebf8239d511858",
+  "/js/clip.js": "7faa2a81b3a10339",
   "/js/cmp-skjul.js": "1256663341f92da9",
   "/js/compare.js": "aa0aad23eef47388",
   "/js/config.js": "a4a0c7fcccbb5460",
@@ -220,7 +220,7 @@ const SKALL_HASH = {
   "/js/measure.js": "e01adc80f27aba10",
   "/js/minimap.js": "b3cba566f7fcb6b1",
   "/js/mobile.js": "35b9d29eb90fb203",
-  "/js/modes.js": "a5ee7d764c79dfec",
+  "/js/modes.js": "575c388e3c2aa499",
   "/js/nett.js": "7bb3e05eaeefd470",
   "/js/nevning.js": "e00cd45997ba8abe",
   "/js/nytt.js": "a8a6065b96209eef",
