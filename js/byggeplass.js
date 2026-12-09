@@ -46,6 +46,8 @@ const norsk = (s, ...a) => a.reduce((r, v, i) => r.split("{" + i + "}").join(v),
 async function nektetTekst(r) {
   const tekst = await r.text().catch(() => "");
   if (r.status === 429) return norsk("For mange forsøk. Prøv igjen om en time.");
+  // v28.22 (tilgang per rolle): BAS og montør kan ikke opprette nye prosjekter
+  if (/opprette nye prosjekter/i.test(tekst)) return t("Du kan ikke opprette nye prosjekter. Be en prosjektleder om å opprette det, eller om å bli lagt til som eier.");
   if (/annen bruker/i.test(tekst)) return norsk("Prosjektet tilhører en annen bruker.") +
     (erAdmin() ? "" : " " + norsk("Er det ditt prosjekt, be administrator legge deg til som eier (Admin → Byggeplass-prosjekter → «+ Eier»)."));
   if (/ikke godkjent/i.test(tekst)) return norsk("Prosjektet ble ikke godkjent av administrator.");

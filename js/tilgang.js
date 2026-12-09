@@ -167,10 +167,14 @@ export async function sjekkKort() {
   if (svar && svar.sperret) { tilstand = "sperret"; return erAdmin(); }
   kortSvar = Object.assign({}, k, svar || {});
   delete kortSvar.nøkkel;
+  meldKort();   // ⬇ v28.22: rollen på kortet styrer nedlasting (meg.js lytter)
   if (svar && (svar.vilkar || "") < VILKAR_VERSJON) { tilstand = "vilkar"; return erAdmin(); }
   tilstand = "ok";
   return true;
 }
+// ⬇ Tilgang per rolle (09.12): si fra at kortet (med rolle og kan.lastNed fra
+// /kort/sjekk) er kjent. meg.js setter nedlasting og Admin-knappen ut fra det.
+function meldKort() { try { window.dispatchEvent(new CustomEvent("storm-kort")); } catch (_) {} }
 
 // ---------- Kodeboksen (alternativ B, «Hva du får») ----------
 const FORDELER = [
@@ -578,7 +582,7 @@ export function oppdaterAdminKnapp(antallVenter) {
   const topp = $("topbar");
   if (!topp) return;
   let a = $("btnAdmin");
-  if (!erAdmin()) { if (a) a.remove(); return; }
+  if (!erAdmin() && !erFirmaAdmin()) { if (a) a.remove(); return; }
   if (!a) {
     a = document.createElement("button");
     a.id = "btnAdmin";
@@ -596,7 +600,16 @@ export function oppdaterAdminKnapp(antallVenter) {
   }
 }
 
+// 🛡 v28.22: firma-admin (rollen fra /sp/meg) får sitt eget adminpanel med
+// Microsoft-innlogging – Brukere og Byggeplass-prosjekter i eget selskap.
+// ADMIN_TOKEN (Emil) går alltid foran.
+export function erFirmaAdmin() { return !!(S.meg && S.meg.kan && S.meg.kan.firmaadmin && S.meg.rolle === "firmaadmin"); }
 async function åpneAdmin() {
+  if (!erAdmin() && erFirmaAdmin()) {
+    try { (await import("./admin-firma.js")).visFirmaAdmin(); }
+    catch (err) { console.error(err); varsel(norsk("Klarte ikke å åpne adminpanelet: ") + err.message); }
+    return;
+  }
   if (!erAdmin()) return;
   try {
     const m = await import("./admin.js");

@@ -7,6 +7,7 @@
 // Storm Prosjekter (Admin → Brukere og tilgang).
 import { S } from "./state.js";
 import { TJENESTER } from "./config.js";
+import { rolleLasteNed, settNedlasting } from "./nedlasting.js";   // ⬇ tilgang per rolle (09.12)
 
 S.meg = null;
 let henter = false;
@@ -25,11 +26,25 @@ export async function hentMeg() {
     if (!j || !j.ok) return null;
     S.meg = j;
     document.documentElement.dataset.rolle = String(j.rolle || "ingen");
+    oppdaterRolleTilgang();
     try { window.dispatchEvent(new CustomEvent("storm-meg", { detail: j })); } catch (_) {}
     return j;
   } catch (_) { return null; }
   finally { henter = false; }
 }
+
+// ⬇ Tilgang per rolle (BYGGEPLAN 09.12): nedlasting og Admin-knappen for firma-admin.
+// Kalles når /sp/meg har svart, og når kortet er sjekket (hendelsen «storm-kort»
+// fra tilgang.js). Microsoft-rollen går foran kortets rolle; admin-nøkkelen
+// gir alltid lov.
+export async function oppdaterRolleTilgang() {
+  try {
+    const T = await import("./tilgang.js");
+    settNedlasting(rolleLasteNed(S.meg, T.kortInfo(), T.erAdmin()));
+    T.oppdaterAdminKnapp();
+  } catch (_) { /* tilgang.js ikke lastet ennå – neste hendelse tar det */ }
+}
+window.addEventListener("storm-kort", () => { oppdaterRolleTilgang(); });
 
 // Kjedes på innloggingskroken (sett den aldri med rein tilordning, se state.js)
 const tidligere = S.onSignedIn;

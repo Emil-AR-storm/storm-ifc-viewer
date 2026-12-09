@@ -37,7 +37,7 @@ import { LETT } from "./lett.js";
 // kort med `ny: NY_VERSJON` får «NY» i innholdslista til hjelpen er åpnet én
 // gang. Hjelp-knappen har en rød prikk så lenge det finnes kort du ikke har
 // sett. Ved neste runde nye kort: sett NY_VERSJON til ny dato og merk kortene.
-export const NY_VERSJON = "2026-11-26";   // siste runde nye kort (Rapport for ett fag)
+export const NY_VERSJON = "2026-12-09";   // siste runde nye kort (Nedlasting og roller)
 export const SETT_NOKKEL = "storm.hjelp.sett";
 
 // hvor: "bygg" = byggeplass-siden, "kontor" = index.html, "begge" = begge
@@ -47,6 +47,11 @@ export const KORT = [
   // «Mål» og «Utseende» lenge etter at gruppene ble omdøpt (Emil 08.09) —
   // test-hjelp.mjs sjekker nå at hvert gruppenavn står i et kort.
   // ---------- Byggeplass ----------
+  {
+    hvor: "begge", ikonNavn: "lastned", ny: "2026-12-09",
+    tittel: "Nedlasting og roller",
+    tekst: "Hva du kan gjøre, kommer av rollen din. Prosjektleder, kontor og firma-admin kan opprette nye byggeplass-prosjekter; BAS og montør kan ikke, men kan bli lagt til som eier. Montører, og alle som kommer inn med montørkoden eller ansattkoden på byggeplassen, kan se modellen, tegningene og dokumentene i appen, men ikke laste dem ned, skrive ut eller åpne originalen. Det hindrer vanlig nedlasting og deling – det som vises på skjermen, kan likevel tas skjermbilde av. Firma-admin får Admin-knappen med Brukere og Byggeplass-prosjekter for sitt eget selskap."
+  },
   {
     hvor: "bygg", ikonNavn: "hjul",
     tittel: "Slik ser du deg rundt",

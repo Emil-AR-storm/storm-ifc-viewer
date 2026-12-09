@@ -61,6 +61,11 @@ import "./nytt.js";      // ✨ «Nytt i Storm IFC» én gang etter en oppdateri
 import "./rull-fall.js";   // 📜 rulling med fall nederst i alle vinduer (Emil 02.10)
 import "./oppsett.js";   // ansattliste og Planner-plan fra SharePoint
 import { varsel } from "./varsel.js";
+// ⬇ Tilgang per rolle (09.12.2026, Emils svar S1): alle på Storm Byggeplass kommer
+// inn med montørkoden eller ansattkoden, og begge følger montørregelen – se
+// modell, tegninger og dokumenter i appen, men ingen nedlasting eller utskrift.
+import { settNedlasting } from "./nedlasting.js";
+settNedlasting(false);
 
 // JavaScript kjører – skjul advarselen
 const jsCheck = document.getElementById("jsCheck");
