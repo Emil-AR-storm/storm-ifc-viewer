@@ -3682,3 +3682,16 @@ html[data-tema="lys"] #endringStripe { background: #fde8e8; color: #5a1010; }
   #mbHjelp { display: inline-flex; font-weight: 700; }
   html[data-bp-modus="enkel"] body.har-modell #viewCube[style*="top:"] { top: var(--enkel-start, 44px) !important; }
 }
+
+/* ⬇ Tilgang per rolle (09.12.2026): montører og montør-/ansattkoden på
+   Storm Byggeplass kan se, men ikke laste ned. js/nedlasting.js setter
+   <html data-nedlasting="nei"> og stopper det som slipper forbi (a[download],
+   utskrift, blob-faner, Ctrl+S/P). Her skjules knappene. */
+html[data-nedlasting="nei"] :is(button, a):has(use[href="#i-lastned"]),
+html[data-nedlasting="nei"] :is(button, a):has(use[href="#i-skriver"]),
+html[data-nedlasting="nei"] :is(#btnSaveLite, #emExcel, #lpExcel, #pkExcel, #kollXlsx, #kollBcf, #lagMengderXlsx, #stXlsx, #trMasseEksport),
+html[data-nedlasting="nei"] :is(.dr-pdf, .dr-uke-pdf, .sj-pdf),
+html[data-nedlasting="nei"] button[data-handling="pdf"],
+html[data-nedlasting="nei"] button[data-handling="excel"],
+html[data-nedlasting="nei"] [data-lip="ned"],
+html[data-nedlasting="nei"] [data-lip="begge"] { display: none !important; }
