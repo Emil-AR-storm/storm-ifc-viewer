@@ -36,7 +36,7 @@
 
 // ---- GENERERT BLOKK START (verktoy/lag-sw-liste.mjs) ----
 // IKKE REDIGER FOR HÅND. Kjør: node "verktoy/lag-sw-liste.mjs"
-const SW_VERSJON = "206735acdf26";
+const SW_VERSJON = "290e3155d0d6";
 const SKALL = [
   "/bygg.html",
   "/css/storm.css",
@@ -96,6 +96,7 @@ const SKALL = [
   "/js/minimap.js",
   "/js/mobile.js",
   "/js/modes.js",
+  "/js/nedlasting.js",
   "/js/nett.js",
   "/js/nevning.js",
   "/js/nytt.js",
@@ -164,7 +165,7 @@ const SKALL = [
 // Innholdet i hver fil (SHA-256, 16 tegn) – uendrede filer hentes fra forrige cache.
 const SKALL_HASH = {
   "/bygg.html": "332aec76b862ca47",
-  "/css/storm.css": "412c8e82cc35b3ea",
+  "/css/storm.css": "3a0ba4287921e256",
   "/img/favicon.svg": "48ffba3e7d9c7b40",
   "/img/favicon-32.png": "2f521c7514d1898c",
   "/img/apple-touch-icon.png": "76237b63b2fbe371",
@@ -196,7 +197,7 @@ const SKALL_HASH = {
   "/js/frist.js": "a8b9725bed7f4019",
   "/js/graf-vent.js": "6dae2bc0233ca6d7",
   "/js/grupper.js": "86092aeb1589ac2f",
-  "/js/hjelp.js": "a6fa3fca2634fc14",
+  "/js/hjelp.js": "b4d3fae807f3d0de",
   "/js/hjul.js": "51c95daa3f6c4763",
   "/js/html-lyttere.js": "4c71f3300ce69666",
   "/js/i18n.js": "ebbcfc0da9daa439",
@@ -206,7 +207,7 @@ const SKALL_HASH = {
   "/js/kran-regn.js": "b46bf91549869956",
   "/js/lagring-status.js": "509d3fe666c90210",
   "/js/lapp-kollisjon.js": "f088c2f7f0f53b1a",
-  "/js/lett-main.js": "62642c9d96593678",
+  "/js/lett-main.js": "4de1ac49ebf896ab",
   "/js/lett.js": "dfb09ffe063b7af5",
   "/js/lever.js": "665b40c0dbb73d01",
   "/js/lite.js": "c7bc92cb94e87c17",
@@ -221,6 +222,7 @@ const SKALL_HASH = {
   "/js/minimap.js": "b3cba566f7fcb6b1",
   "/js/mobile.js": "35b9d29eb90fb203",
   "/js/modes.js": "575c388e3c2aa499",
+  "/js/nedlasting.js": "91858d5b0f13b60a",
   "/js/nett.js": "7bb3e05eaeefd470",
   "/js/nevning.js": "e00cd45997ba8abe",
   "/js/nytt.js": "a8a6065b96209eef",
