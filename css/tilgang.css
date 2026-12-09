@@ -190,6 +190,9 @@ button.laast:hover { border-color: var(--accent); color: var(--text); }
 }
 .ap-knapper { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
 .ap-knapper button { font-size: 12px; padding: 5px 9px; }
+/* v28.20: «Brukere og tilgang ↗» – lenke til Admin i Storm Prosjekter, ser ut som en knapp */
+.ap-knapper .ap-lenke-knapp { font-size: 12px; padding: 5px 9px; border: 1px solid var(--border, #ccd); border-radius: 6px; color: inherit; text-decoration: none; display: inline-flex; align-items: center; }
+.ap-knapper .ap-lenke-knapp:hover { background: var(--hover, rgba(127,127,127,.12)); }
 .ap-venter { background: var(--panel2); border: 1px solid var(--border); border-radius: var(--radius, 8px); padding: 10px 12px; }
 .ap-venter-topp { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; }
 .ap-venter-topp span { color: var(--muted); font-size: 12px; white-space: nowrap; }
