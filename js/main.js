@@ -8,6 +8,7 @@ import { setClipFromFace } from "./clip.js";
 import { clearSelection, hitID, pick, pickEkstra, pickFlate, selectElement, showProperties, velgVedPunkt } from "./elements.js";
 import { afterLoad, ifcReady, loadModel } from "./ifc.js";
 import { closeMarkerPopup, forberedNyMarkering, openMarkerPopup, pickMarker } from "./markers.js";
+import "./meg.js";                // 👤 rollen fra «Roller» (/sp/meg, v28.20, 09.12.2026)
 import "./sjekkliste-kontor.js";   // ☑ sjekkliste-markeringer fra Storm Prosjekter (02.12.2026)
 import { addMeasure, addRettMeasure, koteValue, snapPoint } from "./measure.js";
 import { canvas, koteGroup, makeLabel, measureGroup } from "./scene.js";

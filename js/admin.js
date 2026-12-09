@@ -179,7 +179,8 @@ export function visAdmin() {
     // ---------- 👥 Brukere ----------
     '<section class="ap-side" role="tabpanel" id="apSide-brukere" aria-labelledby="apFane-brukere" tabindex="0" hidden>' +
       '<section class="ap-kol ap-lav ap-brukere"><div class="ap-kolhode"><h3>' + esc(norsk("Brukere")) + ' <span class="ap-dempet" id="apBrukerSum"></span></h3>' +
-        '<span class="ap-knapper"><button type="button" id="apExcel">' + ikon("lastned") + ' Excel</button>' +
+        '<span class="ap-knapper"><a class="ap-lenke-knapp" href="https://wonderful-tree-047b03e03.5.azurestaticapps.net/" target="_blank" rel="noopener" title="' + esc(norsk("Roller, firma-admin og montørkort styres i Storm Prosjekter")) + '">' + esc(norsk("Brukere og tilgang")) + ' ↗</a>' +
+          '<button type="button" id="apExcel">' + ikon("lastned") + ' Excel</button>' +
         '<button type="button" class="primary" id="apNyKodeKnapp" aria-expanded="false">+ ' + esc(norsk("Ny kode")) + '</button></span></div>' +
         // «Lag ny kode» fra runde 1, nå bak «+ Ny kode» (prøvebilde A)
         '<div class="ap-nykode" id="apNyKodeBoks" hidden>' +
