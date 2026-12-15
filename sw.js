@@ -36,7 +36,7 @@
 
 // ---- GENERERT BLOKK START (verktoy/lag-sw-liste.mjs) ----
 // IKKE REDIGER FOR HÅND. Kjør: node "verktoy/lag-sw-liste.mjs"
-const SW_VERSJON = "290e3155d0d6";
+const SW_VERSJON = "71834176cdba";
 const SKALL = [
   "/bygg.html",
   "/css/storm.css",
@@ -431,6 +431,10 @@ self.addEventListener("activate", (e) => {
   })());
 });
 
+// Sider og ruter som Workeren eier selv (ikke byggeplass-siden). Service
+// workeren svarer aldri på dem – verken sidelast eller henting.
+const WORKER_SIDER = ["/d/", "/sp/", "/mo/", "/innleid/"];
+
 // ---------- Henting ----------
 self.addEventListener("fetch", (e) => {
   const req = e.request;
@@ -445,8 +449,12 @@ self.addEventListener("fetch", (e) => {
   // 🔗 17.11: delte lenker til byggherren (/d/…) og Storm Prosjekter-rutene
   // (/sp/…) er ikke byggeplass-siden. Før fikk en PDF fra en byggherre-lenke
   // bygg.html (uten stil) hvis nettleseren hadde brukt Storm Byggeplass før.
+  // 15.12: opplæringslenkene (/mo/…, Worker v28.32) og skjemaet for innleide
+  // (/innleid/…, v28.16) er egne sider fra Workeren – samme feil der.
+  // Nye sider som Workeren selv serverer på denne adressen: legg dem i
+  // WORKER_SIDER, ellers får de bygg.html hos alle som har brukt byggeplass-siden.
   // Må stå FØR navigasjonen under.
-  if (url.origin === self.location.origin && (url.pathname.startsWith("/d/") || url.pathname.startsWith("/sp/"))) return;
+  if (url.origin === self.location.origin && WORKER_SIDER.some(p => url.pathname.startsWith(p))) return;
   // Fremmede domener rører vi ikke. jsDelivr (web-ifc, QR-biblioteket) og
   // Microsoft Graph hører ikke hjemme i en cache vi styrer.
   if (url.origin !== self.location.origin) return;
