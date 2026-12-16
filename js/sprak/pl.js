@@ -4391,4 +4391,16 @@ export default {  // ---------- Toppbar og verktøylinje ----------
   "Du kan ikke opprette nye prosjekter. Be en prosjektleder om å opprette det, eller om å bli lagt til som eier.": "Nie możesz tworzyć nowych projektów. Poproś kierownika projektu o utworzenie go lub o dodanie cię jako właściciela.",
   "Nedlasting og roller": "Pobieranie i role",
   "Hva du kan gjøre, kommer av rollen din. Prosjektleder, kontor og firma-admin kan opprette nye byggeplass-prosjekter; BAS og montør kan ikke, men kan bli lagt til som eier. Montører, og alle som kommer inn med montørkoden eller ansattkoden på byggeplassen, kan se modellen, tegningene og dokumentene i appen, men ikke laste dem ned, skrive ut eller åpne originalen. Det hindrer vanlig nedlasting og deling – det som vises på skjermen, kan likevel tas skjermbilde av. Firma-admin får Admin-knappen med Brukere og Byggeplass-prosjekter for sitt eget selskap.": "To, co możesz zrobić, zależy od Twojej roli. Kierownik projektu, biuro i administrator firmy mogą tworzyć nowe projekty budowy; brygadzista (BAS) i monter nie mogą, ale mogą zostać dodani jako właściciele. Monterzy oraz wszyscy, którzy wchodzą kodem montera lub kodem pracownika na budowie, mogą oglądać model, rysunki i dokumenty w aplikacji, ale nie mogą ich pobierać, drukować ani otwierać oryginału. Zapobiega to zwykłemu pobieraniu i udostępnianiu – to, co widać na ekranie, nadal można zrobić zrzutem ekranu. Administrator firmy otrzymuje przycisk Admin z zakładkami Użytkownicy i Projekty budowy dla własnej firmy.",
+  // v28.35: endre navn på en sjekkliste
+  "Endre navn": "Zmień nazwę",
+  "Endre navn på sjekklista": "Zmień nazwę listy kontrolnej",
+  "Navnet vises i Storm IFC, Storm Prosjekter og når sjekklista sendes til byggherren.": "Nazwa jest widoczna w Storm IFC, Storm Prosjekter i gdy lista kontrolna jest wysyłana do inwestora.",
+  "Navnet kan ikke være tomt": "Nazwa nie może być pusta",
+  "Navnet er endret.": "Nazwa została zmieniona.",
+  "Navnet er endret. Bildemappa beholder det gamle navnet.": "Nazwa została zmieniona. Folder ze zdjęciami zachowuje starą nazwę.",
+  "Fikk ikke lagret navnet – prøv igjen.": "Nie udało się zapisać nazwy – spróbuj ponownie.",
+  "Uten nett – navnet sendes når du har dekning igjen.": "Brak sieci – nazwa zostanie wysłana, gdy znów będzie zasięg.",
+  "{0} endrer navnet nå": "{0} zmienia teraz nazwę",
+  "Endringsmeldinger får ikke nytt navn her": "Nie można tu zmienić nazwy zleceń zmian",
+  "Fikk ikke lagret navnet": "Nie udało się zapisać nazwy",
 };

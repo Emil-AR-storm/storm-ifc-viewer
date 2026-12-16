@@ -4391,4 +4391,16 @@ export default {  // ---------- Toppbar og verktøylinje ----------
   "Du kan ikke opprette nye prosjekter. Be en prosjektleder om å opprette det, eller om å bli lagt til som eier.": "You cannot create new projects. Ask a project manager to create it, or to add you as an owner.",
   "Nedlasting og roller": "Downloads and roles",
   "Hva du kan gjøre, kommer av rollen din. Prosjektleder, kontor og firma-admin kan opprette nye byggeplass-prosjekter; BAS og montør kan ikke, men kan bli lagt til som eier. Montører, og alle som kommer inn med montørkoden eller ansattkoden på byggeplassen, kan se modellen, tegningene og dokumentene i appen, men ikke laste dem ned, skrive ut eller åpne originalen. Det hindrer vanlig nedlasting og deling – det som vises på skjermen, kan likevel tas skjermbilde av. Firma-admin får Admin-knappen med Brukere og Byggeplass-prosjekter for sitt eget selskap.": "What you can do depends on your role. Project managers, office staff and company admins can create new site projects; site leads (BAS) and fitters cannot, but they can be added as owners. Fitters, and everyone who enters with the fitter code or the employee code on the site, can view the model, drawings and documents in the app, but cannot download them, print them or open the original. This stops ordinary downloading and sharing – anything shown on screen can still be screenshotted. Company admins get the Admin button with Users and Site projects for their own company.",
+  // v28.35: endre navn på en sjekkliste
+  "Endre navn": "Rename",
+  "Endre navn på sjekklista": "Rename the checklist",
+  "Navnet vises i Storm IFC, Storm Prosjekter og når sjekklista sendes til byggherren.": "The name is shown in Storm IFC, Storm Prosjekter and when the checklist is sent to the client.",
+  "Navnet kan ikke være tomt": "The name cannot be empty",
+  "Navnet er endret.": "The name has been changed.",
+  "Navnet er endret. Bildemappa beholder det gamle navnet.": "The name has been changed. The photo folder keeps its old name.",
+  "Fikk ikke lagret navnet – prøv igjen.": "Could not save the name – try again.",
+  "Uten nett – navnet sendes når du har dekning igjen.": "No connection – the name will be sent when you have coverage again.",
+  "{0} endrer navnet nå": "{0} is changing the name now",
+  "Endringsmeldinger får ikke nytt navn her": "Change orders cannot be renamed here",
+  "Fikk ikke lagret navnet": "Could not save the name",
 };

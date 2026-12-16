@@ -186,7 +186,7 @@ const svarUt = (r) => ({ verdi: verdi(r), svar: r.f.Svar || null, kommentar: Str
 function listeUt(l, omr) {
   const it = l.item.f, status = it.Status || "Ikke påbegynt", laast = LAAST.includes(status), mgl = mangler(l);
   const svar = {}; for (const [p, r] of Object.entries(l.svar)) svar[p] = svarUt(r);
-  return { sid: it.SjekklisteId, omr, tittel: String(it.Title || ""), status, laast, rom: "sl:" + omr + ":" + l.item.id,
+  return { sid: it.SjekklisteId, omr, tittel: String(it.Title || ""), em: it.MalId === "EM-STORM", status, laast, rom: "sl:" + omr + ":" + l.item.id,
     sider: ((l.mal && l.mal.sider) || []).filter(s => !s.intern).map(s => ({ id: s.id, tittel: String(s.tittel || "") })),
     punkter: punkterAv(l.mal).map(p => ({ id: String(p.id), nr: String(p.nr || ""), tekst: String(p.tekst || ""), type: String(p.type || ""), side: p._side,
       alternativer: Array.isArray(p.alternativer) ? p.alternativer : [], hjelpetekst: String(p.hjelpetekst || ""), obligatorisk: p.type !== "info" && p.obligatorisk !== false,
@@ -208,6 +208,67 @@ function tilFelt(p, felter) {
   if ("bilder" in felter) ut.Bilder = JSON.stringify(felter.bilder || []);
   return ut;
 }
+// ---------- v28.35: bildemappa og nytt navn ----------
+// Bildemappa heter «<Title> <SjekklisteId>» under «10 Sjekklister og KS/Bilder» (eller den gamle «07 …»,
+// i et underprosjekt «Sjekklister og KS/Bilder»). Navnet kan være endret – her, på byggeplassen eller i
+// Storm Prosjekter – så mappa finnes på « <sid>» på slutten (id-en er unik), ikke på tittelen.
+// lag = true: finnes ingen, lages den med navnet fra tittelen. Svar: { disk, id, navn } eller null.
+async function bildemappe(omr, l, lag) {
+  const sid = String(l.item.f.SjekklisteId || ""), slutt = " " + sid;
+  const s = await sted(omr);
+  const pr = (await liste(s, "Prosjekter", "Nokkel,ProsjektmappeId,ForelderNokkel", "fields/Nokkel eq " + q(l.item.f.ProsjektNokkel || ""), 1))[0];
+  if (!pr || !pr.f.ProsjektmappeId) { if (lag) throw Object.assign(new Error("Prosjektet har ingen prosjektmappe ennå"), { status: 409 }); return null; }
+  const d = await disk(omr), pm = pr.f.ProsjektmappeId;
+  const onsket = mappenavn((l.item.f.Title || "") + " " + sid);
+  const sti = (...deler) => deler.join("/").split("/").map(encodeURIComponent).join("/");
+  const topper = pr.f.ForelderNokkel ? ["Sjekklister og KS"] : [MAPPER.sjekkliste, GAMMELT_NAVN[MAPPER.sjekkliste]];
+  for (const topp of topper) {
+    const b = await kall("GET", "/drives/" + d + "/items/" + pm + ":/" + sti(topp, "Bilder") + ":?$select=id,folder");
+    if (!b.ok) continue;
+    const bid = (await b.json()).id;
+    const rett = await kall("GET", "/drives/" + d + "/items/" + bid + ":/" + encodeURIComponent(onsket) + ":?$select=id,name,folder");
+    if (rett.ok) { const j = await rett.json(); if (j.folder) return { disk: d, id: j.id, navn: j.name }; }
+    let url = "/drives/" + d + "/items/" + bid + "/children?$select=id,name,folder&$top=999";
+    for (let i = 0; url && i < 10; i++) {
+      const r = await kall("GET", url);
+      if (!r.ok) break;
+      const j = await r.json();
+      const x = (j.value || []).find(y => y.folder && String(y.name || "").endsWith(slutt));
+      if (x) return { disk: d, id: x.id, navn: x.name };
+      url = j["@odata.nextLink"] || "";
+    }
+  }
+  if (!lag) return null;
+  // 16.12: «10 Sjekklister og KS», eller den gamle «07 …» så lenge den ikke er omdøpt (js/mapper.js)
+  const topp = pr.f.ForelderNokkel ? "Sjekklister og KS" : await velgUndermappe(MAPPER.sjekkliste, async (navn) => {
+    const r = await kall("GET", "/drives/" + d + "/items/" + pm + ":/" + encodeURIComponent(navn) + ":?$select=id,folder");
+    return r.ok && !!(await r.json()).folder;
+  });
+  let mappe = pm;
+  for (const seg of [topp, "Bilder", onsket]) {
+    let r = await kall("GET", "/drives/" + d + "/items/" + mappe + ":/" + encodeURIComponent(seg) + ":?$select=id");
+    if (r.status === 404) r = await kall("POST", "/drives/" + d + "/items/" + mappe + "/children", { name: seg, folder: {}, "@microsoft.graph.conflictBehavior": "fail" });
+    if (r.status === 409) r = await kall("GET", "/drives/" + d + "/items/" + mappe + ":/" + encodeURIComponent(seg) + ":?$select=id");
+    if (!r.ok) throw Object.assign(new Error("Fikk ikke laget bildemappa"), { status: r.status });
+    mappe = (await r.json()).id;
+  }
+  return { disk: d, id: mappe, navn: onsket };
+}
+// Navnet på en sjekkliste (Title): trimmet, uten kontrolltegn, maks 250 tegn (som SP og Workeren)
+export const vaskTittel = (s) => String(s == null ? "" : s).replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 250).trim();
+// Bildemappa får det nye navnet: "omdopt", "ingen" (ingen bilder ennå) eller "beholdt" (gikk ikke –
+// ufarlig, mappa finnes uansett på « <sid>»).
+async function nyttMappenavn(omr, l, nyTittel) {
+  try {
+    const bm = await bildemappe(omr, l, false);
+    if (!bm) return "ingen";
+    const navn = mappenavn(nyTittel + " " + l.item.f.SjekklisteId);
+    if (bm.navn === navn) return "omdopt";
+    const r = await kall("PATCH", "/drives/" + bm.disk + "/items/" + encodeURIComponent(bm.id), { name: navn, "@microsoft.graph.conflictBehavior": "fail" });
+    return r.ok ? "omdopt" : "beholdt";
+  } catch (_) { return "beholdt"; }
+}
+
 const svarOk = (j) => ({ status: 200, j });
 const feil = (status, j) => ({ status, j });
 
@@ -277,29 +338,31 @@ export const KONTOR = {
     try {
       const l = await lesListe(omr, sid, true);
       const p = punkterAv(l.mal).find(x => x.id === punktId) || { id: punktId };
-      const s = await sted(omr);
-      const pr = (await liste(s, "Prosjekter", "Nokkel,ProsjektmappeId,ForelderNokkel", "fields/Nokkel eq " + q(l.item.f.ProsjektNokkel || ""), 1))[0];
-      if (!pr || !pr.f.ProsjektmappeId) return feil(409, { feil: "Prosjektet har ingen prosjektmappe ennå" });
-      const d = { id: await disk(omr) };
-      let mappe = pr.f.ProsjektmappeId;
-      // 16.12: «10 Sjekklister og KS», eller den gamle «07 …» så lenge den ikke er omdøpt (js/mapper.js)
-      const topp = pr.f.ForelderNokkel ? "Sjekklister og KS" : await velgUndermappe(MAPPER.sjekkliste, async (navn) => {
-        const r = await kall("GET", "/drives/" + d.id + "/items/" + pr.f.ProsjektmappeId + ":/" + encodeURIComponent(navn) + ":?$select=id,folder");
-        return r.ok && !!(await r.json()).folder;
-      });
-      for (const seg of [topp, "Bilder", mappenavn((l.item.f.Title || "") + " " + sid)]) {
-        let r = await kall("GET", "/drives/" + d.id + "/items/" + mappe + ":/" + encodeURIComponent(seg) + ":?$select=id");
-        if (r.status === 404) r = await kall("POST", "/drives/" + d.id + "/items/" + mappe + "/children", { name: seg, folder: {}, "@microsoft.graph.conflictBehavior": "fail" });
-        if (r.status === 409) r = await kall("GET", "/drives/" + d.id + "/items/" + mappe + ":/" + encodeURIComponent(seg) + ":?$select=id");
-        if (!r.ok) return feil(r.status, { feil: "Fikk ikke laget bildemappa" });
-        mappe = (await r.json()).id;
-      }
+      const bm = await bildemappe(omr, l, true);
+      const d = { id: bm.disk }, mappe = bm.id;
       const n = new Date(), to = (x) => String(x).padStart(2, "0");
       const navn = (p.nr || p.id) + " " + n.getFullYear() + "-" + to(n.getMonth() + 1) + "-" + to(n.getDate()) + "-" + to(n.getHours()) + "-" + to(n.getMinutes()) + "-" + to(n.getSeconds()) + "-" + Math.random().toString(36).slice(2, 6) + ".jpg";
       const r = await kall("PUT", "/drives/" + d.id + "/items/" + mappe + ":/" + encodeURIComponent(navn) + ":/content?@microsoft.graph.conflictBehavior=rename", blob, { "content-type": "image/jpeg" });
       if (!r.ok) return feil(r.status, { feil: "Fikk ikke sendt bildet" });
       const j = await r.json();
       return svarOk({ id: j.id, navn: j.name, url: j.webUrl, tid: n.toISOString() });
+    } catch (e) { return feil(e.status || 502, { feil: e.message }); }
+  },
+  // v28.35: nytt navn – også når lista er fullført eller lukket (Emil 16.12), aldri for endringsmeldinger
+  async endreNavn(b) {
+    const omr = omrFor.get(b.sid);
+    try {
+      const ny = vaskTittel(b.tittel);
+      if (!ny) return feil(400, { feil: "Navnet kan ikke være tomt" });
+      let l = await lesListe(omr, b.sid, true);
+      if (l.item.f.MalId === "EM-STORM") return feil(403, { feil: "Endringsmeldinger får ikke nytt navn her" });
+      const s = await sted(omr);
+      if (String(l.item.f.Title || "") !== ny) {
+        let r = await skriv(s, "Sjekklister", l.item.id, { Title: ny }, l.item.eTag);
+        if (r.status === 412) { l = await lesListe(omr, b.sid, true); r = await skriv(s, "Sjekklister", l.item.id, { Title: ny }, l.item.eTag); }
+        if (!r.ok) return feil(r.status === 412 ? 409 : r.status, { feil: r.status === 412 ? "Noen andre endret sjekklista – prøv igjen" : "Fikk ikke lagret navnet" });
+      }
+      return svarOk({ ok: true, tittel: ny, bildemappe: await nyttMappenavn(omr, l, ny) });
     } catch (e) { return feil(e.status || 502, { feil: e.message }); }
   },
   async miniatyr(prosjekt, sid, b) {
@@ -318,16 +381,12 @@ export async function slettSjekkliste(omr, sid) {
   for (const r of await liste(s, "SjekklisteSvar", "SjekklisteId", "fields/SjekklisteId eq " + q(sid), 10))
     await kall("DELETE", "/sites/" + s + "/lists/SjekklisteSvar/items/" + r.id);
   try {
-    const pr = (await liste(s, "Prosjekter", "Nokkel,ProsjektmappeId,ForelderNokkel", "fields/Nokkel eq " + q(l.item.f.ProsjektNokkel || ""), 1))[0];
-    if (pr && pr.f.ProsjektmappeId) {
-      const d = { id: await disk(omr) };
-      // 16.12: bildemappa kan ligge under nytt (10 …) eller gammelt (07 …) navn
-      const topper = pr.f.ForelderNokkel ? ["Sjekklister og KS"] : [MAPPER.sjekkliste, GAMMELT_NAVN[MAPPER.sjekkliste]];
-      for (const topp of topper) {
-        const sti = topp + "/Bilder/" + mappenavn((l.item.f.Title || "") + " " + sid);
-        const m = await kall("GET", "/drives/" + d.id + "/items/" + pr.f.ProsjektmappeId + ":/" + sti.split("/").map(encodeURIComponent).join("/") + ":?$select=id");
-        if (m.ok) await kall("DELETE", "/drives/" + d.id + "/items/" + (await m.json()).id);
-      }
+    // v28.35: bildemappa finnes på « <sid>» (navnet kan være endret); to runder i tilfelle den ligger både under 10 og 07
+    for (let i = 0; i < 2; i++) {
+      const bm = await bildemappe(omr, l, false);
+      if (!bm) break;
+      const r = await kall("DELETE", "/drives/" + bm.disk + "/items/" + bm.id);
+      if (!r.ok) break;
     }
   } catch (_) { /* bildemappa er ikke viktig nok til å stoppe slettingen */ }
   const r = await kall("DELETE", "/sites/" + s + "/lists/Sjekklister/items/" + l.item.id);

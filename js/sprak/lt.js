@@ -4391,4 +4391,16 @@ export default {  // ---------- Toppbar og verktøylinje ----------
   "Du kan ikke opprette nye prosjekter. Be en prosjektleder om å opprette det, eller om å bli lagt til som eier.": "Negalite kurti naujų projektų. Paprašykite projekto vadovo jį sukurti arba pridėti jus kaip savininką.",
   "Nedlasting og roller": "Atsisiuntimas ir vaidmenys",
   "Hva du kan gjøre, kommer av rollen din. Prosjektleder, kontor og firma-admin kan opprette nye byggeplass-prosjekter; BAS og montør kan ikke, men kan bli lagt til som eier. Montører, og alle som kommer inn med montørkoden eller ansattkoden på byggeplassen, kan se modellen, tegningene og dokumentene i appen, men ikke laste dem ned, skrive ut eller åpne originalen. Det hindrer vanlig nedlasting og deling – det som vises på skjermen, kan likevel tas skjermbilde av. Firma-admin får Admin-knappen med Brukere og Byggeplass-prosjekter for sitt eget selskap.": "Ką galite daryti, priklauso nuo jūsų vaidmens. Projekto vadovas, biuras ir įmonės administratorius gali kurti naujus statybvietės projektus; brigadininkas (BAS) ir montuotojas negali, bet gali būti pridėti kaip savininkai. Montuotojai ir visi, kurie statybvietėje įeina su montuotojo arba darbuotojo kodu, gali peržiūrėti modelį, brėžinius ir dokumentus programėlėje, bet negali jų atsisiųsti, spausdinti ar atidaryti originalo. Tai sustabdo įprastą atsisiuntimą ir dalijimąsi – tai, kas rodoma ekrane, vis tiek galima nufotografuoti ekrano kopija. Įmonės administratorius gauna mygtuką Admin su skirtukais Naudotojai ir Statybvietės projektai savo įmonei.",
+  // v28.35: endre navn på en sjekkliste
+  "Endre navn": "Pervadinti",
+  "Endre navn på sjekklista": "Pervadinti kontrolinį sąrašą",
+  "Navnet vises i Storm IFC, Storm Prosjekter og når sjekklista sendes til byggherren.": "Pavadinimas rodomas Storm IFC, Storm Prosjekter ir kai kontrolinis sąrašas siunčiamas užsakovui.",
+  "Navnet kan ikke være tomt": "Pavadinimas negali būti tuščias",
+  "Navnet er endret.": "Pavadinimas pakeistas.",
+  "Navnet er endret. Bildemappa beholder det gamle navnet.": "Pavadinimas pakeistas. Nuotraukų aplankas išlaiko seną pavadinimą.",
+  "Fikk ikke lagret navnet – prøv igjen.": "Nepavyko išsaugoti pavadinimo – bandykite dar kartą.",
+  "Uten nett – navnet sendes når du har dekning igjen.": "Nėra ryšio – pavadinimas bus išsiųstas, kai vėl bus ryšys.",
+  "{0} endrer navnet nå": "{0} dabar keičia pavadinimą",
+  "Endringsmeldinger får ikke nytt navn her": "Pakeitimų pranešimų čia pervadinti negalima",
+  "Fikk ikke lagret navnet": "Nepavyko išsaugoti pavadinimo",
 };

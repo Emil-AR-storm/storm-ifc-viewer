@@ -11,6 +11,9 @@
 //   · Uten nett: svaret legges i kø på telefonen og sendes når nettet er tilbake
 //     (fletting med start-verdiene, som ellers).
 //   · Kan ikke lage, flytte eller slette markeringer eller sjekklister.
+//   · v28.35 (16.12): blyanten ved overskriften gir sjekklista nytt navn (Title), også når
+//     den er fullført. Ikke for endringsmeldinger. Feltet «tittel» i rommet låses mens
+//     vinduet er åpent. Uten nett på byggeplassen: navnet sendes når nettet er tilbake.
 import { $, esc } from "./state.js";
 import { ikon } from "./state.js";   // egne ikoner i stedet for emoji (02.12)
 import { t } from "./i18n.js";
@@ -21,6 +24,7 @@ import { fargeFor, statusTekst } from "./bp-sjekkliste.js";
 import { komprimer, bildeTid } from "./bp-bilde.js";
 
 const KO = "bp_sj_ko";
+const KO_NAVN = "bp_sj_navnko";   // v28.35: nye navn som venter på nett (én per sjekkliste)
 const POLL_MS = 30000;
 const SIG_MAKS = 60000;
 const VALG = {
@@ -41,6 +45,7 @@ export const BYGGEPLASS = {
   hent: (prosjekt, sid) => fetch("/bp/sjekkliste?prosjekt=" + prosjekt + "&sid=" + encodeURIComponent(sid), { credentials: "same-origin", cache: "no-store" }).then(jsonSvar),
   svar: (b) => post("/bp/sjekkliste/svar", b),
   fullfor: (b) => post("/bp/sjekkliste/fullfor", b),
+  endreNavn: (b) => post("/bp/sjekkliste/navn", b),
   bilde: (fd) => fetch("/bp/sjekkliste/bilde", { method: "POST", body: fd, credentials: "same-origin" }).then(jsonSvar),
   miniatyr: (prosjekt, sid, b) => "/bp/sjekkliste/miniatyr?prosjekt=" + prosjekt + "&sid=" + encodeURIComponent(sid) + "&id=" + encodeURIComponent(b.id),
   rom: (o) => ({ opt: { worker: location.origin, enhet: "storm-byggeplass", meg: "bp:" + o.enhet }, avh: {
@@ -80,6 +85,8 @@ const antallBilder = (pid) => (((P && P.sj && P.sj.svar[pid]) || {}).bilder || [
 // ---------- køen (uten nett) ----------
 const lesKo = () => { try { return JSON.parse(localStorage.getItem(KO) || "[]") || []; } catch (_) { return []; } };
 const skrivKo = (l) => { try { localStorage.setItem(KO, JSON.stringify(l.slice(-200))); } catch (_) {} };
+const lesNavnKo = () => { try { return JSON.parse(localStorage.getItem(KO_NAVN) || "[]") || []; } catch (_) { return []; } };
+const skrivNavnKo = (l) => { try { localStorage.setItem(KO_NAVN, JSON.stringify(l.slice(-50))); } catch (_) {} };
 let toemmer = false;
 export async function toemKo() {
   if (toemmer || !navigator.onLine) return;
@@ -96,6 +103,15 @@ export async function toemKo() {
         } else if (r.j.laast) varsel(t("Sjekklista er fullført") + " – " + t("svaret ditt ble ikke lagret."));
       } else if (r.status >= 500 || r.status === 429) break;
       skrivKo(lesKo().filter(x => x.id !== post.id));
+    }
+    // v28.35: nye navn som ble satt uten nett
+    for (const post of lesNavnKo()) {
+      let r;
+      try { r = await BYGGEPLASS.endreNavn(post); }
+      catch (_) { break; }
+      if (r.status >= 500 || r.status === 429) break;
+      if (r.status !== 200) varsel(t((r.j && r.j.feil) || "Fikk ikke lagret navnet – prøv igjen."));
+      skrivNavnKo(lesNavnKo().filter(x => x.id !== post.id));
     }
   } finally { toemmer = false; }
   if (P && !P.K) hent();
@@ -185,13 +201,14 @@ export async function apne(o) {
   const navn = kilde.navn ? await kilde.navn() : await sikreNavn(o.prosjekt);
   if (!navn) return;
   stil();
-  P = { prosjekt: o.prosjekt, m: o.markering, sj: null, rom: null, romT: null, poll: null, vedLukk: o.vedLukk, apneKomm: new Set(), venter: new Set(), K: o.kilde || null, navn, ekstra: o.ekstra || null };
+  P = { prosjekt: o.prosjekt, m: o.markering, sj: null, rom: null, romT: null, poll: null, vedLukk: o.vedLukk, apneKomm: new Set(), venter: new Set(), K: o.kilde || null, navn, ekstra: o.ekstra || null, navnEndret: o.navnEndret || null };
   const bak = document.createElement("div");
   bak.id = "bpSjPanel"; bak.className = "bp-sj-panel";
-  bak.innerHTML = '<div class="bp-sj-hode"><div><h3>' + esc(o.markering.tittel || o.markering.sid) + '</h3><div class="bp-sj-under"></div></div><button type="button" class="bp-sj-x" aria-label="' + esc(t("Lukk")) + '">✕</button></div>' +
+  bak.innerHTML = '<div class="bp-sj-hode"><div><div class="bp-sj-tittel"><h3>' + esc(o.markering.tittel || o.markering.sid) + '</h3><button type="button" class="bp-sj-lenke bp-sj-endre" hidden aria-label="' + esc(t("Endre navn")) + '" title="' + esc(t("Endre navn")) + '">' + ikon("rediger") + '</button></div><div class="bp-sj-under"></div></div><button type="button" class="bp-sj-x" aria-label="' + esc(t("Lukk")) + '">✕</button></div>' +
     '<div class="bp-sj-meg"></div><div class="bp-sj-live"></div><div class="bp-sj-innhold"><p class="bp-sj-hjelp">' + esc(t("Henter sjekklista …")) + "</p></div>";
   document.body.appendChild(bak);
   bak.querySelector(".bp-sj-x").onclick = lukk;
+  bak.querySelector(".bp-sj-endre").onclick = () => endreNavn();
   bak.addEventListener("focusin", (e) => laas(e.target));
   bak.addEventListener("pointerdown", (e) => laas(e.target));
   bak.addEventListener("focusout", (e) => { const p = e.target.closest && e.target.closest("[data-pid]"); if (p && P && P.rom) setTimeout(() => { if (P && P.rom && !bak.contains(document.activeElement)) P.rom.slipp("punkt:" + p.dataset.pid); }, 300); });
@@ -230,6 +247,9 @@ async function hent() {
     if (!P || P.m.sid !== sid) return;
     if (r.status !== 200) { innhold('<p class="bp-sj-feil">' + esc(r.status === 403 || r.status === 404 ? t(j.feil || "Ingen tilgang") : t("Fikk ikke hentet sjekklista – prøv igjen.")) + "</p>"); return; }
     P.sj = j.sjekkliste;
+    // v28.35: et nytt navn som venter på nett, vises til det er sendt
+    const navnVenter = P.K ? null : lesNavnKo().filter(x => x.sid === sid).pop();
+    if (navnVenter) { P.sj.tittel = navnVenter.tittel; P.sj.navnVenter = true; }
     // Det som står i køen (uten nett), vises som ditt svar til det er sendt
     for (const post of (P.K ? [] : lesKo()).filter(x => x.sid === sid)) {
       const s = P.sj.svar[post.punktId] = Object.assign({}, P.sj.svar[post.punktId] || {}, post.felter);
@@ -246,7 +266,7 @@ function kobleRom() {
   const r = K().rom({ enhet: enhetId(), navn: P.navn, prosjekt: P.prosjekt, sid: P.sj.sid }) || {};
   P.rom = apneRom(P.sj.rom, Object.assign({
     endret: (tilstand) => { if (!P) return; P.romT = tilstand; tegnLaaser(); tegnLive(); },
-    lagret: (felt) => { if (felt.some(f => String(f).startsWith("punkt:"))) hent(); }
+    lagret: (felt) => { if (felt.some(f => String(f).startsWith("punkt:") || f === "tittel")) hent(); }
   }, r.opt || {}), r.avh);
 }
 function laas(el) {
@@ -349,6 +369,65 @@ async function apneFotomodus() {
       }
     }
   });
+}
+
+// ---------- v28.35: nytt navn på sjekklista ----------
+// Kan endres når som helst, også fullført/lukket (Emil 16.12). Ikke for endringsmeldinger.
+const kanEndreNavn = () => !!(P && P.sj && !P.sj.em && K().endreNavn);
+async function endreNavn() {
+  if (!kanEndreNavn()) return;
+  const holder = P.romT && P.romT.laaser && P.romT.laaser.tittel;
+  if (holder) { varsel(t("{0} endrer navnet nå", holder.navn)); return; }
+  try { P.rom && P.rom.laas("tittel"); } catch (_) {}
+  const ny = await navnVindu(P.sj.tittel);
+  try { P && P.rom && P.rom.slipp("tittel"); } catch (_) {}
+  if (!ny || !P || !P.sj || ny === P.sj.tittel) return;
+  await lagreNavn(ny);
+}
+function navnVindu(gammelt) {
+  return new Promise((svar) => {
+    const bak = document.createElement("div");
+    bak.className = "bp-sj-bak bp-sj-navnbak";
+    bak.innerHTML = '<div class="bp-sj-ark" role="dialog" aria-modal="true"><div class="bp-sj-hode"><h3>' + ikon("rediger") + " " + esc(t("Endre navn på sjekklista")) + '</h3><button type="button" class="bp-sj-x">✕</button></div>' +
+      '<p class="bp-sj-hjelp">' + esc(t("Navnet vises i Storm IFC, Storm Prosjekter og når sjekklista sendes til byggherren.")) + "</p>" +
+      '<form class="bp-sj-navnskjema"><input type="text" maxlength="250" enterkeyhint="done" class="bp-sj-tekst" value="' + esc(gammelt || "") + '">' +
+      '<p class="bp-sj-feil bp-sj-navnfeil" hidden>' + esc(t("Navnet kan ikke være tomt")) + "</p>" +
+      '<div class="bp-sj-knapper"><button type="button" class="bp-sj-avbryt">' + esc(t("Avbryt")) + '</button><button type="submit" class="primary">' + esc(t("Lagre")) + "</button></div></form></div>";
+    document.body.appendChild(bak);
+    const inp = bak.querySelector("input");
+    const ferdig = (v) => { bak.remove(); svar(v); };
+    bak.querySelector(".bp-sj-x").onclick = () => ferdig("");
+    bak.querySelector(".bp-sj-avbryt").onclick = () => ferdig("");
+    bak.querySelector("form").onsubmit = (e) => {
+      e.preventDefault();
+      const v = inp.value.replace(/\s+/g, " ").trim();
+      if (!v) { bak.querySelector(".bp-sj-navnfeil").hidden = false; inp.focus(); return; }
+      ferdig(v.slice(0, 250));
+    };
+    setTimeout(() => { try { inp.focus(); inp.select(); } catch (_) {} }, 50);
+  });
+}
+async function lagreNavn(ny) {
+  if (!P || !P.sj) return;
+  const post = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), prosjekt: P.prosjekt, sid: P.sj.sid, tittel: ny, navn: P.navn, enhet: enhetId() };
+  let r;
+  try { r = await K().endreNavn(post); }
+  catch (_) {
+    if (!P) return;
+    if (P.K) { varsel(t("Fikk ikke lagret navnet – prøv igjen.")); return; }
+    skrivNavnKo(lesNavnKo().filter(x => x.sid !== post.sid).concat([post]));
+    P.sj.tittel = ny; P.sj.navnVenter = true; P.m.tittel = ny;
+    varsel(t("Uten nett – navnet sendes når du har dekning igjen."));
+    tegn(); return;
+  }
+  const j = r.j || {};
+  if (r.status !== 200) { varsel(t(j.feil || "Fikk ikke lagret navnet – prøv igjen.")); return hent(); }
+  if (!P || !P.sj) return;
+  P.sj.tittel = j.tittel || ny; P.sj.navnVenter = false; P.m.tittel = P.sj.tittel;
+  if (P.K) { try { P.rom && P.rom.lagret(["tittel"]); } catch (_) {} }   // byggeplassen: Workeren sier fra til rommet
+  tegn();
+  varsel(j.bildemappe === "beholdt" ? t("Navnet er endret. Bildemappa beholder det gamle navnet.") : t("Navnet er endret."));
+  try { P.navnEndret && P.navnEndret(P.m, P.sj.tittel); } catch (_) {}
 }
 
 // ---------- fullfør (med signatur) ----------
@@ -458,7 +537,8 @@ function tegn() {
   if (!panel || !P || !P.sj) return;
   const sj = P.sj, laast = sj.laast;
   const m = { status: sj.status, avvik: Object.values(sj.svar).filter(s => s && s.verdi === "DEVIATION").length };
-  panel.querySelector("h3").textContent = sj.tittel;
+  panel.querySelector("h3").textContent = sj.tittel + (sj.navnVenter ? " · " + t("venter på nett") : "");
+  const blyant = panel.querySelector(".bp-sj-endre"); if (blyant) blyant.hidden = !kanEndreNavn();
   const bes = sj.punkter.filter(p => p.type !== "info" && synlig(p, sj.punkter, sj.svar) && besvart(p, sj.svar[p.id])).length;
   const alle = sj.punkter.filter(p => p.type !== "info" && synlig(p, sj.punkter, sj.svar)).length;
   panel.querySelector(".bp-sj-under").innerHTML = '<span class="bp-sj-prikk" style="background:' + fargeFor(m) + '"></span>' + esc({ SE: "Storm Entreprenør", SB: "Storm Betong", SS: "Storm Stål" }[sj.omr] || sj.omr) + " · " + esc(statusTekst(m)) + " · " + bes + " " + esc(t("av")) + " " + alle + " " + esc(t("punkter"));
@@ -528,6 +608,7 @@ html[data-tema="mork"] .bp-sj-panel,html[data-tema="mork"] .bp-sj-bak .bp-sj-ark
 .bp-sj-panel{position:fixed;left:0;right:0;bottom:0;max-height:72vh;z-index:60;background:var(--sj-bg);color:var(--sj-tx);border-radius:16px 16px 0 0;box-shadow:0 -6px 24px #0006;display:flex;flex-direction:column;padding:12px 14px calc(12px + env(safe-area-inset-bottom));font:15px system-ui,sans-serif}
 .bp-sj-panel .bp-sj-innhold{overflow:auto;flex:1;-webkit-overflow-scrolling:touch}
 .bp-sj-hode{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}.bp-sj-hode h3{margin:0;font-size:17px;color:var(--sj-tx)}
+.bp-sj-tittel{display:flex;align-items:center;gap:4px}.bp-sj-panel .bp-sj-endre{padding:4px 6px;text-decoration:none;color:var(--sj-mut)}.bp-sj-navnskjema .bp-sj-tekst{font-size:16px}
 .bp-sj-under,.bp-sj-hjelp,.bp-sj-hvem,.bp-sj-live,.bp-sj-side{color:var(--sj-mut);font-size:13px}.bp-sj-hvem{margin-top:4px}.bp-sj-live{font-size:12px;margin-bottom:6px}
 .bp-sj-meg{background:var(--sj-info);color:var(--sj-tx);border-radius:8px;padding:6px 10px;font-size:13px;margin:8px 0 4px}
 .bp-sj-p{border-top:1px solid var(--sj-linje);padding:10px 0}.bp-sj-p>b{display:block;margin-bottom:6px;font-weight:600;color:var(--sj-tx)}

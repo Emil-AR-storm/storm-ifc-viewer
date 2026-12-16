@@ -63,12 +63,24 @@ async function apne(m) {
   SP._omrFor.set(m.sid, m.omr);
   P.apne({
     prosjekt: "", markering: m, kilde: SP.KONTOR, vedLukk: () => oppdater(true),
+    // v28.35: nytt navn → markeringen(e) i modellen får det også (markeringsfila deles via SharePoint)
+    navnEndret: (mk, ny) => navnEndret(mk.sid, ny),
     ekstra: {
       html: '<div class="bp-sj-kontor"><a class="bp-sj-lenke" target="_blank" rel="noopener" href="' + SP_APP + "/#/s/" + encodeURIComponent(m.sid) + '">' + esc(t("Åpne i Storm Prosjekter")) + "</a>" +
         '<button type="button" class="bp-sj-lenke bp-sj-slett">' + ikon("slett") + ' ' + esc(t("Slett markering")) + "</button></div>",
       koble: (el) => { const b = el.querySelector(".bp-sj-slett"); if (b) b.onclick = () => slett(m); }
     }
   });
+}
+
+async function navnEndret(sid, ny) {
+  const treff = (S.comments || []).filter(c => c.type === "sjekkliste" && c.sjekklisteId === sid);
+  if (!treff.length) return;
+  for (const c of treff) { if (c.text === c.tittel) c.text = ny; c.tittel = ny; }
+  const M = await import("./markers.js");
+  M.lagreOgSynk();
+  statusBuffer.tid = 0;
+  oppdater(true);
 }
 
 // ---------- sletting ----------
