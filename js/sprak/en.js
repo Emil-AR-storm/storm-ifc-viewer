@@ -3567,7 +3567,7 @@ export default {  // ---------- Toppbar og verktøylinje ----------
   "Grønt = ny · gult = endret · rødt = fjernet. Vurderingene gjøres i Storm Prosjekter.": "Green = new · yellow = changed · red = removed. The review is done in Storm Prosjekter.",
   "Under halvparten av elementene lot seg parre – er dette to versjoner av samme modell?": "Less than half of the elements could be paired – are these two versions of the same model?",
   "Oversiktsbildet mangler.": "The overview image is missing.",
-  "Bilder, PDF og lista over endringene legges i prosjektmappa (14 BIM og koordinering). Vurderingene gjøres i Storm Prosjekter.": "Images, PDF and the list of changes are placed in the project folder (14 BIM og koordinering). The review is done in Storm Prosjekter.",
+  "Bilder, PDF og lista over endringene legges i prosjektmappa (06 BIM og koordinering). Vurderingene gjøres i Storm Prosjekter.": "Images, PDF and the list of changes are placed in the project folder (06 BIM og koordinering). The review is done in Storm Prosjekter.",
   "Send til Storm Prosjekter": "Send to Storm Prosjekter",
   "Merknad om været (valgfritt), f.eks. «Regn fra kl. 13, støp utsatt»": "Weather note (optional), e.g. “Rain from 1 pm, pour postponed”",
   "Uten firma": "No company",

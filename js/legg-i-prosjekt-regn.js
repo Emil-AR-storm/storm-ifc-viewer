@@ -4,37 +4,38 @@
 // er en FAST AVTALE – endres de her, må de endres der også.
 // Prøves i _test/test-legg-i-prosjekt.mjs. Nett og dialog: legg-i-prosjekt.js.
 import { hørerTil } from "./innebygd-regn.js";
+import { MAPPER } from "./mapper.js";
 
 export const STORM_PROSJEKTER_SITE = "/sites/StormProsjekter";
 export const PROSJEKT_LISTE = "Prosjekter";
 export const DOK_BIBLIOTEK = "Prosjektdokumenter";
-export const OVERSIKT_MAPPE = "00 Prosjektprofil";
+export const OVERSIKT_MAPPE = MAPPER.info;   // 16.12: «03 Prosjektinfo» (før «00 Prosjektprofil» – leses som reserve i overgangen)
 export const OVERSIKT_FIL = "storm-ifc-dokumenter.json";
 export const MAKS_OVERSIKT = 2000;
 export const ENKEL_GRENSE = 4 * 1024 * 1024;   // over dette: createUploadSession
 
 // Typene (punkt 3 i byggeplanen). selskap = forslag i nedtrekkslista.
 export const TYPER = {
-  framdrift:   { navn: "Framdriftsplan", mappe: "04 Fremdrift", selskap: "SE" },
-  stopeplan:   { navn: "Støpeplan", mappe: "04 Fremdrift", selskap: "SB" },
-  montasje:    { navn: "Montasjeplan", mappe: "04 Fremdrift/Montasjeplaner", selskap: "SS" },
-  riggplan:    { navn: "Riggplan", mappe: "05 HMS og SHA", selskap: "SE" },
-  lofteplan:   { navn: "Løfteplan", mappe: "05 HMS og SHA", selskap: "SE" },
+  framdrift:   { navn: "Framdriftsplan", mappe: MAPPER.fremdrift, selskap: "SE" },
+  stopeplan:   { navn: "Støpeplan", mappe: MAPPER.fremdrift, selskap: "SB" },
+  montasje:    { navn: "Montasjeplan", mappe: MAPPER.fremdrift + "/Montasjeplaner", selskap: "SS" },
+  riggplan:    { navn: "Riggplan", mappe: MAPPER.hms, selskap: "SE" },
+  lofteplan:   { navn: "Løfteplan", mappe: MAPPER.hms, selskap: "SE" },
   // Mappenumre 12–14 (BYGGEPLAN-Storm-IFC-mappenummer-12-14, Storm Prosjekter 4.25):
   // «11 Dagsrapporter» kolliderte med «11 Underprosjekter».
-  dagsrapport: { navn: "Dagsrapport", mappe: "12 Dagsrapporter", selskap: "SE" },
-  byggemote:   { navn: "Rapport til byggemøte", mappe: "08 Møtereferater", selskap: "SE" },
-  em:          { navn: "Endringsmelding", mappe: "06 Endringer", selskap: "SE" },
-  fdv:         { navn: "FDV", mappe: "09 FDV og sluttdokumentasjon", selskap: "SE" },
-  priskalk:    { navn: "Priskalkulasjon", mappe: "13 Kalkulasjoner", selskap: "SE" },
+  dagsrapport: { navn: "Dagsrapport", mappe: MAPPER.dagsrapport, selskap: "SE" },
+  byggemote:   { navn: "Rapport til byggemøte", mappe: MAPPER.mote, selskap: "SE" },
+  em:          { navn: "Endringsmelding", mappe: MAPPER.endringer, selskap: "SE" },
+  fdv:         { navn: "FDV", mappe: MAPPER.fdv, selskap: "SE" },
+  priskalk:    { navn: "Priskalkulasjon", mappe: MAPPER.kalk, selskap: "SE" },
   // Emil 10.11 (tillegg): BCF-eksport og mengdelister i ny mappe, kollisjon i Beskrivelser
-  bcf:         { navn: "BCF-eksport", mappe: "14 BIM og koordinering", selskap: "SE" },
-  mengder:     { navn: "Mengdeliste", mappe: "13 Kalkulasjoner", selskap: "SE" },
-  kollisjon:   { navn: "Kollisjonsrapport", mappe: "14 BIM og koordinering", selskap: "SE" },
+  bcf:         { navn: "BCF-eksport", mappe: MAPPER.bim, selskap: "SE" },
+  mengder:     { navn: "Mengdeliste", mappe: MAPPER.kalk, selskap: "SE" },
+  kollisjon:   { navn: "Kollisjonsrapport", mappe: MAPPER.bim, selskap: "SE" },
   // Runde G (12.11): «Send til Storm Prosjekter» fra Sammenlign. PDF-en ligger i
-  // 14 BIM og koordinering/Sammenligninger/<id>/, oversikten sier mappe «14 BIM og koordinering».
-  sammenligning: { navn: "Sammenligning", mappe: "14 BIM og koordinering", selskap: "SE" },
-  annet:       { navn: "Annet", mappe: "00 Prosjektprofil", selskap: "SE" }
+  // 06 BIM og koordinering/Sammenligninger/<id>/, oversikten sier mappe «06 BIM og koordinering».
+  sammenligning: { navn: "Sammenligning", mappe: MAPPER.bim, selskap: "SE" },
+  annet:       { navn: "Annet", mappe: MAPPER.info, selskap: "SE" }
 };
 export const typeInfo = (type) => TYPER[type] || TYPER.annet;
 const SELSKAP_REKKE = ["SE", "SB", "SS"];
@@ -184,10 +185,10 @@ export function finnProsjektmappe(barn, r) {
 // ---------- Felles prosjektmappe (Storm Prosjekter 4.26) ----------
 // BYGGEPLAN-Storm-IFC-felles-prosjektmappe-2026-11-10.md. Mappa finnes på ID
 // (ProsjektmappeId), fordi den kan få nytt navn når et selskap kommer til.
-// Undermappa for typen: i en FELLES mappe er «06 Endringer» delt per selskap
-// («06 Endringer/SB»). Alt annet som før.
+// Undermappa for typen: i en FELLES mappe er «11 Endringer» delt per selskap
+// («11 Endringer/SB»). Alt annet som før.
 // 18.11: en mappe under en selskapsmappe er ALDRI felles – der er det rett i
-// «06 Endringer» (og «01 Kontrakt»). Felles gjelder bare de gamle mappene.
+// «11 Endringer» (og «02 Kontrakt»). Felles gjelder bare de gamle mappene.
 export function mappeFor(type, felles, arbeidsomrade) {
   const m = typeInfo(type).mappe;
   if (felles && type === "em") {

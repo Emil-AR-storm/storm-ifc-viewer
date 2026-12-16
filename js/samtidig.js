@@ -300,6 +300,6 @@ export const REGLER = {
   // Endringsmeldinger/<prosjekt>.kontrakt.json – kontrakten felt for felt, hjemlene per varseltype
   kontrakt: { id: (k) => String((k && k.id) || ""), tid: (k) => tidVerdi(k && k.endret),
     regler: Object.assign({}, META, { hjemler: { objekt: {} } }) },
-  // 00 Prosjektprofil/storm-ifc-dokumenter.json – hver oppføring på id
+  // 03 Prosjektinfo (før 00 Prosjektprofil)/storm-ifc-dokumenter.json – hver oppføring på id
   dokumenter: { id: (d) => String((d && d.id) || ""), tid: (d) => tidVerdi(d && d.lagt), regler: {} }
 };

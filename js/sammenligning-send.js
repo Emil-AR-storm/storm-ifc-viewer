@@ -3,16 +3,17 @@
 // BYGGEPLAN-Storm-IFC-avvik-sammenligning-2026-11-12.md, punkt 4:
 //   1. finn jobbens prosjektmappe som «Legg i prosjekt» (modellen, ellers
 //      prosjektnummeret i Prosjektinfo)
-//   2. <prosjektmappe>/14 BIM og koordinering/Sammenligninger/<id>/
+//   2. <prosjektmappe>/06 BIM og koordinering/Sammenligninger/<id>/
 //   3. oversikt.jpg, e1.jpg … (bilder per elementtype), PDF-en og til sist
 //      sammenligning.json (Storm Prosjekter ser mappa som ferdig når den finnes)
-//   4. PDF-en registreres i 00 Prosjektprofil/storm-ifc-dokumenter.json
+//   4. PDF-en registreres i 03 Prosjektinfo/storm-ifc-dokumenter.json
 //   5. vurderinger.json i samme mappe eies av Storm Prosjekter og RØRES ALDRI
 // Hver sending får ny id og ny mappe, så ingenting overskrives.
 import { S, loadingEl, loadingText } from "./state.js";
 import { t } from "./i18n.js";
 import { varsel } from "./varsel.js";
 import * as SR from "./sammenligning-regn.js";
+import { MAPPER } from "./mapper.js";
 
 let pågår = false;
 
@@ -134,11 +135,11 @@ export async function sendTilStormProsjekter() {
     await opp(SR.JSON_FIL, new Blob([JSON.stringify(j, null, 1)], { type: "application/json" }));
     await G.oppdaterOversikt(token, mappa.sti, LR.oversiktPost({
       id: pdfItem && pdfItem.id, navn: pdf, type: "sammenligning", dato: LR.isoDato(), av,
-      modell: SR.kortModellNavn(modell), mappe: "14 BIM og koordinering",
+      modell: SR.kortModellNavn(modell), mappe: MAPPER.bim,
       url: (pdfItem && pdfItem.webUrl) || "", storrelse: (pdfItem && pdfItem.size) || pdfBlob.size, prosjekt: felt.Nokkel
     }));
     const pt = LR.prosjektTekst(valgt).split(" ").slice(0, 2).join(" ");
-    varsel(t("Sendt til Storm Prosjekter: {0} → {1}. Vurder endringene der.", pt, "14 BIM og koordinering/Sammenligninger"),
+    varsel(t("Sendt til Storm Prosjekter: {0} → {1}. Vurder endringene der.", pt, SR.UNDERMAPPE),
       { visTekst: t("Åpne"), vis: () => window.open(LR.stormProsjekterLenke(felt.Nokkel), "_blank", "noopener") });
     return { ok: true, id, mappe: mappa.sti + "/" + under, prosjekt: felt.Nokkel, json: j };
   } catch (err) {

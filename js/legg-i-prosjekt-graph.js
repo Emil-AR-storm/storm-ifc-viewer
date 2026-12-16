@@ -5,6 +5,7 @@ import * as R from "./legg-i-prosjekt-regn.js";
 import { SELSKAPSDELING } from "./config.js";
 import { nyKilde } from "./selskapsdeling.js";
 import { idGlem, idHent, idLagre } from "./graf-vent.js";
+import { velgUndermappe } from "./mapper.js";
 
 export const GRAPH = "https://graph.microsoft.com/v1.0";
 const HOST = "stormentrepreno.sharepoint.com";
@@ -186,12 +187,30 @@ export async function prosjektmappe(token, rad, rader) {
   throw new IngenMappe(R.prosjektPrefiks(rad));
 }
 
+// 16.12: ny mapperekkefølge – undermappa på første nivå får nytt navn, men så lenge
+// mappa i SharePoint har det gamle navnet, brukes den (js/mapper.js). Svaret på
+// «finnes mappa?» huskes i økten (bare ja – en mappe som lages, finnes neste gang).
+const finnesHusk = new Set();
+async function medFallback(g, d, base, underMappe) {
+  return velgUndermappe(underMappe, async (navn) => {
+    const nøkkel = d + "|" + base + "|" + navn.toLowerCase();
+    if (finnesHusk.has(nøkkel)) return true;
+    const r = await g.hent("/drives/" + d + "/root:/" + R.graphSti(base, navn) + ":?$select=id,folder");
+    if (!r.ok) return false;
+    const m = await r.json();
+    if (!m || !m.folder) return false;
+    finnesHusk.add(nøkkel);
+    return true;
+  });
+}
+
 // Laster opp: under 4 MB med én PUT, ellers createUploadSession i biter.
 // conflictBehavior=replace: samme navn blir ny versjon i SharePoint.
 export async function lastOpp(token, mappe, underMappe, filnavn, blob, påFremdrift) {
   const g = lag(token);
   const k = await diskFor(token, mappe), d = k.d;
-  const sti = R.graphSti(R.utSti(mappe, k.sm, k.flat), underMappe, R.vaskFilnavn(filnavn));
+  const base = R.utSti(mappe, k.sm, k.flat);
+  const sti = R.graphSti(base, await medFallback(g, d, base, underMappe), R.vaskFilnavn(filnavn));
   const størrelse = blob.size;
   if (størrelse <= R.ENKEL_GRENSE) {
     const r = await g.hent("/drives/" + d + "/root:/" + sti + ":/content?@microsoft.graph.conflictBehavior=replace",
@@ -226,7 +245,8 @@ export async function lastOpp(token, mappe, underMappe, filnavn, blob, påFremdr
 export async function lastOppNy(token, mappe, underMappe, filnavn, blob) {
   const g = lag(token);
   const k = await diskFor(token, mappe), d = k.d;
-  const sti = "/drives/" + d + "/root:/" + R.graphSti(R.utSti(mappe, k.sm, k.flat), underMappe, R.vaskFilnavn(filnavn));
+  const base = R.utSti(mappe, k.sm, k.flat);
+  const sti = "/drives/" + d + "/root:/" + R.graphSti(base, await medFallback(g, d, base, underMappe), R.vaskFilnavn(filnavn));
   const fra = await g.hent(sti);
   if (fra.ok) return { item: await fra.json(), finnes: true };
   if (fra.status !== 404) throw new Error("Graph " + fra.status);
@@ -254,12 +274,14 @@ export async function lastOppNy(token, mappe, underMappe, filnavn, blob) {
   return { item: await r.json(), finnes: false };
 }
 
-// Oversiktsfila {prosjektmappe}/00 Prosjektprofil/storm-ifc-dokumenter.json.
+// Oversiktsfila {prosjektmappe}/03 Prosjektinfo/storm-ifc-dokumenter.json
+// (16.12; ligger den fortsatt i «00 Prosjektprofil», leses og skrives den der).
 // Les (404 = tom), flett, skriv med If-Match; 412 → les på nytt, maks 3 ganger.
 export async function oppdaterOversikt(token, mappe, post) {
   const g = lag(token);
   const k = await diskFor(token, mappe), d = k.d;
-  const sti = "/drives/" + d + "/root:/" + R.graphSti(R.utSti(mappe, k.sm, k.flat), R.OVERSIKT_MAPPE, R.OVERSIKT_FIL);
+  const base = R.utSti(mappe, k.sm, k.flat);
+  const sti = "/drives/" + d + "/root:/" + R.graphSti(base, await medFallback(g, d, base, R.OVERSIKT_MAPPE), R.OVERSIKT_FIL);
   for (let forsøk = 0; forsøk < 3; forsøk++) {
     let gammel = null, etag = null;
     const meta = await g.hent(sti);
@@ -469,4 +491,4 @@ async function nyProsjektmappe(token, rad) {
 }
 
 // Til testene: glem nettsted og bibliotek.
-export function _nullstill() { idGlem(); siteId = null; driveId = null; selskapBuffer = null; spSiteId = null; for (const k of Object.keys(diskBuffer)) delete diskBuffer[k]; for (const k of Object.keys(oppsettBuffer)) delete oppsettBuffer[k]; }
+export function _nullstill() { finnesHusk.clear(); idGlem(); siteId = null; driveId = null; selskapBuffer = null; spSiteId = null; for (const k of Object.keys(diskBuffer)) delete diskBuffer[k]; for (const k of Object.keys(oppsettBuffer)) delete oppsettBuffer[k]; }

@@ -261,7 +261,7 @@ export function velgSelskap(jobb, forslag, tittel) {
 
 // ---------- Automatisk, uten dialog (felles dagsrapport, 12.11) ----------
 // Etter «Signer og lag PDF» legges PDF-en i jobbens prosjektmappe under
-// «12 Dagsrapporter» og registreres i storm-ifc-dokumenter.json. Jobben
+// «09 Dagsrapporter» (før 12) og registreres i storm-ifc-dokumenter.json. Jobben
 // finnes på byggeplassnummeret (ProsjektNr/JobbNr), ellers på modellen.
 // Overskriver ALDRI: ligger fila der fra før (Storm Prosjekter signerte),
 // røres den ikke. Svar:

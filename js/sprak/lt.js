@@ -3567,7 +3567,7 @@ export default {  // ---------- Toppbar og verktøylinje ----------
   "Grønt = ny · gult = endret · rødt = fjernet. Vurderingene gjøres i Storm Prosjekter.": "Žalia = naujas · geltona = pakeistas · raudona = pašalintas. Vertinama Storm Prosjekter.",
   "Under halvparten av elementene lot seg parre – er dette to versjoner av samme modell?": "Suporuota mažiau nei pusė elementų – ar tai dvi to paties modelio versijos?",
   "Oversiktsbildet mangler.": "Trūksta apžvalgos nuotraukos.",
-  "Bilder, PDF og lista over endringene legges i prosjektmappa (14 BIM og koordinering). Vurderingene gjøres i Storm Prosjekter.": "Nuotraukos, PDF ir pakeitimų sąrašas dedami į projekto aplanką (14 BIM og koordinering). Vertinama Storm Prosjekter.",
+  "Bilder, PDF og lista over endringene legges i prosjektmappa (06 BIM og koordinering). Vurderingene gjøres i Storm Prosjekter.": "Nuotraukos, PDF ir pakeitimų sąrašas dedami į projekto aplanką (06 BIM og koordinering). Vertinama Storm Prosjekter.",
   "Send til Storm Prosjekter": "Siųsti į Storm Prosjekter",
   "Merknad om været (valgfritt), f.eks. «Regn fra kl. 13, støp utsatt»": "Pastaba apie orą (nebūtina), pvz., „Lietus nuo 13 val., betonavimas atidėtas“",
   "Uten firma": "Be įmonės",

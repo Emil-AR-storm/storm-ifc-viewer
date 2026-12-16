@@ -663,7 +663,7 @@ async function signer() {
   if (blob && kanLagre) {
     const pdf = R.pdfNavn(r.prosjekt || prosjekt().nr, r.dato, r.versjon);
     const up = await spLastOpp(DR_MAPPE, pdf, blob, "application/pdf");
-    // Felles dagsrapport: også i jobbens prosjektmappe under 12 Dagsrapporter,
+    // Felles dagsrapport: også i jobbens prosjektmappe under 09 Dagsrapporter (før 12),
     // registrert i storm-ifc-dokumenter.json. Overskriver aldri.
     let lip = null;
     try {

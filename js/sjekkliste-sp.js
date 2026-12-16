@@ -11,6 +11,7 @@ import { S } from "./state.js";
 import { flett3 } from "./samtidig.js";
 import { SELSKAPSDELING } from "./config.js";
 import { dokInnstilling, slutterPaaBibliotek } from "./legg-i-prosjekt-regn.js";
+import { MAPPER, GAMMELT_NAVN, velgUndermappe } from "./mapper.js";
 
 const GRAPH = "https://graph.microsoft.com/v1.0";
 const HOST = "stormentrepreno.sharepoint.com";
@@ -281,7 +282,12 @@ export const KONTOR = {
       if (!pr || !pr.f.ProsjektmappeId) return feil(409, { feil: "Prosjektet har ingen prosjektmappe ennå" });
       const d = { id: await disk(omr) };
       let mappe = pr.f.ProsjektmappeId;
-      for (const seg of [pr.f.ForelderNokkel ? "Sjekklister og KS" : "07 Sjekklister og KS", "Bilder", mappenavn((l.item.f.Title || "") + " " + sid)]) {
+      // 16.12: «10 Sjekklister og KS», eller den gamle «07 …» så lenge den ikke er omdøpt (js/mapper.js)
+      const topp = pr.f.ForelderNokkel ? "Sjekklister og KS" : await velgUndermappe(MAPPER.sjekkliste, async (navn) => {
+        const r = await kall("GET", "/drives/" + d.id + "/items/" + pr.f.ProsjektmappeId + ":/" + encodeURIComponent(navn) + ":?$select=id,folder");
+        return r.ok && !!(await r.json()).folder;
+      });
+      for (const seg of [topp, "Bilder", mappenavn((l.item.f.Title || "") + " " + sid)]) {
         let r = await kall("GET", "/drives/" + d.id + "/items/" + mappe + ":/" + encodeURIComponent(seg) + ":?$select=id");
         if (r.status === 404) r = await kall("POST", "/drives/" + d.id + "/items/" + mappe + "/children", { name: seg, folder: {}, "@microsoft.graph.conflictBehavior": "fail" });
         if (r.status === 409) r = await kall("GET", "/drives/" + d.id + "/items/" + mappe + ":/" + encodeURIComponent(seg) + ":?$select=id");
@@ -315,9 +321,13 @@ export async function slettSjekkliste(omr, sid) {
     const pr = (await liste(s, "Prosjekter", "Nokkel,ProsjektmappeId,ForelderNokkel", "fields/Nokkel eq " + q(l.item.f.ProsjektNokkel || ""), 1))[0];
     if (pr && pr.f.ProsjektmappeId) {
       const d = { id: await disk(omr) };
-      const sti = (pr.f.ForelderNokkel ? "Sjekklister og KS" : "07 Sjekklister og KS") + "/Bilder/" + mappenavn((l.item.f.Title || "") + " " + sid);
-      const m = await kall("GET", "/drives/" + d.id + "/items/" + pr.f.ProsjektmappeId + ":/" + sti.split("/").map(encodeURIComponent).join("/") + ":?$select=id");
-      if (m.ok) await kall("DELETE", "/drives/" + d.id + "/items/" + (await m.json()).id);
+      // 16.12: bildemappa kan ligge under nytt (10 …) eller gammelt (07 …) navn
+      const topper = pr.f.ForelderNokkel ? ["Sjekklister og KS"] : [MAPPER.sjekkliste, GAMMELT_NAVN[MAPPER.sjekkliste]];
+      for (const topp of topper) {
+        const sti = topp + "/Bilder/" + mappenavn((l.item.f.Title || "") + " " + sid);
+        const m = await kall("GET", "/drives/" + d.id + "/items/" + pr.f.ProsjektmappeId + ":/" + sti.split("/").map(encodeURIComponent).join("/") + ":?$select=id");
+        if (m.ok) await kall("DELETE", "/drives/" + d.id + "/items/" + (await m.json()).id);
+      }
     }
   } catch (_) { /* bildemappa er ikke viktig nok til å stoppe slettingen */ }
   const r = await kall("DELETE", "/sites/" + s + "/lists/Sjekklister/items/" + l.item.id);

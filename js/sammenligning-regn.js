@@ -3,7 +3,7 @@
 // BYGGEPLAN-Storm-IFC-avvik-sammenligning-2026-11-12.md, punkt 4.
 // Sammenligningen LAGRES i Storm Prosjekter, ikke her: Storm IFC lager bildene,
 // PDF-en og sammenligning.json og legger dem i
-//   <prosjektmappe>/14 BIM og koordinering/Sammenligninger/<id>/
+//   <prosjektmappe>/06 BIM og koordinering/Sammenligninger/<id>/   (16.12: før «14 BIM og koordinering»)
 // Vurderingene (OK, Følges opp, Lag EM) gjøres i Storm Prosjekter og ligger i
 // vurderinger.json i samme mappe – den rører Storm IFC ALDRI.
 //
@@ -11,8 +11,9 @@
 // Ren: ingen DOM, ingen nett. Prøves i _test/test-sammenligning-send.mjs.
 import { detaljerFor } from "./em-detalj.js";
 import { elementMengde } from "./em-regn.js";
+import { MAPPER } from "./mapper.js";
 
-export const UNDERMAPPE = "14 BIM og koordinering/Sammenligninger";
+export const UNDERMAPPE = MAPPER.bim + "/Sammenligninger";
 export const JSON_FIL = "sammenligning.json";
 export const OVERSIKT_BILDE = "oversikt.jpg";
 export const VURDERINGER = "vurderinger.json";    // eies av Storm Prosjekter – skrives aldri herfra
